@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,9 +35,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -47,29 +50,27 @@ import com.x2tora.torabox.notification.LiveUpdateNotificationManager
 import com.x2tora.torabox.ui.components.CarrierStageStepper
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
 import com.x2tora.torabox.ui.components.EmptyDataBanner
-import com.x2tora.torabox.ui.components.MiuixBottomEdgeBlur
-import com.x2tora.torabox.ui.components.MiuixFloatingScrollTopBar
 import com.x2tora.torabox.ui.components.MiuixGlassIcon
-import com.x2tora.torabox.ui.components.MiuixTopBarActionDivider
 import com.x2tora.torabox.ui.components.SquirclePillBadge
-import com.x2tora.torabox.ui.components.StackedToastHost
-import com.x2tora.torabox.ui.components.StackedToastState
 import com.x2tora.torabox.ui.components.phaseSemanticColor
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar
+import top.yukonga.miuix.kmp.basic.SnackbarHost
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Copy
@@ -78,10 +79,9 @@ import top.yukonga.miuix.kmp.icon.extended.Edit
 import top.yukonga.miuix.kmp.icon.extended.Folder
 import top.yukonga.miuix.kmp.icon.extended.Link
 import top.yukonga.miuix.kmp.icon.extended.Phone
-import top.yukonga.miuix.kmp.icon.extended.Pin
 import top.yukonga.miuix.kmp.icon.extended.Refresh
 import top.yukonga.miuix.kmp.icon.extended.Send
-import top.yukonga.miuix.kmp.icon.extended.Unpin
+import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -94,7 +94,7 @@ import java.util.Locale
 fun ShipmentDetailScreen(
     shipment: ShipmentRecord?,
     isRefreshing: Boolean,
-    toastState: StackedToastState,
+    snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onRefresh: (String) -> Unit,
     onUpdateRecord: (ShipmentRecord) -> Unit,
@@ -122,11 +122,12 @@ fun ShipmentDetailScreen(
     val accentColor = Color(shipment.colorHex)
     val pipeline = carrier?.stagePipeline.orEmpty()
     val scrollBehavior = MiuixScrollBehavior(state = rememberTopAppBarState())
-    val detailBackdrop = rememberLayerBackdrop()
+    val haptics = LocalHapticFeedback.current
     val surfaceBg = MiuixTheme.colorScheme.surface
 
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf(false) }
+    var showMoreSheet by remember { mutableStateOf(false) }
     var didNavigateBack by remember { mutableStateOf(false) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -152,13 +153,12 @@ fun ShipmentDetailScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = Color.Transparent,
+        containerColor = surfaceBg,
+        snackbarHost = { SnackbarHost(state = snackbarHostState) },
         topBar = {
-            MiuixFloatingScrollTopBar(
-                title = shipment.displayTitle(carrierShort),
+            SmallTopAppBar(
+                title = "배송 상세",
                 scrollBehavior = scrollBehavior,
-                backdrop = detailBackdrop,
-                maxContentWidth = 620.dp,
                 navigationIcon = {
                     IconButton(onClick = safeBack, modifier = Modifier.size(48.dp)) {
                         Icon(
@@ -179,15 +179,14 @@ fun ShipmentDetailScreen(
                             tint = if (isRefreshing) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface
                         )
                     }
-                    MiuixTopBarActionDivider()
                     IconButton(
-                        onClick = { showDeleteConfirm = true },
+                        onClick = { showEditDialog = true },
                         modifier = Modifier.size(48.dp)
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Delete,
-                            contentDescription = "배송 삭제",
-                            tint = MiuixTheme.colorScheme.error
+                            imageVector = MiuixIcons.Edit,
+                            contentDescription = "편집",
+                            tint = MiuixTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -195,11 +194,16 @@ fun ShipmentDetailScreen(
         }
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .layerBackdrop(detailBackdrop)
-                    .background(surfaceBg)
+            PullToRefresh(
+                isRefreshing = isRefreshing,
+                onRefresh = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onRefresh(shipment.id)
+                },
+                topAppBarScrollBehavior = scrollBehavior,
+                contentPadding = PaddingValues(top = paddingValues.calculateTopPadding()),
+                refreshTexts = listOf("아래로 당겨 새로고침", "놓으면 새로고침", "조회 중...", "업데이트 완료"),
+                modifier = Modifier.fillMaxSize()
             ) {
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val sidePad = ((maxWidth - 620.dp) / 2f).coerceAtLeast(16.dp)
@@ -213,7 +217,7 @@ fun ShipmentDetailScreen(
                             start = sidePad,
                             end = sidePad,
                             top = paddingValues.calculateTopPadding() + 8.dp,
-                            bottom = 110.dp
+                            bottom = paddingValues.calculateBottomPadding() + 36.dp
                         ),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
@@ -267,43 +271,41 @@ fun ShipmentDetailScreen(
                                                 )
                                             }
                                         }
+                                    }
+
+                                    val anomaly = shipment.anomalyType
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
                                         SquirclePillBadge(
                                             text = shipment.currentStatusLabel.ifBlank { shipment.currentPhase.label },
                                             backgroundColor = semanticColor.copy(alpha = 0.14f),
                                             contentColor = semanticColor
                                         )
-                                    }
-
-                                    val anomaly = shipment.anomalyType
-                                    if (anomaly != null || shipment.estimatedDeliveryLabel.isNotBlank() || shipment.lastSyncSource.isNotBlank()) {
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            if (anomaly != null) {
-                                                SquirclePillBadge(
-                                                    text = "${anomaly.badgeText} · ${anomaly.label}",
-                                                    backgroundColor = Color(0xFFDC2626).copy(alpha = 0.14f),
-                                                    contentColor = Color(0xFFDC2626)
-                                                )
-                                            }
-                                            if (shipment.estimatedDeliveryLabel.isNotBlank()) {
-                                                SquirclePillBadge(
-                                                    text = shipment.estimatedDeliveryLabel,
-                                                    backgroundColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                                    contentColor = MiuixTheme.colorScheme.primary
-                                                )
-                                            }
-                                            if (shipment.lastSyncSource.isNotBlank()) {
-                                                val diag = if (shipment.lastLatencyMs > 0L) {
-                                                    "${shipment.lastSyncSource} · ${shipment.lastLatencyMs}ms"
-                                                } else shipment.lastSyncSource
-                                                SquirclePillBadge(
-                                                    text = diag,
-                                                    backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-                                                    contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                                )
-                                            }
+                                        if (anomaly != null) {
+                                            SquirclePillBadge(
+                                                text = "${anomaly.badgeText} · ${anomaly.label}",
+                                                backgroundColor = Color(0xFFDC2626).copy(alpha = 0.14f),
+                                                contentColor = Color(0xFFDC2626)
+                                            )
+                                        }
+                                        if (shipment.estimatedDeliveryLabel.isNotBlank()) {
+                                            SquirclePillBadge(
+                                                text = shipment.estimatedDeliveryLabel,
+                                                backgroundColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.12f),
+                                                contentColor = MiuixTheme.colorScheme.primary
+                                            )
+                                        }
+                                        if (shipment.lastSyncSource.isNotBlank()) {
+                                            val diag = if (shipment.lastLatencyMs > 0L) {
+                                                "${shipment.lastSyncSource} · ${shipment.lastLatencyMs}ms"
+                                            } else shipment.lastSyncSource
+                                            SquirclePillBadge(
+                                                text = diag,
+                                                backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
+                                                contentColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                            )
                                         }
                                     }
 
@@ -362,112 +364,31 @@ fun ShipmentDetailScreen(
                                         }
                                     }
 
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        SquirclePillBadge(
-                                            text = if (isRefreshing) "조회 중..." else "지금 새로고침",
-                                            backgroundColor = MiuixTheme.colorScheme.primary,
-                                            contentColor = MiuixTheme.colorScheme.onPrimary,
-                                            leadingIcon = MiuixIcons.Refresh,
-                                            onClick = { onRefresh(shipment.id) }
-                                        )
-                                        SquirclePillBadge(
-                                            text = if (shipment.isPinned) "상단 고정 해제" else "상단 고정",
-                                            backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-                                            contentColor = MiuixTheme.colorScheme.onSurface,
-                                            leadingIcon = if (shipment.isPinned) MiuixIcons.Unpin else MiuixIcons.Pin,
+                                        TextButton(
+                                            text = if (shipment.isPinned) "고정 해제" else "상단 고정",
                                             onClick = {
                                                 onTogglePin(shipment.id)
                                                 onNotify(if (shipment.isPinned) "고정을 해제했습니다" else "홈 상단에 고정했습니다")
-                                            }
+                                            },
+                                            modifier = Modifier.weight(1f)
                                         )
-                                        if (LiveUpdateNotificationManager.isSupported() &&
-                                            !shipment.isArchived &&
-                                            shipment.currentPhase != StandardDeliveryPhase.DELIVERED
-                                        ) {
-                                            val liveActive = shipment.isLiveUpdatePinned ||
-                                                shipment.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY
-                                            SquirclePillBadge(
-                                                text = if (shipment.isLiveUpdatePinned) "실시간 알림 중" else "실시간 알림 고정",
-                                                backgroundColor = if (liveActive) {
-                                                    MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
-                                                } else MiuixTheme.colorScheme.surfaceContainerHigh,
-                                                contentColor = if (liveActive) {
-                                                    MiuixTheme.colorScheme.primary
-                                                } else MiuixTheme.colorScheme.onSurface,
-                                                onClick = {
-                                                    onToggleLiveUpdate(shipment.id)
-                                                    onNotify(
-                                                        if (shipment.isLiveUpdatePinned) "실시간 알림 고정을 해제했습니다"
-                                                        else "상태바·잠금화면 Live Update로 고정했습니다"
-                                                    )
-                                                }
-                                            )
-                                        }
-                                        SquirclePillBadge(
-                                            text = if (shipment.isArchived) "보관 해제" else "보관함 이동",
-                                            backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-                                            contentColor = MiuixTheme.colorScheme.onSurface,
-                                            leadingIcon = MiuixIcons.Folder,
+                                        TextButton(
+                                            text = if (shipment.isArchived) "복원" else "보관",
                                             onClick = {
                                                 onToggleArchive(shipment.id)
                                                 onNotify(if (shipment.isArchived) "활성 목록으로 되돌렸습니다" else "보관함으로 이동했습니다")
-                                            }
+                                            },
+                                            modifier = Modifier.weight(1f)
                                         )
-                                        SquirclePillBadge(
-                                            text = "이름·메모 편집",
-                                            backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-                                            contentColor = MiuixTheme.colorScheme.onSurface,
-                                            leadingIcon = MiuixIcons.Edit,
-                                            onClick = { showEditDialog = true }
-                                        )
-                                        SquirclePillBadge(
-                                            text = "부재 메시지 복사",
-                                            backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-                                            contentColor = MiuixTheme.colorScheme.onSurface,
-                                            leadingIcon = MiuixIcons.Copy,
-                                            onClick = {
-                                                val msg = buildString {
-                                                    append("안녕하세요, 택배 기사님. 부재 중이니 문 앞에 안전하게 놓아주세요. 감사합니다.")
-                                                    if (doorLockHint.isNotBlank()) {
-                                                        append(" (출입 안내: ").append(doorLockHint).append(")")
-                                                    }
-                                                }
-                                                @Suppress("DEPRECATION")
-                                                clipboardManager.setText(AnnotatedString(msg))
-                                                onNotify("부재 요청 문구를 복사했습니다")
-                                            }
-                                        )
-                                        SquirclePillBadge(
-                                            text = if (shipment.photoUris.isEmpty()) "사진 첨부" else "사진 ${shipment.photoUris.size}장",
-                                            backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-                                            contentColor = MiuixTheme.colorScheme.onSurface,
-                                            onClick = { photoPickerLauncher.launch(arrayOf("image/*")) }
-                                        )
-                                        if (carrier != null) {
-                                            SquirclePillBadge(
-                                                text = "공식 웹 조회",
-                                                backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
-                                                contentColor = MiuixTheme.colorScheme.onSecondaryContainer,
-                                                leadingIcon = MiuixIcons.Link,
-                                                onClick = {
-                                                    val url = KoreanCarrierCatalog.buildTrackingUrl(carrier, shipment.waybillNumber)
-                                                    runCatching {
-                                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                                    }.onFailure {
-                                                        onNotify("브라우저를 열 수 없습니다")
-                                                    }
-                                                }
-                                            )
-                                        }
-                                        SquirclePillBadge(
-                                            text = "삭제",
-                                            backgroundColor = MiuixTheme.colorScheme.error.copy(alpha = 0.14f),
-                                            contentColor = MiuixTheme.colorScheme.error,
-                                            leadingIcon = MiuixIcons.Delete,
-                                            onClick = { showDeleteConfirm = true }
+                                        TextButton(
+                                            text = "더보기",
+                                            onClick = { showMoreSheet = true },
+                                            colors = ButtonDefaults.textButtonColorsPrimary(),
+                                            modifier = Modifier.weight(1f)
                                         )
                                     }
                                 }
@@ -684,20 +605,91 @@ fun ShipmentDetailScreen(
                 }
             }
 
-            MiuixBottomEdgeBlur(
-                backdrop = detailBackdrop,
-                extraHeight = 36.dp,
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
-
-            StackedToastHost(
-                state = toastState,
-                backdrop = detailBackdrop,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 24.dp)
-            )
+            OverlayBottomSheet(
+                show = showMoreSheet,
+                title = "배송 관리",
+                onDismissRequest = { showMoreSheet = false }
+            ) {
+                Column(modifier = Modifier.navigationBarsPadding().padding(bottom = 20.dp)) {
+                    if (LiveUpdateNotificationManager.isSupported() &&
+                        !shipment.isArchived &&
+                        shipment.currentPhase != StandardDeliveryPhase.DELIVERED
+                    ) {
+                        BasicComponent(
+                            title = if (shipment.isLiveUpdatePinned) "실시간 알림 고정 해제" else "실시간 알림 (Live Update) 고정",
+                            summary = "상태바 칩과 잠금화면 진행바로 실시간 추적",
+                            onClick = {
+                                showMoreSheet = false
+                                onToggleLiveUpdate(shipment.id)
+                                onNotify(
+                                    if (shipment.isLiveUpdatePinned) "실시간 알림 고정을 해제했습니다"
+                                    else "상태바·잠금화면 Live Update로 고정했습니다"
+                                )
+                            }
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    }
+                    BasicComponent(
+                        title = "이름 · 물품명 · 메모 편집",
+                        summary = "별칭이나 보낸이 정보를 직접 수정합니다",
+                        onClick = {
+                            showMoreSheet = false
+                            showEditDialog = true
+                        }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    BasicComponent(
+                        title = "부재 메시지 복사",
+                        summary = if (doorLockHint.isNotBlank()) "출입 안내 포함 문구를 복사합니다" else "문 앞 배송 요청 문구를 복사합니다",
+                        onClick = {
+                            showMoreSheet = false
+                            val msg = buildString {
+                                append("안녕하세요, 택배 기사님. 부재 중이니 문 앞에 안전하게 놓아주세요. 감사합니다.")
+                                if (doorLockHint.isNotBlank()) {
+                                    append(" (출입 안내: ").append(doorLockHint).append(")")
+                                }
+                            }
+                            @Suppress("DEPRECATION")
+                            clipboardManager.setText(AnnotatedString(msg))
+                            onNotify("부재 요청 문구를 복사했습니다")
+                        }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    BasicComponent(
+                        title = if (shipment.photoUris.isEmpty()) "수령 · 영수증 사진 첨부" else "사진 추가 첨부 (현재 ${shipment.photoUris.size}장)",
+                        summary = "기기 내부 사진 URI를 안전하게 연결합니다",
+                        onClick = {
+                            showMoreSheet = false
+                            photoPickerLauncher.launch(arrayOf("image/*"))
+                        }
+                    )
+                    if (carrier != null) {
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                        BasicComponent(
+                            title = "택배사 공식 웹 조회 열기",
+                            summary = carrier.nameKo,
+                            onClick = {
+                                showMoreSheet = false
+                                val url = KoreanCarrierCatalog.buildTrackingUrl(carrier, shipment.waybillNumber)
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                }.onFailure {
+                                    onNotify("브라우저를 열 수 없습니다")
+                                }
+                            }
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    BasicComponent(
+                        title = "송장 삭제",
+                        summary = "배송 기록과 추적 이력을 완전히 삭제합니다",
+                        onClick = {
+                            showMoreSheet = false
+                            showDeleteConfirm = true
+                        }
+                    )
+                }
+            }
 
             ConfirmActionDialog(
                 show = showDeleteConfirm,

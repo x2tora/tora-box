@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import com.x2tora.torabox.model.ThemeColorStyle
 import com.x2tora.torabox.model.ThemeOption
-import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
@@ -16,8 +15,6 @@ import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
 
 val LocalIsDarkTheme = compositionLocalOf { false }
-val LocalAppBackdrop = compositionLocalOf<LayerBackdrop?> { null }
-val LocalLiquidGlassEnabled = compositionLocalOf { false }
 val LocalWideDualLayoutEnabled = compositionLocalOf { false }
 
 val ToraBoxAccentPalette: List<Pair<String, Long>> = listOf(

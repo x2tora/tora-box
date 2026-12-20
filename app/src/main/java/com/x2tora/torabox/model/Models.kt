@@ -17,12 +17,6 @@ enum class ThemeColorStyle(val label: String) {
 }
 
 @Serializable
-enum class NavBarStyle(val label: String) {
-    MIUIX("기본 바 (Miuix)"),
-    LIQUID_GLASS("리퀴드 글래스 바")
-}
-
-@Serializable
 enum class CarrierCategory(val label: String) {
     MAJOR("주요 택배사"),
     CONVENIENCE_TODAY("편의점·당일·새벽"),
@@ -166,7 +160,6 @@ data class AppSettings(
     val themeOption: ThemeOption = ThemeOption.SYSTEM,
     val themeColorStyle: ThemeColorStyle = ThemeColorStyle.DEFAULT,
     val customKeyColorHex: Long? = null,
-    val navBarStyle: NavBarStyle = NavBarStyle.MIUIX,
     val wideDualLayoutEnabled: Boolean = false,
     val autoRefreshOnLaunch: Boolean = true,
     val autoDetectClipboardWaybill: Boolean = true,
@@ -197,7 +190,6 @@ data class AppSettings(
     val customTrackerEndpoint: String = "https://apis.tracker.delivery"
 ) {
     fun resolvedColorStyle(): ThemeColorStyle = themeColorStyle
-    fun resolvedNavBarStyle(): NavBarStyle = navBarStyle
 
     companion object {
         val DEFAULT_CAPTURE_PACKAGES = setOf(

@@ -127,13 +127,15 @@ object HiddenWebViewScraper {
 
         val rowsArray = json.optJSONArray("rows") ?: JSONArray()
         val events = mutableListOf<TrackingEvent>()
-        val timeRegex = Regex("""(\d{4}[.\-/]\d{2}[.\-/]\d{2}(?:\s+\d{2}:\d{2}(?::\d{2})?)?)""")
+        val timeRegex = Regex("""(\d{4}[.\-/]\d{2}[.\-/]\d{2}(?:\s+\d{2}:\d{2}(?::\d{2})?)?|\d{2}[.\-/]\d{2}\s+\d{2}:\d{2})""")
 
         for (i in 0 until rowsArray.length()) {
             val row = rowsArray.optString(i).trim()
             if (row.length < 6) continue
             val timeMatch = timeRegex.find(row)?.groupValues?.getOrNull(1).orEmpty()
-            val remainder = if (timeMatch.isNotEmpty()) row.replace(timeMatch, "").trim() else row
+            if (timeMatch.isEmpty()) continue
+            val remainder = row.replace(timeMatch, "").trim()
+            if (remainder.isBlank()) continue
             val phase = inferPhaseFromText(remainder)
             events += TrackingEvent(
                 timeIso = timeMatch,

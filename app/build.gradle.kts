@@ -12,8 +12,8 @@ android {
         applicationId = "com.x2tora.torabox"
         minSdk = 24
         targetSdk = 36
-        versionCode = 6
-        versionName = "2.1.1"
+        versionCode = 7
+        versionName = "2.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -95,11 +95,9 @@ dependencies {
     // 100% Miuix UI System (Zero Material3/Material dependencies)
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
-    implementation(libs.miuix.blur)
     implementation(libs.miuix.squircle)
     implementation(libs.miuix.icons)
     implementation(libs.miuix.nav)
-    implementation(libs.miuix.shader)
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)

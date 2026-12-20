@@ -52,12 +52,8 @@ import com.x2tora.torabox.model.TrackingEvent
 import com.x2tora.torabox.model.TrackingResult
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
 import com.x2tora.torabox.ui.components.IconAndColorIdentityRow
-import com.x2tora.torabox.ui.components.MiuixBottomEdgeBlur
-import com.x2tora.torabox.ui.components.MiuixFloatingScrollTopBar
 import com.x2tora.torabox.ui.components.MiuixGlassIcon
 import com.x2tora.torabox.ui.components.SquirclePillBadge
-import com.x2tora.torabox.ui.components.StackedToastHost
-import com.x2tora.torabox.ui.components.StackedToastState
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
 import kotlinx.coroutines.launch
@@ -69,12 +65,13 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar
+import top.yukonga.miuix.kmp.basic.SnackbarHost
+import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Clear
@@ -98,7 +95,7 @@ fun AddEditShipmentScreen(
     onConsumeScannedWaybill: () -> Unit = {},
     onOpenScanner: (() -> Unit)? = null,
     isProbing: Boolean,
-    toastState: StackedToastState,
+    snackbarHostState: SnackbarHostState,
     onProbePreview: (waybill: String, carrierId: String?, onResult: (Result<TrackingResult>) -> Unit) -> Unit,
     onSave: (ShipmentRecord) -> Unit,
     onBack: () -> Unit,
@@ -110,8 +107,8 @@ fun AddEditShipmentScreen(
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior(state = rememberTopAppBarState())
-    val screenBackdrop = rememberLayerBackdrop()
     val surfaceBg = MiuixTheme.colorScheme.surface
+    var showAdvancedFields by remember { mutableStateOf(!prefillSenderName.isNullOrBlank()) }
 
     var waybillInput by remember { mutableStateOf(prefillWaybill.orEmpty()) }
     var selectedCarrierId by remember { mutableStateOf(prefillCarrierId) }
@@ -239,13 +236,12 @@ fun AddEditShipmentScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = Color.Transparent,
+        containerColor = surfaceBg,
+        snackbarHost = { SnackbarHost(state = snackbarHostState) },
         topBar = {
-            MiuixFloatingScrollTopBar(
+            SmallTopAppBar(
                 title = "새 송장 등록",
                 scrollBehavior = scrollBehavior,
-                backdrop = screenBackdrop,
-                maxContentWidth = 620.dp,
                 navigationIcon = {
                     IconButton(
                         onClick = { if (isDirty) showDiscardConfirm = true else onBack() },
@@ -271,30 +267,24 @@ fun AddEditShipmentScreen(
                 .fillMaxSize()
                 .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .layerBackdrop(screenBackdrop)
-                    .background(surfaceBg)
-            ) {
-                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val sidePad = ((maxWidth - 620.dp) / 2f).coerceAtLeast(16.dp)
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val sidePad = ((maxWidth - 620.dp) / 2f).coerceAtLeast(16.dp)
 
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .imePadding()
-                            .overScrollVertical()
-                            .nestedScroll(scrollBehavior.nestedScrollConnection),
-                        contentPadding = PaddingValues(
-                            start = sidePad,
-                            end = sidePad,
-                            top = paddingValues.calculateTopPadding() + 8.dp,
-                            bottom = 110.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .imePadding()
+                        .overScrollVertical()
+                        .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    contentPadding = PaddingValues(
+                        start = sidePad,
+                        end = sidePad,
+                        top = paddingValues.calculateTopPadding() + 8.dp,
+                        bottom = paddingValues.calculateBottomPadding() + 36.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
                         item(key = "waybill_card") {
                             SmallTitle(text = "송장번호 및 택배사")
                             Card(
@@ -322,7 +312,7 @@ fun AddEditShipmentScreen(
                                                     focusManager.clearFocus()
                                                     onOpenScanner()
                                                 },
-                                                modifier = Modifier.size(38.dp)
+                                                modifier = Modifier.size(48.dp)
                                             ) {
                                                 Icon(
                                                     imageVector = MiuixIcons.Scan,
@@ -331,17 +321,20 @@ fun AddEditShipmentScreen(
                                                 )
                                             }
                                         }
-                                        SquirclePillBadge(
-                                            text = "붙여넣기",
-                                            backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-                                            contentColor = MiuixTheme.colorScheme.primary,
-                                            leadingIcon = MiuixIcons.Paste,
+                                        IconButton(
                                             onClick = {
                                                 val clip = clipboardManager.getText()?.text.orEmpty()
                                                 if (clip.isBlank()) onNotify("클립보드가 비어 있습니다")
                                                 else waybillInput = clip
-                                            }
-                                        )
+                                            },
+                                            modifier = Modifier.size(48.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = MiuixIcons.Paste,
+                                                contentDescription = "붙여넣기",
+                                                tint = MiuixTheme.colorScheme.primary
+                                            )
+                                        }
                                     }
 
                                     AnimatedVisibility(
@@ -410,7 +403,7 @@ fun AddEditShipmentScreen(
                         }
 
                         item(key = "item_meta_card") {
-                            SmallTitle(text = "물품명 · 보낸이 · 메모 (자동 채움 또는 직접 입력)")
+                            SmallTitle(text = "표시 이름 (선택)")
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
                                 cornerRadius = 20.dp,
@@ -425,44 +418,60 @@ fun AddEditShipmentScreen(
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     TextField(
-                                        value = senderName,
-                                        onValueChange = { senderName = it },
-                                        label = "보낸이 / 쇼핑몰",
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    TextField(
                                         value = customTitle,
                                         onValueChange = { customTitle = it },
                                         label = "표시 별칭 (선택)",
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth()
                                     )
-                                    TextField(
-                                        value = memo,
-                                        onValueChange = { memo = it },
-                                        label = "메모 (선택)",
-                                        singleLine = false,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
                                 }
                             }
                         }
 
-                        item(key = "identity_card") {
-                            SmallTitle(text = "아이콘 및 색상")
+                        item(key = "advanced_accordion") {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                cornerRadius = 20.dp,
-                                insideMargin = PaddingValues(16.dp)
+                                cornerRadius = 20.dp
                             ) {
-                                IconAndColorIdentityRow(
-                                    iconKey = iconKey,
-                                    fallbackIcon = MiuixIcons.Scan,
-                                    colorHex = colorHex,
-                                    onIconChange = { iconKey = it },
-                                    onColorChange = { colorHex = it }
+                                ArrowPreference(
+                                    title = "추가 상세 정보 입력 (선택)",
+                                    summary = if (showAdvancedFields) "접기" else "보낸이 · 메모 · 아이콘 및 색상 설정",
+                                    onClick = { showAdvancedFields = !showAdvancedFields }
                                 )
+                                AnimatedVisibility(
+                                    visible = showAdvancedFields,
+                                    enter = ToraBoxMotion.expandEnter(),
+                                    exit = ToraBoxMotion.shrinkExit()
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        HorizontalDivider()
+                                        TextField(
+                                            value = senderName,
+                                            onValueChange = { senderName = it },
+                                            label = "보낸이 / 쇼핑몰",
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        TextField(
+                                            value = memo,
+                                            onValueChange = { memo = it },
+                                            label = "메모 (선택)",
+                                            singleLine = false,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        HorizontalDivider()
+                                        IconAndColorIdentityRow(
+                                            iconKey = iconKey,
+                                            fallbackIcon = MiuixIcons.Scan,
+                                            colorHex = colorHex,
+                                            onIconChange = { iconKey = it },
+                                            onColorChange = { colorHex = it }
+                                        )
+                                    }
+                                }
                             }
                         }
 
@@ -476,24 +485,6 @@ fun AddEditShipmentScreen(
                         }
                     }
                 }
-            }
-
-            MiuixBottomEdgeBlur(
-                backdrop = screenBackdrop,
-                extraHeight = 36.dp,
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
-
-            StackedToastHost(
-                state = toastState,
-                backdrop = screenBackdrop,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .widthIn(max = 400.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 24.dp)
-            )
 
             if (showCarrierPicker) {
                 CarrierPickerSheet(

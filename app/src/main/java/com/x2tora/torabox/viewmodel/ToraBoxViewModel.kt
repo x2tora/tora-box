@@ -12,7 +12,6 @@ import com.x2tora.torabox.domain.ShipmentMaintenance
 import com.x2tora.torabox.domain.WaybillDetector
 import com.x2tora.torabox.model.AppSettings
 import com.x2tora.torabox.model.HomeSortOption
-import com.x2tora.torabox.model.NavBarStyle
 import com.x2tora.torabox.model.PendingCaptureItem
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
@@ -506,7 +505,6 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
     fun updateTheme(option: ThemeOption) = updateSettings { it.copy(themeOption = option) }
     fun updateThemeColorStyle(style: ThemeColorStyle) = updateSettings { it.copy(themeColorStyle = style) }
     fun updateCustomKeyColor(hex: Long?) = updateSettings { it.copy(customKeyColorHex = hex) }
-    fun updateNavBarStyle(style: NavBarStyle) = updateSettings { it.copy(navBarStyle = style) }
     fun updateWideDualLayout(enabled: Boolean) = updateSettings { it.copy(wideDualLayoutEnabled = enabled) }
     fun updateAutoRefreshOnLaunch(enabled: Boolean) = updateSettings { it.copy(autoRefreshOnLaunch = enabled) }
     fun updateAutoDetectClipboard(enabled: Boolean) = updateSettings { it.copy(autoDetectClipboardWaybill = enabled) }

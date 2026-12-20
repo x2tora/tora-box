@@ -48,10 +48,14 @@ import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Clear
 import top.yukonga.miuix.kmp.icon.extended.Folder
@@ -64,10 +68,10 @@ fun ArchiveStatsScreen(
     state: ToraBoxDataState,
     refreshingIds: Set<String>,
     scrollBehavior: ScrollBehavior,
-    topInset: Dp,
-    bottomBarExtraPadding: Dp,
+    contentPadding: PaddingValues,
     onOpenShipmentDetail: (String) -> Unit,
     onRefreshShipment: (String) -> Unit,
+    onRefreshAllActive: () -> Unit = {},
     isSelectionMode: Boolean = false,
     selectedIds: Set<String> = emptySet(),
     onEnterSelectionMode: (String) -> Unit = {},
@@ -79,6 +83,9 @@ fun ArchiveStatsScreen(
 ) {
     var query by remember { mutableStateOf("") }
     var scopeTab by remember { mutableIntStateOf(0) } // 0=전체, 1=보관함, 2=배송완료
+    val haptics = LocalHapticFeedback.current
+    val topInset = contentPadding.calculateTopPadding()
+    val bottomPad = contentPadding.calculateBottomPadding() + 20.dp
 
     val allShipments = state.shipments
     val totalCount = allShipments.size
@@ -123,10 +130,19 @@ fun ArchiveStatsScreen(
     }
 
     val wideDualEnabled = LocalWideDualLayoutEnabled.current
-    val navBottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val bottomPad = maxOf(bottomBarExtraPadding + 20.dp, 116.dp + navBottomInset)
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    PullToRefresh(
+        isRefreshing = refreshingIds.isNotEmpty(),
+        onRefresh = {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            onRefreshAllActive()
+        },
+        topAppBarScrollBehavior = scrollBehavior,
+        contentPadding = PaddingValues(top = topInset),
+        refreshTexts = listOf("아래로 당겨 새로고침", "놓으면 새로고침", "배송 정보 업데이트 중...", "업데이트 완료"),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isDualColumn = wideDualEnabled && maxWidth >= 600.dp
         val singleSidePad = ((maxWidth - 600.dp) / 2f).coerceAtLeast(20.dp)
 
@@ -259,17 +275,12 @@ fun ArchiveStatsScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        itemsIndexed(listOf("전체 기록", "보관함", "배송완료")) { idx, title ->
-                            val selected = scopeTab == idx
-                            SquirclePillBadge(
-                                text = title,
-                                backgroundColor = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = if (selected) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                onClick = { scopeTab = idx }
-                            )
-                        }
-                    }
+                    TabRow(
+                        tabs = listOf("전체 기록", "보관함", "배송완료"),
+                        selectedTabIndex = scopeTab,
+                        onTabSelected = { scopeTab = it },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }
@@ -372,6 +383,7 @@ fun ArchiveStatsScreen(
                 summaryLeftContent()
                 archiveRightContent()
             }
+        }
         }
     }
 }

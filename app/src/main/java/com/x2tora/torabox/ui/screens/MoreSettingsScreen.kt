@@ -35,7 +35,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.x2tora.torabox.BuildConfig
-import com.x2tora.torabox.model.NavBarStyle
 import com.x2tora.torabox.model.SwipeActionOption
 import com.x2tora.torabox.model.ThemeColorStyle
 import com.x2tora.torabox.model.ThemeOption
@@ -93,8 +92,8 @@ fun MoreSettingsScreen(
     onUpdateTheme: (ThemeOption) -> Unit,
     onUpdateThemeColorStyle: (ThemeColorStyle) -> Unit,
     onUpdateCustomKeyColor: (Long?) -> Unit,
-    onUpdateNavBarStyle: (NavBarStyle) -> Unit,
     onUpdateWideDualLayout: (Boolean) -> Unit,
+    onOpenCarrierDirectory: () -> Unit = {},
     onUpdateAutoRefreshOnLaunch: (Boolean) -> Unit,
     onUpdateAutoDetectClipboard: (Boolean) -> Unit,
     onUpdateAutoArchiveDays: (Int) -> Unit = {},
@@ -250,20 +249,6 @@ fun MoreSettingsScreen(
                         }
                     }
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    val navStyles = NavBarStyle.entries
-                    OverlayDropdownPreference(
-                        title = "인터페이스 스타일",
-                        summary = state.settings.navBarStyle.label,
-                        items = navStyles.map { it.label },
-                        selectedIndex = navStyles.indexOf(state.settings.navBarStyle),
-                        onSelectedIndexChange = { index ->
-                            val chosen = navStyles[index]
-                            onUpdateNavBarStyle(chosen)
-                            onNotify("인터페이스 스타일이 '${chosen.label}'으로 적용되었습니다")
-                        },
-                        startAction = { PreferenceStartIcon(MiuixIcons.Tune, Color(0xFF14B8A6)) }
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     SwitchPreference(
                         title = "대화면 듀얼 칼럼 보기",
                         summary = "태블릿·폴더블에서 좌우 2단 분할 표시",
@@ -366,6 +351,13 @@ fun MoreSettingsScreen(
                         summary = state.settings.customTrackerEndpoint,
                         onClick = { showEndpointDialog = true },
                         startAction = { PreferenceStartIcon(MiuixIcons.Link, Color(0xFF6366F1)) }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                    ArrowPreference(
+                        title = "지원 택배사 도감 (109종)",
+                        summary = "각 택배사별 배송 진행단계·고객센터·송장 규칙 확인",
+                        onClick = onOpenCarrierDirectory,
+                        startAction = { PreferenceStartIcon(MiuixIcons.Layers, Color(0xFF14B8A6)) }
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     ArrowPreference(
