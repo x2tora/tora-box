@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,18 +34,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.model.CarrierInfo
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
+import com.x2tora.torabox.ui.designsystem.ToraAnchoredMenu
 import com.x2tora.torabox.ui.designsystem.ToraBadge
 import com.x2tora.torabox.ui.designsystem.ToraButton
 import com.x2tora.torabox.ui.designsystem.ToraButtonVariant
@@ -54,11 +61,14 @@ import com.x2tora.torabox.ui.designsystem.ToraIconButton
 import com.x2tora.torabox.ui.designsystem.ToraMotion
 import com.x2tora.torabox.ui.designsystem.ToraShapes
 import com.x2tora.torabox.ui.designsystem.ToraTheme
+import com.x2tora.torabox.ui.designsystem.toraShimmer
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
+import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.designsystem.icons.ToraIconSpec
 import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -271,17 +281,42 @@ fun ShipmentSummaryCard(
     modifier: Modifier = Modifier,
     selectionMode: Boolean = false,
     isSelected: Boolean = false,
-    onLongClick: (() -> Unit)? = null
+    onLongClick: (() -> Unit)? = null,
+    onCopyWaybill: ((String) -> Unit)? = null,
+    onTogglePin: (() -> Unit)? = null,
+    onToggleArchive: (() -> Unit)? = null,
+    archiveActionLabel: String = "보관함 이동",
+    onShare: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null
 ) {
     val haptic = LocalHapticFeedback.current
+    @Suppress("DEPRECATION")
+    val clipboardManager = LocalClipboardManager.current
     val colors = ToraTheme.colors
     val typo = ToraTheme.typography
+    var copiedFeedback by remember { mutableStateOf(false) }
+    var showQuickMenu by remember { mutableStateOf(false) }
+    LaunchedEffect(copiedFeedback) {
+        if (copiedFeedback) {
+            delay(1_200L)
+            copiedFeedback = false
+        }
+    }
     val carrier: CarrierInfo? = KoreanCarrierCatalog.findById(shipment.carrierId)
     val carrierShort = carrier?.shortName ?: shipment.carrierId
     val semanticColor = phaseSemanticColor(shipment.currentPhase)
     val latestEvent = shipment.events.firstOrNull()
     val pipeline = carrier?.stagePipeline.orEmpty()
     val titleText = shipment.displayTitle(carrierShort)
+    val liveAnomaly = remember(
+        shipment.id,
+        shipment.anomalyType,
+        shipment.currentPhase,
+        shipment.lastUpdatedEpochMs,
+        shipment.events.size
+    ) {
+        shipment.anomalyType ?: DeliveryIntelligence.detectAnomaly(shipment)
+    }
 
     Column(
         modifier = modifier
@@ -360,16 +395,44 @@ fun ShipmentSummaryCard(
                         append(shipment.senderName)
                     }
                 }
-                BasicText(
-                    text = subLine,
-                    style = typo.labelMedium.copy(
-                        color = colors.textSecondary,
-                        fontWeight = FontWeight.Normal,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                val copyCallback = if (!selectionMode) onCopyWaybill else null
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    BasicText(
+                        text = subLine,
+                        style = typo.labelMedium.copy(
+                            color = if (copiedFeedback) colors.statusDelivered else colors.textSecondary,
+                            fontWeight = FontWeight.Normal,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (copyCallback != null) {
+                        Box(
+                            modifier = Modifier
+                                .clip(ToraShapes.badge)
+                                .clickable {
+                                    clipboardManager.setText(AnnotatedString(shipment.waybillNumber))
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    copiedFeedback = true
+                                    copyCallback(shipment.waybillNumber)
+                                }
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ToraMonoIcon(
+                                icon = if (copiedFeedback) SolarBoldDuotoneIcons.Check else SolarBoldDuotoneIcons.Copy,
+                                contentDescription = "송장번호 복사",
+                                tint = if (copiedFeedback) colors.statusDelivered else colors.textMuted,
+                                size = 12.dp
+                            )
+                        }
+                    }
+                }
             }
 
             if (selectionMode) {
@@ -395,20 +458,88 @@ fun ShipmentSummaryCard(
                     }
                 }
             } else {
-                ToraBadge(
-                    text = shipment.currentStatusLabel.ifBlank { shipment.currentPhase.label },
-                    backgroundColor = semanticColor.copy(alpha = 0.12f),
-                    contentColor = semanticColor
-                )
+                val quickActions = remember(
+                    shipment.isPinned,
+                    archiveActionLabel,
+                    onCopyWaybill != null,
+                    onTogglePin != null,
+                    onToggleArchive != null,
+                    onShare != null,
+                    onDelete != null
+                ) {
+                    buildList<Pair<String, () -> Unit>> {
+                        if (onCopyWaybill != null) {
+                            add("송장번호 복사" to {
+                                clipboardManager.setText(AnnotatedString(shipment.waybillNumber))
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                copiedFeedback = true
+                                onCopyWaybill(shipment.waybillNumber)
+                            })
+                        }
+                        if (onTogglePin != null) {
+                            add((if (shipment.isPinned) "고정 해제" else "상단 고정") to onTogglePin)
+                        }
+                        if (onToggleArchive != null) {
+                            add(archiveActionLabel to onToggleArchive)
+                        }
+                        if (onShare != null) {
+                            add("배송 현황 공유" to onShare)
+                        }
+                        if (onDelete != null) {
+                            add("삭제" to onDelete)
+                        }
+                    }
+                }
+                val destructiveIdx = if (onDelete != null) setOf(quickActions.lastIndex) else emptySet()
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    ToraBadge(
+                        text = shipment.currentStatusLabel.ifBlank { shipment.currentPhase.label },
+                        backgroundColor = semanticColor.copy(alpha = 0.12f),
+                        contentColor = semanticColor
+                    )
+                    if (quickActions.isNotEmpty()) {
+                        Box {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .clickable { showQuickMenu = true },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                ToraMonoIcon(
+                                    icon = SolarBoldDuotoneIcons.MoreVert,
+                                    contentDescription = "추가 작업",
+                                    tint = colors.textMuted,
+                                    size = 18.dp
+                                )
+                            }
+                            ToraAnchoredMenu(
+                                expanded = showQuickMenu,
+                                items = quickActions.map { it.first },
+                                selectedIndex = -1,
+                                onDismissRequest = { showQuickMenu = false },
+                                onSelect = { idx -> quickActions.getOrNull(idx)?.second?.invoke() },
+                                alignment = Alignment.TopEnd,
+                                offsetYDp = 34f,
+                                destructiveIndices = destructiveIdx
+                            )
+                        }
+                    }
+                }
             }
         }
 
-        val anomaly = shipment.anomalyType
         val hasEta = shipment.estimatedDeliveryLabel.isNotBlank()
         val hasTag = shipment.groupTag.isNotBlank()
-        if (anomaly != null || hasEta || hasTag || isRefreshing) {
+        if (liveAnomaly != null || hasEta || hasTag || isRefreshing) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (isRefreshing) Modifier.clip(ToraShapes.badge).toraShimmer() else Modifier),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -416,11 +547,11 @@ fun ShipmentSummaryCard(
                     ToraBadge(
                         text = "업데이트 중",
                         backgroundColor = colors.brandSoft,
-                        contentColor = colors.brandPrimary
+                        contentColor = colors.brandTextOnSoft
                     )
-                } else if (anomaly != null) {
+                } else if (liveAnomaly != null) {
                     ToraBadge(
-                        text = anomaly.badgeText,
+                        text = liveAnomaly.badgeText,
                         backgroundColor = colors.statusError.copy(alpha = 0.12f),
                         contentColor = colors.statusError
                     )
@@ -428,7 +559,7 @@ fun ShipmentSummaryCard(
                     ToraBadge(
                         text = shipment.estimatedDeliveryLabel,
                         backgroundColor = colors.brandSoft,
-                        contentColor = colors.brandPrimary
+                        contentColor = colors.brandTextOnSoft
                     )
                 }
                 if (hasTag) {
@@ -477,6 +608,8 @@ fun SwipeableShipmentCard(
     enabled: Boolean,
     rightActionLabel: String = "보관",
     leftActionLabel: String = "삭제",
+    rightActionIcon: ToraIconSpec = ToraCustomIcons.ArchiveBox,
+    leftActionIcon: ToraIconSpec = SolarBoldDuotoneIcons.Delete,
     onSwipeRight: () -> Unit,
     onSwipeLeft: () -> Unit,
     modifier: Modifier = Modifier,
@@ -497,32 +630,56 @@ fun SwipeableShipmentCard(
             .clip(ToraShapes.card)
     ) {
         if (offsetX.value > 6f) {
+            val progress = (offsetX.value / triggerThresholdPx).coerceIn(0f, 1f)
+            val armed = progress >= 1f
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(colors.statusDelivered.copy(alpha = 0.14f))
+                    .background(colors.statusDelivered.copy(alpha = 0.08f + progress * 0.16f))
                     .padding(horizontal = 20.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
-                ToraBadge(
-                    text = rightActionLabel,
-                    backgroundColor = colors.statusDelivered,
-                    contentColor = Color.White
-                )
+                Box(
+                    modifier = Modifier.graphicsLayer {
+                        val s = 0.78f + (0.22f * progress)
+                        scaleX = s
+                        scaleY = s
+                        alpha = 0.35f + (0.65f * progress)
+                    }
+                ) {
+                    ToraBadge(
+                        text = rightActionLabel,
+                        leadingIcon = rightActionIcon,
+                        backgroundColor = if (armed) colors.statusDelivered else colors.surface,
+                        contentColor = if (armed) Color.White else colors.statusDelivered
+                    )
+                }
             }
         } else if (offsetX.value < -6f) {
+            val progress = (-offsetX.value / triggerThresholdPx).coerceIn(0f, 1f)
+            val armed = progress >= 1f
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(colors.statusError.copy(alpha = 0.14f))
+                    .background(colors.statusError.copy(alpha = 0.08f + progress * 0.16f))
                     .padding(horizontal = 20.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
-                ToraBadge(
-                    text = leftActionLabel,
-                    backgroundColor = colors.statusError,
-                    contentColor = Color.White
-                )
+                Box(
+                    modifier = Modifier.graphicsLayer {
+                        val s = 0.78f + (0.22f * progress)
+                        scaleX = s
+                        scaleY = s
+                        alpha = 0.35f + (0.65f * progress)
+                    }
+                ) {
+                    ToraBadge(
+                        text = leftActionLabel,
+                        leadingIcon = leftActionIcon,
+                        backgroundColor = if (armed) colors.statusError else colors.surface,
+                        contentColor = if (armed) Color.White else colors.statusError
+                    )
+                }
             }
         }
 

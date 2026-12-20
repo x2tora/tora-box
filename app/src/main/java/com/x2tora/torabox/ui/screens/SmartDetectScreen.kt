@@ -2,6 +2,8 @@ package com.x2tora.torabox.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.domain.WaybillDetector
+import com.x2tora.torabox.model.ExtractedWaybillNotice
 import com.x2tora.torabox.ui.components.EmptyDataBanner
 import com.x2tora.torabox.ui.designsystem.ToraBadge
 import com.x2tora.torabox.ui.designsystem.ToraButton
@@ -49,6 +54,7 @@ import com.x2tora.torabox.ui.designsystem.ToraSectionHeader
 import com.x2tora.torabox.ui.designsystem.ToraShapes
 import com.x2tora.torabox.ui.designsystem.ToraTextField
 import com.x2tora.torabox.ui.designsystem.ToraTheme
+import com.x2tora.torabox.ui.designsystem.toraElasticOverscroll
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
@@ -64,7 +70,8 @@ fun SmartDetectScreen(
     topInset: Dp = 0.dp,
     bottomBarExtraPadding: Dp = 0.dp,
     onProbeAndAdd: (waybill: String, carrierId: String?, itemHint: String, senderHint: String) -> Unit,
-    onNotify: (String) -> Unit
+    onNotify: (String) -> Unit,
+    onBatchProbeAndAdd: (List<ExtractedWaybillNotice>) -> Unit = {}
 ) {
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
@@ -73,6 +80,8 @@ fun SmartDetectScreen(
     val typo = ToraTheme.typography
     var rawText by remember { mutableStateOf("") }
 
+    val multiNotices = remember(rawText) { WaybillDetector.parseMultipleWaybills(rawText) }
+    var deselectedWaybills by remember(multiNotices) { mutableStateOf<Set<String>>(emptySet()) }
     val extracted = remember(rawText) { WaybillDetector.parseNotificationText(rawText) }
     val recommendations = remember(extracted.waybillNumber, extracted.carrierHintId) {
         if (extracted.waybillNumber.length >= 6) {
@@ -151,7 +160,7 @@ fun SmartDetectScreen(
                         )
 
                         AnimatedVisibility(
-                            visible = extracted.waybillNumber.isNotBlank(),
+                            visible = multiNotices.size == 1 && extracted.waybillNumber.isNotBlank(),
                             enter = ToraBoxMotion.expandEnter(),
                             exit = ToraBoxMotion.shrinkExit()
                         ) {
@@ -207,7 +216,130 @@ fun SmartDetectScreen(
         }
 
         val recommendationsContent: LazyListScope.() -> Unit = {
-            if (recommendations.isNotEmpty()) {
+            if (multiNotices.size >= 2) {
+                item(key = "batch_register_card") {
+                    val selectedItems = multiNotices.filter { it.waybillNumber !in deselectedWaybills }
+                    val allSelected = selectedItems.size == multiNotices.size
+                    ToraCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(16.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                BasicText(
+                                    text = "복수 송장 일괄 등록 (${multiNotices.size}건 감지)",
+                                    style = typo.titleSmall.copy(
+                                        color = colors.textPrimary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                )
+                                ToraBadge(
+                                    text = if (allSelected) "전체 해제" else "전체 선택",
+                                    backgroundColor = colors.surfaceMuted,
+                                    contentColor = colors.textSecondary,
+                                    onClick = {
+                                        deselectedWaybills = if (allSelected) {
+                                            multiNotices.map { it.waybillNumber }.toSet()
+                                        } else emptySet()
+                                    }
+                                )
+                            }
+
+                            multiNotices.forEachIndexed { idx, notice ->
+                                val isChecked = notice.waybillNumber !in deselectedWaybills
+                                val topRec = remember(notice.waybillNumber, notice.carrierHintId) {
+                                    WaybillDetector.recommendCarriers(notice.waybillNumber, notice.carrierHintId).firstOrNull()
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(ToraShapes.control)
+                                        .background(if (isChecked) colors.brandSoft.copy(alpha = 0.45f) else colors.surfaceMuted.copy(alpha = 0.4f))
+                                        .clickable {
+                                            deselectedWaybills = if (isChecked) {
+                                                deselectedWaybills + notice.waybillNumber
+                                            } else {
+                                                deselectedWaybills - notice.waybillNumber
+                                            }
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(22.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isChecked) colors.brandPrimary else Color.Transparent)
+                                            .border(
+                                                width = 1.5.dp,
+                                                color = if (isChecked) colors.brandPrimary else colors.textMuted.copy(alpha = 0.5f),
+                                                shape = CircleShape
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (isChecked) {
+                                            ToraMonoIcon(
+                                                icon = SolarBoldDuotoneIcons.Check,
+                                                contentDescription = "선택됨",
+                                                tint = colors.brandOnPrimary,
+                                                size = 13.dp
+                                            )
+                                        }
+                                    }
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        BasicText(
+                                            text = notice.waybillNumber,
+                                            style = typo.bodyMedium.copy(
+                                                color = colors.textPrimary,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontFeatureSettings = "tnum"
+                                            )
+                                        )
+                                        val hintLine = listOf(notice.itemNameHint, notice.senderNameHint)
+                                            .filter { it.isNotBlank() }
+                                            .joinToString(" · ")
+                                        if (hintLine.isNotBlank()) {
+                                            BasicText(
+                                                text = hintLine,
+                                                style = typo.caption.copy(color = colors.textSecondary)
+                                            )
+                                        }
+                                    }
+                                    if (topRec != null) {
+                                        ToraBadge(
+                                            text = "${topRec.carrier.shortName} ${topRec.confidencePercent}%",
+                                            backgroundColor = colors.brandSoft,
+                                            contentColor = colors.brandTextOnSoft
+                                        )
+                                    }
+                                }
+                                if (idx < multiNotices.lastIndex) {
+                                    ToraDivider()
+                                }
+                            }
+
+                            ToraButton(
+                                text = if (isProbing) "일괄 조회 및 등록 중..." else "선택한 ${selectedItems.size}건 일괄 조회 및 등록",
+                                enabled = !isProbing && selectedItems.isNotEmpty(),
+                                onClick = {
+                                    focusManager.clearFocus()
+                                    onBatchProbeAndAdd(selectedItems)
+                                },
+                                variant = ToraButtonVariant.Primary,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            } else if (recommendations.isNotEmpty()) {
                 item(key = "rec_header") {
                     ToraSectionHeader(title = "자릿수 · 체크섬 · 대역 기반 추천 (${recommendations.size}개 후보)")
                 }
@@ -338,7 +470,9 @@ fun SmartDetectScreen(
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .toraElasticOverscroll(allowTopBounce = true, allowBottomBounce = true),
                 contentPadding = PaddingValues(
                     start = singleSidePad,
                     end = singleSidePad,

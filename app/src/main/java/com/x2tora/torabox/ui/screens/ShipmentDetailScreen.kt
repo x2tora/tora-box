@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,6 +45,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
@@ -51,6 +53,7 @@ import com.x2tora.torabox.notification.LiveUpdateNotificationManager
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
 import com.x2tora.torabox.ui.components.EmptyDataBanner
 import com.x2tora.torabox.ui.components.phaseSemanticColor
+import com.x2tora.torabox.ui.designsystem.TimelineEventSkeleton
 import com.x2tora.torabox.ui.designsystem.ToraBadge
 import com.x2tora.torabox.ui.designsystem.ToraBottomSheet
 import com.x2tora.torabox.ui.designsystem.ToraButton
@@ -71,11 +74,13 @@ import com.x2tora.torabox.ui.designsystem.ToraSnackbarHostState
 import com.x2tora.torabox.ui.designsystem.ToraStageRouteStepper
 import com.x2tora.torabox.ui.designsystem.ToraTextField
 import com.x2tora.torabox.ui.designsystem.ToraTheme
+import com.x2tora.torabox.ui.designsystem.toraElasticOverscroll
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
+import com.x2tora.torabox.ui.theme.ToraBoxMotion
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -119,6 +124,7 @@ fun ShipmentDetailScreen(
     var showEditDialog by remember { mutableStateOf(false) }
     var showMoreSheet by remember { mutableStateOf(false) }
     var didNavigateBack by remember { mutableStateOf(false) }
+    var selectedStageIndex by remember(shipment.id) { mutableStateOf<Int?>(null) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -191,13 +197,16 @@ fun ShipmentDetailScreen(
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 onRefresh(shipment.id)
             },
+            refreshingText = "배송 정보 조회 중...",
             modifier = Modifier.fillMaxSize()
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val sidePad = ((maxWidth - 620.dp) / 2f).coerceAtLeast(16.dp)
 
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .toraElasticOverscroll(allowTopBounce = false, allowBottomBounce = true),
                     contentPadding = PaddingValues(
                         start = sidePad,
                         end = sidePad,
@@ -341,8 +350,64 @@ fun ShipmentDetailScreen(
                                     ToraStageRouteStepper(
                                         stages = pipeline.map { it.stageName },
                                         activeIndex = clampedIdx,
-                                        accentColor = semanticColor
+                                        accentColor = semanticColor,
+                                        selectedIndex = selectedStageIndex,
+                                        onStageClick = { idx ->
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            selectedStageIndex = if (selectedStageIndex == idx) null else idx
+                                        }
                                     )
+                                    AnimatedVisibility(
+                                        visible = selectedStageIndex != null && selectedStageIndex!! in pipeline.indices,
+                                        enter = ToraBoxMotion.expandEnter(),
+                                        exit = ToraBoxMotion.shrinkExit()
+                                    ) {
+                                        val idx = selectedStageIndex ?: 0
+                                        val step = pipeline.getOrNull(idx)
+                                        if (step != null) {
+                                            val matchedEvent = shipment.events.firstOrNull {
+                                                it.carrierStageIndex == idx || it.phase == step.mappedPhase
+                                            }
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(ToraShapes.control)
+                                                    .background(colors.brandSoft.copy(alpha = 0.72f))
+                                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    BasicText(
+                                                        text = "${idx + 1}단계 · ${step.stageName}",
+                                                        style = typo.labelMedium.copy(
+                                                            color = colors.brandTextOnSoft,
+                                                            fontWeight = FontWeight.Bold,
+                                                            fontFeatureSettings = "tnum"
+                                                        )
+                                                    )
+                                                    if (matchedEvent?.displayTime?.isNotBlank() == true) {
+                                                        BasicText(
+                                                            text = matchedEvent.displayTime,
+                                                            style = typo.caption.copy(
+                                                                color = colors.textSecondary,
+                                                                fontFeatureSettings = "tnum"
+                                                            )
+                                                        )
+                                                    }
+                                                }
+                                                BasicText(
+                                                    text = matchedEvent?.let { ev ->
+                                                        listOf(ev.location, ev.description).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { step.description }
+                                                    } ?: if (idx > clampedIdx) "${step.description} (진행 전)" else step.description,
+                                                    style = typo.caption.copy(color = colors.textPrimary)
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
 
                                 Row(
@@ -373,6 +438,77 @@ fun ShipmentDetailScreen(
                                         variant = ToraButtonVariant.Primary,
                                         modifier = Modifier.weight(1f)
                                     )
+                                }
+                            }
+                        }
+                    }
+
+                    val liveAnomaly = shipment.anomalyType ?: DeliveryIntelligence.detectAnomaly(shipment)
+                    if (liveAnomaly != null) {
+                        item(key = "anomaly_alert_card") {
+                            val hasPhone = !carrier?.phone.isNullOrBlank()
+                            val hasWebUrl = !carrier?.trackingUrlTemplate.isNullOrBlank()
+                            ToraCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(16.dp)
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .clip(ToraShapes.control)
+                                                .background(colors.statusError.copy(alpha = 0.12f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            ToraMonoIcon(
+                                                icon = SolarBoldDuotoneIcons.Warning,
+                                                contentDescription = null,
+                                                tint = colors.statusError,
+                                                size = 20.dp
+                                            )
+                                        }
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            BasicText(
+                                                text = liveAnomaly.badgeText,
+                                                style = typo.labelMedium.copy(
+                                                    color = colors.statusError,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            )
+                                            BasicText(
+                                                text = "${liveAnomaly.label} 상태가 감지되었습니다. 택배사 확인이 필요할 수 있습니다.",
+                                                style = typo.caption.copy(color = colors.textSecondary)
+                                            )
+                                        }
+                                    }
+                                    if (hasPhone || hasWebUrl) {
+                                        ToraButton(
+                                            text = if (hasPhone) "고객센터 전화 (${carrier.phone})" else "웹 조회 열기",
+                                            onClick = {
+                                                runCatching {
+                                                    if (hasPhone) {
+                                                        context.startActivity(
+                                                            Intent(Intent.ACTION_DIAL, Uri.parse("tel:${carrier.phone}"))
+                                                        )
+                                                    } else {
+                                                        val url = carrier.trackingUrlTemplate.replace("{waybill}", shipment.waybillNumber)
+                                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                                    }
+                                                }.onFailure {
+                                                    onNotify("연결할 수 있는 앱이 없습니다")
+                                                }
+                                            },
+                                            variant = ToraButtonVariant.Secondary,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -479,7 +615,19 @@ fun ShipmentDetailScreen(
                         ToraSectionHeader(title = "배송 이동 이력 (${shipment.events.size}건)")
                     }
 
-                    if (shipment.events.isEmpty()) {
+                    if (shipment.events.isEmpty() && isRefreshing) {
+                        item(key = "timeline_skeleton") {
+                            ToraCard(contentPadding = PaddingValues(16.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    TimelineEventSkeleton()
+                                    ToraDivider()
+                                    TimelineEventSkeleton()
+                                    ToraDivider()
+                                    TimelineEventSkeleton()
+                                }
+                            }
+                        }
+                    } else if (shipment.events.isEmpty()) {
                         item(key = "timeline_empty") {
                             EmptyDataBanner(
                                 icon = ToraCustomIcons.DeliveryTruck,

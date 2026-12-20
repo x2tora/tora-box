@@ -1,5 +1,7 @@
 package com.x2tora.torabox.ui.screens
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,12 +33,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.domain.WaybillDetector
 import com.x2tora.torabox.model.HomeSortOption
@@ -46,9 +51,10 @@ import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.SwipeActionOption
 import com.x2tora.torabox.model.ToraBoxDataState
 import com.x2tora.torabox.ui.components.EmptyDataBanner
-import com.x2tora.torabox.ui.components.SelectionActionBar
 import com.x2tora.torabox.ui.components.ShipmentSummaryCard
 import com.x2tora.torabox.ui.components.SwipeableShipmentCard
+import com.x2tora.torabox.ui.designsystem.ShipmentCardSkeleton
+import com.x2tora.torabox.ui.designsystem.ToraAnchoredMenu
 import com.x2tora.torabox.ui.designsystem.ToraBadge
 import com.x2tora.torabox.ui.designsystem.ToraButton
 import com.x2tora.torabox.ui.designsystem.ToraButtonVariant
@@ -61,10 +67,12 @@ import com.x2tora.torabox.ui.designsystem.ToraSegmentedTabs
 import com.x2tora.torabox.ui.designsystem.ToraShapes
 import com.x2tora.torabox.ui.designsystem.ToraTextField
 import com.x2tora.torabox.ui.designsystem.ToraTheme
+import com.x2tora.torabox.ui.designsystem.ToraTopBarScrollState
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
+import com.x2tora.torabox.ui.designsystem.toraElasticOverscroll
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
 
@@ -83,6 +91,7 @@ fun HomeScreen(
     onLoadSampleShipments: () -> Unit,
     onNavigateToSmartDetect: () -> Unit,
     onNotify: (String) -> Unit,
+    topBarScrollState: ToraTopBarScrollState? = null,
     isSelectionMode: Boolean = false,
     selectedIds: Set<String> = emptySet(),
     onEnterSelectionMode: (String) -> Unit = {},
@@ -102,6 +111,7 @@ fun HomeScreen(
 ) {
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val haptics = LocalHapticFeedback.current
     val wideDualEnabled = LocalWideDualLayoutEnabled.current
@@ -111,9 +121,12 @@ fun HomeScreen(
     var quickInput by remember { mutableStateOf("") }
     var isQuickInputExpanded by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    var isSearchExpanded by remember { mutableStateOf(false) }
     var selectedTag by remember { mutableStateOf<String?>(null) }
     var activeFilterTab by remember { mutableIntStateOf(0) } // 0=전체, 1=이동중, 2=출발, 3=완료
     var pinnedOnly by remember { mutableStateOf(false) }
+    var anomalyOnly by remember { mutableStateOf(false) }
+    var showSortMenu by remember { mutableStateOf(false) }
 
     val parsedInput = remember(quickInput) { WaybillDetector.parseNotificationText(quickInput) }
     val normalizedWaybill = parsedInput.waybillNumber
@@ -148,15 +161,19 @@ fun HomeScreen(
     val pinnedCount = remember(activeShipments) {
         activeShipments.count { it.isPinned }
     }
+    val stalledCount = remember(activeShipments) {
+        activeShipments.count { (it.anomalyType ?: DeliveryIntelligence.detectAnomaly(it)) != null }
+    }
     val availableTags = remember(activeShipments) {
         activeShipments.map { it.groupTag.trim() }.filter { it.isNotEmpty() }.distinct()
     }
     val sortOption = state.settings.homeSortOption
 
-    val filteredShipments = remember(activeShipments, activeFilterTab, pinnedOnly, searchQuery, selectedTag, sortOption) {
-        val q = searchQuery.trim()
+    val filteredShipments = remember(activeShipments, activeFilterTab, pinnedOnly, anomalyOnly, searchQuery, selectedTag, sortOption) {
+        val q = searchQuery.trim().removePrefix("#")
         val baseList = activeShipments.filter { item ->
             val pinOk = !pinnedOnly || item.isPinned
+            val anomalyOk = !anomalyOnly || (item.anomalyType ?: DeliveryIntelligence.detectAnomaly(item)) != null
             val tagOk = selectedTag == null || item.groupTag.trim() == selectedTag
             val queryOk = if (q.isEmpty()) true else {
                 val carrierName = KoreanCarrierCatalog.findById(item.carrierId)?.nameKo.orEmpty()
@@ -168,7 +185,7 @@ fun HomeScreen(
                     item.groupTag.contains(q, ignoreCase = true) ||
                     carrierName.contains(q, ignoreCase = true)
             }
-            pinOk && tagOk && queryOk
+            pinOk && anomalyOk && tagOk && queryOk
         }
         val list = when (activeFilterTab) {
             1 -> baseList.filter {
@@ -224,7 +241,13 @@ fun HomeScreen(
 
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (topBarScrollState != null) Modifier.nestedScroll(topBarScrollState.nestedScrollConnection)
+                        else Modifier
+                    )
+                    .toraElasticOverscroll(allowTopBounce = false, allowBottomBounce = true),
                 contentPadding = PaddingValues(
                     start = sidePad,
                     end = sidePad,
@@ -605,14 +628,19 @@ fun HomeScreen(
                     }
                 }
 
-                if (activeShipments.isNotEmpty() && !isSelectionMode && (pinnedCount > 0 || deliveredCount > 0 || availableTags.isNotEmpty() || activeShipments.size >= 4)) {
+                if (activeShipments.isNotEmpty() && !isSelectionMode) {
+                    val hasActiveFilters = searchQuery.isNotBlank() || selectedTag != null || pinnedOnly || anomalyOnly
                     item(key = "home_search_and_tags") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (activeShipments.size >= 4 || searchQuery.isNotEmpty()) {
+                            AnimatedVisibility(
+                                visible = isSearchExpanded || searchQuery.isNotEmpty() || activeShipments.size >= 4,
+                                enter = ToraBoxMotion.expandEnter(),
+                                exit = ToraBoxMotion.shrinkExit()
+                            ) {
                                 ToraTextField(
                                     value = searchQuery,
                                     onValueChange = { searchQuery = it },
-                                    placeholder = "내 배송 검색 (물품명·송장·보낸이)",
+                                    placeholder = "내 배송 검색 (물품명·송장·보낸이·#태그)",
                                     backgroundColor = colors.surface,
                                     leadingIcon = {
                                         ToraMonoIcon(
@@ -641,13 +669,43 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 item(key = "sort_cycle") {
-                                    val nextSort = HomeSortOption.entries[(sortOption.ordinal + 1) % HomeSortOption.entries.size]
-                                    ToraBadge(
-                                        text = sortOption.label,
-                                        backgroundColor = colors.surface,
-                                        contentColor = colors.textSecondary,
-                                        onClick = { onChangeSortOption(nextSort) }
-                                    )
+                                    val sortOptions = HomeSortOption.entries
+                                    Box {
+                                        ToraBadge(
+                                            text = "${sortOption.label} ▾",
+                                            backgroundColor = colors.surface,
+                                            contentColor = colors.textSecondary,
+                                            onClick = { showSortMenu = true }
+                                        )
+                                        ToraAnchoredMenu(
+                                            expanded = showSortMenu,
+                                            items = sortOptions.map { it.label },
+                                            selectedIndex = sortOptions.indexOf(sortOption).coerceAtLeast(0),
+                                            onDismissRequest = { showSortMenu = false },
+                                            onSelect = { idx -> onChangeSortOption(sortOptions[idx]) },
+                                            alignment = Alignment.TopStart,
+                                            offsetYDp = 42f
+                                        )
+                                    }
+                                }
+                                if (activeShipments.size < 4) {
+                                    item(key = "filter_search_toggle") {
+                                        ToraFilterChip(
+                                            label = "검색",
+                                            selected = isSearchExpanded || searchQuery.isNotBlank(),
+                                            onClick = { isSearchExpanded = !isSearchExpanded }
+                                        )
+                                    }
+                                }
+                                if (stalledCount > 0) {
+                                    item(key = "filter_anomaly") {
+                                        ToraBadge(
+                                            text = "주의 ${stalledCount}건",
+                                            backgroundColor = if (anomalyOnly) colors.statusError else colors.statusError.copy(alpha = 0.12f),
+                                            contentColor = if (anomalyOnly) colors.brandOnPrimary else colors.statusError,
+                                            onClick = { anomalyOnly = !anomalyOnly }
+                                        )
+                                    }
                                 }
                                 if (pinnedCount > 0) {
                                     item(key = "filter_pinned") {
@@ -666,6 +724,21 @@ fun HomeScreen(
                                         onClick = { selectedTag = if (tagSelected) null else tag }
                                     )
                                 }
+                                if (hasActiveFilters) {
+                                    item(key = "filter_reset") {
+                                        ToraBadge(
+                                            text = "초기화",
+                                            backgroundColor = colors.surfaceMuted,
+                                            contentColor = colors.textSecondary,
+                                            onClick = {
+                                                searchQuery = ""
+                                                selectedTag = null
+                                                pinnedOnly = false
+                                                anomalyOnly = false
+                                            }
+                                        )
+                                    }
+                                }
                                 if (deliveredCount > 0) {
                                     item(key = "archive_all_delivered") {
                                         ToraBadge(
@@ -681,21 +754,9 @@ fun HomeScreen(
                     }
                 }
 
-                if (activeShipments.isNotEmpty() && isSelectionMode) {
-                    item(key = "selection_bar") {
-                        val visibleIds = remember(filteredShipments) { filteredShipments.map { it.id } }
-                        val allSelected = visibleIds.isNotEmpty() && visibleIds.all { it in selectedIds }
-                        SelectionActionBar(
-                            selectedCount = selectedIds.size,
-                            allSelected = allSelected,
-                            archiveLabel = "보관",
-                            onToggleSelectAll = {
-                                if (allSelected) onSelectAll(emptyList()) else onSelectAll(visibleIds)
-                            },
-                            onArchiveSelected = onArchiveSelected,
-                            onDeleteSelected = onRequestDeleteSelected,
-                            onExitSelection = onClearSelection
-                        )
+                if (isProbing) {
+                    item(key = "probing_skeleton") {
+                        ShipmentCardSkeleton(modifier = Modifier.animateItem())
                     }
                 }
 
@@ -721,8 +782,10 @@ fun HomeScreen(
                             onAction = {
                                 activeFilterTab = 0
                                 pinnedOnly = false
+                                anomalyOnly = false
                                 selectedTag = null
                                 searchQuery = ""
+                                isSearchExpanded = false
                             }
                         )
                     }
@@ -747,6 +810,8 @@ fun HomeScreen(
                                         enabled = !isSelectionMode,
                                         rightActionLabel = rightOpt.label,
                                         leftActionLabel = leftOpt.label,
+                                        rightActionIcon = swipeActionIcon(rightOpt),
+                                        leftActionIcon = swipeActionIcon(leftOpt),
                                         onSwipeRight = {
                                             when (rightOpt) {
                                                 SwipeActionOption.ARCHIVE -> onSwipeArchive(item.id)
@@ -776,6 +841,12 @@ fun HomeScreen(
                                                 if (!isSelectionMode) onEnterSelectionMode(item.id)
                                                 else onToggleSelect(item.id)
                                             },
+                                            onCopyWaybill = { onNotify("송장번호를 복사했습니다") },
+                                            onTogglePin = { onTogglePin(item.id) },
+                                            onToggleArchive = { onSwipeArchive(item.id) },
+                                            archiveActionLabel = "보관함 이동",
+                                            onShare = { shareShipmentSummary(context, item) },
+                                            onDelete = { onRequestDeleteSingle(item) },
                                             onRefresh = {}
                                         )
                                     }
@@ -791,6 +862,8 @@ fun HomeScreen(
                                 enabled = !isSelectionMode,
                                 rightActionLabel = rightOpt.label,
                                 leftActionLabel = leftOpt.label,
+                                rightActionIcon = swipeActionIcon(rightOpt),
+                                leftActionIcon = swipeActionIcon(leftOpt),
                                 onSwipeRight = {
                                     when (rightOpt) {
                                         SwipeActionOption.ARCHIVE -> onSwipeArchive(shipment.id)
@@ -820,6 +893,12 @@ fun HomeScreen(
                                         if (!isSelectionMode) onEnterSelectionMode(shipment.id)
                                         else onToggleSelect(shipment.id)
                                     },
+                                    onCopyWaybill = { onNotify("송장번호를 복사했습니다") },
+                                    onTogglePin = { onTogglePin(shipment.id) },
+                                    onToggleArchive = { onSwipeArchive(shipment.id) },
+                                    archiveActionLabel = "보관함 이동",
+                                    onShare = { shareShipmentSummary(context, shipment) },
+                                    onDelete = { onRequestDeleteSingle(shipment) },
                                     onRefresh = {}
                                 )
                             }
@@ -829,4 +908,33 @@ fun HomeScreen(
             }
         }
     }
+}
+
+private fun shareShipmentSummary(context: Context, shipment: ShipmentRecord) {
+    val carrierShort = KoreanCarrierCatalog.findById(shipment.carrierId)?.shortName ?: shipment.carrierId
+    val status = shipment.currentStatusLabel.ifBlank { shipment.currentPhase.label }
+    val latest = shipment.events.firstOrNull()
+    val text = buildString {
+        append("[토라박스] ").append(shipment.displayTitle(carrierShort)).append('\n')
+        append("택배사: ").append(carrierShort).append('\n')
+        append("송장번호: ").append(shipment.waybillNumber).append('\n')
+        append("현재 상태: ").append(status)
+        if (latest != null) {
+            val detail = listOf(latest.location, latest.description).filter { it.isNotBlank() }.joinToString(" · ")
+            if (detail.isNotBlank()) append('\n').append("최근 이력: ").append(detail)
+        }
+    }
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    runCatching {
+        context.startActivity(Intent.createChooser(intent, "배송 현황 공유"))
+    }
+}
+
+private fun swipeActionIcon(action: SwipeActionOption) = when (action) {
+    SwipeActionOption.ARCHIVE -> ToraCustomIcons.ArchiveBox
+    SwipeActionOption.PIN -> SolarBoldDuotoneIcons.Pin
+    SwipeActionOption.DELETE -> SolarBoldDuotoneIcons.Delete
 }

@@ -3,8 +3,17 @@ package com.x2tora.torabox.ui.screens
 import android.app.Activity
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,10 +48,11 @@ import com.x2tora.torabox.ui.components.ConfirmActionDialog
 import com.x2tora.torabox.ui.designsystem.ToraBottomBar
 import com.x2tora.torabox.ui.designsystem.ToraBottomBarItem
 import com.x2tora.torabox.ui.designsystem.ToraBottomSheet
+import com.x2tora.torabox.ui.designsystem.ToraCollapsingTopBar
 import com.x2tora.torabox.ui.designsystem.ToraCompactTopBar
 import com.x2tora.torabox.ui.designsystem.ToraDivider
+import com.x2tora.torabox.ui.designsystem.ToraFloatingSelectionBar
 import com.x2tora.torabox.ui.designsystem.ToraIconButton
-import com.x2tora.torabox.ui.designsystem.ToraLargeTopBar
 import com.x2tora.torabox.ui.designsystem.ToraMotion
 import com.x2tora.torabox.ui.designsystem.ToraNavDisplay
 import com.x2tora.torabox.ui.designsystem.ToraScaffold
@@ -56,6 +66,7 @@ import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
 import com.x2tora.torabox.ui.designsystem.rememberToraBackStack
+import com.x2tora.torabox.ui.designsystem.rememberToraTopBarScrollState
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
 import com.x2tora.torabox.viewmodel.ToraBoxViewModel
 import kotlinx.coroutines.launch
@@ -131,7 +142,12 @@ fun MainScaffoldScreen(
                 onConsumeShortcutAction()
             }
             "com.x2tora.torabox.ACTION_CLIPBOARD_TRACK" -> {
-                val clip = rootClipboard.getText()?.text.orEmpty()
+                kotlinx.coroutines.delay(180L)
+                var clip = rootClipboard.getText()?.text.orEmpty()
+                if (clip.isBlank()) {
+                    kotlinx.coroutines.delay(200L)
+                    clip = rootClipboard.getText()?.text.orEmpty()
+                }
                 val parsed = WaybillDetector.parseNotificationText(clip)
                 if (parsed.waybillNumber.length >= 6) {
                     viewModel.trackAndAddShipment(
@@ -311,6 +327,16 @@ fun MainScaffoldScreen(
                                     }
                                 }
                             },
+                            onBatchProbeAndAdd = { items ->
+                                viewModel.batchTrackAndAddShipments(items) { added, skipped, total ->
+                                    val msg = buildString {
+                                        append("${total}건 중 ${added}건 등록 완료")
+                                        if (skipped > 0) append(" (중복 ${skipped}건 제외)")
+                                    }
+                                    notify(msg)
+                                    if (added > 0) backStack.pop()
+                                }
+                            },
                             onNotify = notify
                         )
                     }
@@ -401,6 +427,10 @@ private fun MainTabsHost(
     }
 
     val homeListState = rememberLazyListState()
+    val archiveListState = rememberLazyListState()
+    val homeTopBarScrollState = rememberToraTopBarScrollState()
+    val archiveTopBarScrollState = rememberToraTopBarScrollState()
+    val tabScope = rememberCoroutineScope()
 
     DisposableEffect(lifecycleOwner, state.settings.autoDetectClipboardWaybill, state.shipments) {
         val observer = LifecycleEventObserver { _, event ->
@@ -444,6 +474,7 @@ private fun MainTabsHost(
     }
 
     val tabTitles = listOf("토라박스", "보관함 · 통계")
+    val activeTopBarScrollState = if (selectedTab == 0) homeTopBarScrollState else archiveTopBarScrollState
     val outForDeliveryCount = remember(state.shipments) {
         state.shipments.count { !it.isArchived && it.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY }
     }
@@ -451,8 +482,9 @@ private fun MainTabsHost(
     ToraScaffold(
         snackbarHost = { ToraSnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            ToraLargeTopBar(
+            ToraCollapsingTopBar(
                 title = tabTitles[selectedTab],
+                scrollState = activeTopBarScrollState,
                 actions = {
                     ToraIconButton(
                         onClick = {
@@ -476,42 +508,118 @@ private fun MainTabsHost(
                 selectedTab == 0 -> 0
                 else -> 2
             }
-            ToraBottomBar(
-                items = listOf(
-                    ToraBottomBarItem(
-                        label = "배송",
-                        icon = ToraCustomIcons.ParcelBox,
-                        badgeCount = outForDeliveryCount
-                    ),
-                    ToraBottomBarItem(
-                        label = "등록",
-                        icon = SolarBoldDuotoneIcons.Add
-                    ),
-                    ToraBottomBarItem(
-                        label = "보관함",
-                        icon = ToraCustomIcons.ArchiveBox
+            val currentTabIds = remember(state.shipments, selectedTab) {
+                if (selectedTab == 0) state.shipments.filter { !it.isArchived }.map { it.id }
+                else state.shipments.map { it.id }
+            }
+            val allSelectedInTab = currentTabIds.isNotEmpty() && currentTabIds.all { it in selectedIds }
+
+            AnimatedContent(
+                targetState = isSelectionMode,
+                transitionSpec = {
+                    val slideSpec = spring<IntOffset>(
+                        dampingRatio = 0.78f,
+                        stiffness = 420f
                     )
-                ),
-                selectedIndex = navSelectedIndex,
-                onItemSelected = { idx ->
-                    when (idx) {
-                        0 -> {
-                            showQuickAddSheet = false
-                            if (selectedTab != 0) clearSelection()
-                            selectedTab = 0
+                    (slideInVertically(animationSpec = slideSpec) { it } + fadeIn(tween(180))) togetherWith
+                        (slideOutVertically(animationSpec = tween(160)) { it } + fadeOut(tween(140)))
+                },
+                label = "bottomBarSelectionTransition"
+            ) { selecting ->
+                if (selecting) {
+                    ToraFloatingSelectionBar(
+                        selectedCount = selectedIds.size,
+                        allSelected = allSelectedInTab,
+                        archiveLabel = if (selectedTab == 0) "보관" else "복원",
+                        showPinAction = selectedTab == 0,
+                        onToggleSelectAll = {
+                            if (allSelectedInTab) {
+                                selectedIds = emptySet()
+                            } else {
+                                selectedIds = currentTabIds.toSet()
+                            }
+                        },
+                        onPinSelected = {
+                            val targets = selectedIds
+                            val count = targets.size
+                            viewModel.togglePinShipments(targets)
+                            clearSelection()
+                            notify("${count}건의 고정 상태를 변경했어요")
+                        },
+                        onArchiveSelected = {
+                            val targets = selectedIds
+                            val count = targets.size
+                            val toArchived = selectedTab == 0
+                            viewModel.archiveShipments(targets, archived = toArchived)
+                            clearSelection()
+                            if (toArchived) {
+                                notifyWithUndo("${count}건을 보관함으로 이동했어요") {
+                                    viewModel.archiveShipments(targets, archived = false)
+                                }
+                            } else {
+                                notifyWithUndo("${count}건을 배송 목록으로 복원했어요") {
+                                    viewModel.archiveShipments(targets, archived = true)
+                                }
+                            }
+                        },
+                        onDeleteSelected = {
+                            if (selectedIds.isNotEmpty()) showBatchDeleteConfirm = true
+                        },
+                        onExitSelection = clearSelection
+                    )
+                } else {
+                    ToraBottomBar(
+                        items = listOf(
+                            ToraBottomBarItem(
+                                label = "배송",
+                                icon = ToraCustomIcons.ParcelBox,
+                                badgeCount = outForDeliveryCount
+                            ),
+                            ToraBottomBarItem(
+                                label = "등록",
+                                icon = SolarBoldDuotoneIcons.Add
+                            ),
+                            ToraBottomBarItem(
+                                label = "보관함",
+                                icon = ToraCustomIcons.ArchiveBox
+                            )
+                        ),
+                        selectedIndex = navSelectedIndex,
+                        onItemSelected = { idx ->
+                            when (idx) {
+                                0 -> {
+                                    showQuickAddSheet = false
+                                    if (selectedTab == 0) {
+                                        tabScope.launch {
+                                            homeListState.animateScrollToItem(0)
+                                            homeTopBarScrollState.expand()
+                                        }
+                                    } else {
+                                        clearSelection()
+                                        selectedTab = 0
+                                    }
+                                }
+                                1 -> {
+                                    focusManager.clearFocus()
+                                    showQuickAddSheet = true
+                                }
+                                2 -> {
+                                    showQuickAddSheet = false
+                                    if (selectedTab == 1) {
+                                        tabScope.launch {
+                                            archiveListState.animateScrollToItem(0)
+                                            archiveTopBarScrollState.expand()
+                                        }
+                                    } else {
+                                        clearSelection()
+                                        selectedTab = 1
+                                    }
+                                }
+                            }
                         }
-                        1 -> {
-                            focusManager.clearFocus()
-                            showQuickAddSheet = true
-                        }
-                        2 -> {
-                            showQuickAddSheet = false
-                            if (selectedTab != 1) clearSelection()
-                            selectedTab = 1
-                        }
-                    }
+                    )
                 }
-            )
+            }
         }
     ) {
         Crossfade(
@@ -522,6 +630,7 @@ private fun MainTabsHost(
             when (tab) {
                 0 -> HomeScreen(
                     listState = homeListState,
+                    topBarScrollState = homeTopBarScrollState,
                     state = state,
                     refreshingIds = refreshingIds,
                     isProbing = isProbing,
@@ -612,9 +721,12 @@ private fun MainTabsHost(
                 )
 
                 else -> ArchiveStatsScreen(
+                    listState = archiveListState,
+                    topBarScrollState = archiveTopBarScrollState,
                     state = state,
                     refreshingIds = refreshingIds,
                     onOpenShipmentDetail = onOpenDetail,
+                    onNotify = notify,
                     onRefreshShipment = { id ->
                         viewModel.refreshShipment(id) { _, msg -> notify(msg) }
                     },
@@ -643,6 +755,17 @@ private fun MainTabsHost(
                     },
                     onRequestDeleteSelected = {
                         if (selectedIds.isNotEmpty()) showBatchDeleteConfirm = true
+                    },
+                    onToggleArchiveSingle = { id ->
+                        val target = state.shipments.find { it.id == id }
+                        val toArchived = target?.isArchived == false
+                        viewModel.toggleArchive(id)
+                        notifyWithUndo(if (toArchived) "보관함으로 이동했어요" else "배송 목록으로 복원했어요") {
+                            viewModel.toggleArchive(id)
+                        }
+                    },
+                    onRequestDeleteSingle = { record ->
+                        pendingSingleDelete = record
                     }
                 )
             }
@@ -707,7 +830,7 @@ private fun MainTabsHost(
         ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))
         ToraSettingRow(
             title = "문자 · 알림톡 분석기",
-            summary = "긴 배송 안내 메시지를 통째로 붙여넣어 분석",
+            summary = "여러 줄 송장 일괄 등록 · 배송 안내 문자 분석",
             leadingIcon = ToraCustomIcons.SmsParseBubble,
             showChevron = true,
             onClick = {

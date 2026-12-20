@@ -50,6 +50,7 @@ import com.x2tora.torabox.ui.designsystem.ToraSettingRow
 import com.x2tora.torabox.ui.designsystem.ToraSwitchRow
 import com.x2tora.torabox.ui.designsystem.ToraTextField
 import com.x2tora.torabox.ui.designsystem.ToraTheme
+import com.x2tora.torabox.ui.designsystem.toraElasticOverscroll
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
@@ -155,7 +156,9 @@ fun MoreSettingsScreen(
         val sidePad = ((maxWidth - 620.dp) / 2f).coerceAtLeast(16.dp)
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .toraElasticOverscroll(allowTopBounce = true, allowBottomBounce = true),
             contentPadding = PaddingValues(
                 start = sidePad,
                 end = sidePad,

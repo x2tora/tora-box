@@ -223,4 +223,22 @@ class ToraBoxDomainTest {
         assertEquals(StandardDeliveryPhase.OUT_FOR_DELIVERY, lotteRes.currentPhase)
         assertEquals("이기사", lotteRes.events.first().driverName)
     }
+
+    @Test
+    fun `waybill detector parses multiple waybills and deduplicates entries`() {
+        val text = """
+            CJ대한통운 송장: 5668-2086-4724 상품명: 정수기 필터
+            우체국 등기번호: 6091234567890 보낸분: 토라기어
+            중복 확인: 566820864724
+            고객센터 문의 010-1234-5678 또는 1588-1255
+        """.trimIndent()
+        val items = WaybillDetector.parseMultipleWaybills(text)
+        assertEquals(2, items.size)
+        assertEquals("566820864724", items[0].waybillNumber)
+        assertEquals("kr.cjlogistics", items[0].carrierHintId)
+        assertEquals("정수기 필터", items[0].itemNameHint)
+        assertEquals("6091234567890", items[1].waybillNumber)
+        assertEquals("kr.epost", items[1].carrierHintId)
+        assertEquals("토라기어", items[1].senderNameHint)
+    }
 }

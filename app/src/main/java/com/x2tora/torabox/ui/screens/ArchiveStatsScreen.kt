@@ -1,5 +1,7 @@
 package com.x2tora.torabox.ui.screens
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,8 +16,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,26 +33,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
+import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.ToraBoxDataState
 import com.x2tora.torabox.ui.components.EmptyDataBanner
-import com.x2tora.torabox.ui.components.SelectionActionBar
 import com.x2tora.torabox.ui.components.ShipmentSummaryCard
 import com.x2tora.torabox.ui.designsystem.ToraCard
 import com.x2tora.torabox.ui.designsystem.ToraIconButton
+import com.x2tora.torabox.ui.designsystem.ToraOdometerText
 import com.x2tora.torabox.ui.designsystem.ToraPullToRefresh
 import com.x2tora.torabox.ui.designsystem.ToraSectionHeader
 import com.x2tora.torabox.ui.designsystem.ToraSegmentedTabs
 import com.x2tora.torabox.ui.designsystem.ToraTextField
 import com.x2tora.torabox.ui.designsystem.ToraTheme
+import com.x2tora.torabox.ui.designsystem.ToraTopBarScrollState
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
+import com.x2tora.torabox.ui.designsystem.toraElasticOverscroll
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
 
 @Composable
@@ -56,6 +66,9 @@ fun ArchiveStatsScreen(
     refreshingIds: Set<String>,
     onOpenShipmentDetail: (String) -> Unit,
     onRefreshShipment: (String) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
+    topBarScrollState: ToraTopBarScrollState? = null,
+    onNotify: (String) -> Unit = {},
     onRefreshAllActive: () -> Unit = {},
     isSelectionMode: Boolean = false,
     selectedIds: Set<String> = emptySet(),
@@ -64,10 +77,13 @@ fun ArchiveStatsScreen(
     onSelectAll: (List<String>) -> Unit = {},
     onClearSelection: () -> Unit = {},
     onRestoreSelected: () -> Unit = {},
-    onRequestDeleteSelected: () -> Unit = {}
+    onRequestDeleteSelected: () -> Unit = {},
+    onToggleArchiveSingle: (String) -> Unit = {},
+    onRequestDeleteSingle: (ShipmentRecord) -> Unit = {}
 ) {
     val colors = ToraTheme.colors
     val typo = ToraTheme.typography
+    val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     var scopeTab by remember { mutableIntStateOf(0) } // 0=전체, 1=보관함, 2=배송완료
     val haptics = LocalHapticFeedback.current
@@ -143,9 +159,9 @@ fun ArchiveStatsScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                StatBox("전체 송장", "${totalCount}건", colors.brandPrimary, Modifier.weight(1f))
-                                StatBox("배송 완료", "${deliveredCount}건", colors.statusDelivered, Modifier.weight(1f))
-                                StatBox("보관함", "${archivedCount}건", colors.textSecondary, Modifier.weight(1f))
+                                StatBox("전체 송장", totalCount, colors.brandPrimary, Modifier.weight(1f))
+                                StatBox("배송 완료", deliveredCount, colors.statusDelivered, Modifier.weight(1f))
+                                StatBox("보관함", archivedCount, colors.textSecondary, Modifier.weight(1f))
                             }
                             BasicText(
                                 text = "주요 이용 택배사 · $topCarrierSummary",
@@ -159,6 +175,125 @@ fun ArchiveStatsScreen(
                 }
 
                 if (state.shipments.isNotEmpty()) {
+                    item(key = "monthly_report_card") {
+                        val monthlyCounts = remember(state.shipments) {
+                            DeliveryIntelligence.computeMonthlyCounts(state.shipments, months = 6)
+                        }
+                        val maxMonthly = (monthlyCounts.maxOfOrNull { it.count } ?: 1).coerceAtLeast(1)
+                        val overallAvgHours = remember(state.shipments) {
+                            DeliveryIntelligence.computeOverallAverageDeliveryHours(state.shipments)
+                        }
+                        val fastestCarrier = remember(state.shipments) {
+                            state.shipments
+                                .map { it.carrierId }
+                                .distinct()
+                                .mapNotNull { id ->
+                                    DeliveryIntelligence.computeAverageDeliveryHours(state.shipments, id)?.let { id to it }
+                                }
+                                .minByOrNull { it.second }
+                        }
+
+                        ToraCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(20.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    BasicText(
+                                        text = "월별 택배 리포트",
+                                        style = typo.titleSmall.copy(color = colors.textPrimary)
+                                    )
+                                    BasicText(
+                                        text = "최근 6개월",
+                                        style = typo.caption.copy(color = colors.textMuted)
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(112.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.Bottom
+                                ) {
+                                    monthlyCounts.forEachIndexed { idx, bucket ->
+                                        val isCurrentOrPeak = idx == monthlyCounts.lastIndex || (bucket.count > 0 && bucket.count == maxMonthly)
+                                        val barFraction = if (bucket.count == 0) 0.08f else (bucket.count.toFloat() / maxMonthly.toFloat()).coerceIn(0.18f, 1f)
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Bottom
+                                        ) {
+                                            BasicText(
+                                                text = "${bucket.count}",
+                                                style = typo.caption.copy(
+                                                    color = if (isCurrentOrPeak && bucket.count > 0) colors.brandTextOnSoft else colors.textMuted,
+                                                    fontWeight = if (bucket.count > 0) FontWeight.SemiBold else FontWeight.Normal,
+                                                    fontFeatureSettings = "tnum"
+                                                )
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth(0.62f)
+                                                    .height((64f * barFraction).dp)
+                                                    .padding(top = 4.dp)
+                                                    .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
+                                                    .background(
+                                                        when {
+                                                            bucket.count == 0 -> colors.surfaceMuted
+                                                            isCurrentOrPeak -> colors.brandPrimary
+                                                            else -> colors.brandSoft
+                                                        }
+                                                    )
+                                            )
+                                            BasicText(
+                                                text = bucket.monthLabel,
+                                                style = typo.caption.copy(
+                                                    color = if (idx == monthlyCounts.lastIndex) colors.textPrimary else colors.textSecondary,
+                                                    fontWeight = if (idx == monthlyCounts.lastIndex) FontWeight.SemiBold else FontWeight.Normal,
+                                                    fontFeatureSettings = "tnum"
+                                                ),
+                                                modifier = Modifier.padding(top = 6.dp)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                if (overallAvgHours != null || fastestCarrier != null) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (overallAvgHours != null) {
+                                            BasicText(
+                                                text = "평균 배송 소요 · ${DeliveryIntelligence.formatAverageDurationKo(overallAvgHours)}",
+                                                style = typo.caption.copy(
+                                                    color = colors.textSecondary,
+                                                    fontFeatureSettings = "tnum"
+                                                )
+                                            )
+                                        }
+                                        if (fastestCarrier != null) {
+                                            val fastName = KoreanCarrierCatalog.findById(fastestCarrier.first)?.shortName ?: fastestCarrier.first
+                                            BasicText(
+                                                text = "최단 $fastName",
+                                                style = typo.caption.copy(
+                                                    color = colors.brandTextOnSoft,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     item(key = "insights_card") {
                         val topCarriers = remember(state.shipments) {
                             state.shipments
@@ -199,7 +334,7 @@ fun ArchiveStatsScreen(
                                             )
                                             BasicText(
                                                 text = if (avgHours != null) {
-                                                    "${records.size}건 · 평균 ${avgHours.toInt()}시간"
+                                                    "${records.size}건 · ${DeliveryIntelligence.formatAverageDurationKo(avgHours)}"
                                                 } else "${records.size}건",
                                                 style = typo.caption.copy(
                                                     color = colors.textSecondary,
@@ -268,24 +403,6 @@ fun ArchiveStatsScreen(
             }
 
             val archiveRightContent: LazyListScope.() -> Unit = {
-                if (isSelectionMode) {
-                    item(key = "archive_selection_bar") {
-                        val visibleIds = remember(filtered) { filtered.map { it.id } }
-                        val allSelected = visibleIds.isNotEmpty() && visibleIds.all { it in selectedIds }
-                        SelectionActionBar(
-                            selectedCount = selectedIds.size,
-                            allSelected = allSelected,
-                            archiveLabel = if (scopeTab == 1) "활성 복원" else "보관",
-                            onToggleSelectAll = {
-                                if (allSelected) onSelectAll(emptyList()) else onSelectAll(visibleIds)
-                            },
-                            onArchiveSelected = onRestoreSelected,
-                            onDeleteSelected = onRequestDeleteSelected,
-                            onExitSelection = onClearSelection
-                        )
-                    }
-                }
-
                 item(key = "archive_title") {
                     ToraSectionHeader(title = "조회 내역 (${filtered.size}건)")
                 }
@@ -314,6 +431,11 @@ fun ArchiveStatsScreen(
                                 else onToggleSelect(shipment.id)
                             },
                             onRefresh = { onRefreshShipment(shipment.id) },
+                            onCopyWaybill = { onNotify("송장번호를 복사했습니다") },
+                            onToggleArchive = { onToggleArchiveSingle(shipment.id) },
+                            archiveActionLabel = if (shipment.isArchived) "목록으로 복원" else "보관함 이동",
+                            onShare = { shareArchiveShipmentSummary(context, shipment) },
+                            onDelete = { onRequestDeleteSingle(shipment) },
                             modifier = Modifier.animateItem()
                         )
                     }
@@ -342,7 +464,14 @@ fun ArchiveStatsScreen(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (topBarScrollState != null) Modifier.nestedScroll(topBarScrollState.nestedScrollConnection)
+                            else Modifier
+                        )
+                        .toraElasticOverscroll(allowTopBounce = false, allowBottomBounce = true),
                     contentPadding = PaddingValues(
                         start = singleSidePad,
                         end = singleSidePad,
@@ -362,7 +491,7 @@ fun ArchiveStatsScreen(
 @Composable
 private fun StatBox(
     label: String,
-    value: String,
+    count: Int,
     color: Color,
     modifier: Modifier = Modifier
 ) {
@@ -373,17 +502,35 @@ private fun StatBox(
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        BasicText(
-            text = value,
+        ToraOdometerText(
+            count = count,
+            suffix = "건",
             style = typo.titleMedium.copy(
                 color = color,
-                fontWeight = FontWeight.Bold,
-                fontFeatureSettings = "tnum"
+                fontWeight = FontWeight.Bold
             )
         )
         BasicText(
             text = label,
             style = typo.caption.copy(color = colors.textSecondary)
         )
+    }
+}
+
+private fun shareArchiveShipmentSummary(context: Context, shipment: ShipmentRecord) {
+    val carrierShort = KoreanCarrierCatalog.findById(shipment.carrierId)?.shortName ?: shipment.carrierId
+    val status = shipment.currentStatusLabel.ifBlank { shipment.currentPhase.label }
+    val text = buildString {
+        append("[토라박스] ").append(shipment.displayTitle(carrierShort)).append('\n')
+        append("택배사: ").append(carrierShort).append('\n')
+        append("송장번호: ").append(shipment.waybillNumber).append('\n')
+        append("상태: ").append(status)
+    }
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    runCatching {
+        context.startActivity(Intent.createChooser(intent, "배송 현황 공유"))
     }
 }

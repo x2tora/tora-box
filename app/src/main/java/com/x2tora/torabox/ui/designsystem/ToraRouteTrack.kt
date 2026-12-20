@@ -1,6 +1,8 @@
 package com.x2tora.torabox.ui.designsystem
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,10 +10,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -151,7 +155,9 @@ fun ToraStageRouteStepper(
     stages: List<String>,
     activeIndex: Int,
     accentColor: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selectedIndex: Int? = null,
+    onStageClick: ((Int) -> Unit)? = null
 ) {
     if (stages.isEmpty()) return
     val colors = ToraTheme.colors
@@ -240,13 +246,22 @@ fun ToraStageRouteStepper(
             stages.forEachIndexed { idx, label ->
                 val isCurrent = idx == safeActive
                 val isPast = idx < safeActive
+                val isInspected = selectedIndex == idx
+                val clickMod = if (onStageClick != null) {
+                    Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (isInspected) colors.brandSoft else Color.Transparent)
+                        .clickable { onStageClick(idx) }
+                        .padding(vertical = 4.dp, horizontal = 2.dp)
+                } else Modifier
                 BasicText(
                     text = label,
                     style = typo.caption.copy(
                         fontSize = 10.sp,
                         lineHeight = 12.sp,
-                        fontWeight = if (isCurrent) FontWeight.Bold else if (isPast) FontWeight.Medium else FontWeight.Normal,
+                        fontWeight = if (isCurrent || isInspected) FontWeight.Bold else if (isPast) FontWeight.Medium else FontWeight.Normal,
                         color = when {
+                            isInspected -> colors.brandTextOnSoft
                             isCurrent -> accentColor
                             isPast -> colors.textSecondary
                             else -> colors.textMuted
@@ -255,7 +270,7 @@ fun ToraStageRouteStepper(
                     ),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).then(clickMod)
                 )
             }
         }

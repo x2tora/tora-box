@@ -49,6 +49,7 @@ object SolarBoldDuotoneIcons {
     val Bag: ToraIconSpec by lazy { ToraIconSpec(primary = buildBagPrimary(), secondary = buildBagSecondary()) }
     val Mail: ToraIconSpec by lazy { ToraIconSpec(primary = buildMailPrimary(), secondary = buildMailSecondary()) }
     val Warning: ToraIconSpec by lazy { ToraIconSpec(primary = buildWarningPrimary(), secondary = buildWarningSecondary()) }
+    val MoreVert: ToraIconSpec by lazy { ToraIconSpec(primary = buildMoreVertPrimary(), secondary = buildMoreVertSecondary()) }
 }
 
 private fun buildHomePrimary(): ImageVector = buildToraVector(
@@ -636,6 +637,21 @@ private fun buildWarningSecondary(): ImageVector = buildToraVector(
     name = "WarningSecondary",
     paths = listOf(
         ToraPathData("M12 3C9.68925 3 8.23007 5.58716 5.31171 10.7615L4.94805 11.4063C2.52291 15.7061 1.31034 17.856 2.40626 19.428C3.50217 21 6.21356 21 11.6363 21H12.3637C17.7864 21 20.4978 21 21.5937 19.428C22.6897 17.856 21.4771 15.7061 19.0519 11.4063L18.6883 10.7615C15.7699 5.58716 14.3107 3 12 3Z", evenOdd = false),
+    )
+)
+
+private fun buildMoreVertPrimary(): ImageVector = buildToraVector(
+    name = "MoreVertPrimary",
+    paths = listOf(
+        ToraPathData("M12 7.25C12.9665 7.25 13.75 6.4665 13.75 5.5C13.75 4.5335 12.9665 3.75 12 3.75C11.0335 3.75 10.25 4.5335 10.25 5.5C10.25 6.4665 11.0335 7.25 12 7.25Z", evenOdd = false),
+        ToraPathData("M12 20.25C12.9665 20.25 13.75 19.4665 13.75 18.5C13.75 17.5335 12.9665 16.75 12 16.75C11.0335 16.75 10.25 17.5335 10.25 18.5C10.25 19.4665 11.0335 20.25 12 20.25Z", evenOdd = false),
+    )
+)
+
+private fun buildMoreVertSecondary(): ImageVector = buildToraVector(
+    name = "MoreVertSecondary",
+    paths = listOf(
+        ToraPathData("M12 13.75C12.9665 13.75 13.75 12.9665 13.75 12C13.75 11.0335 12.9665 10.25 12 10.25C11.0335 10.25 10.25 11.0335 10.25 12C10.25 12.9665 11.0335 13.75 12 13.75Z", evenOdd = false),
     )
 )
 

@@ -11,6 +11,7 @@ import com.x2tora.torabox.domain.ParcelTrackingEngine
 import com.x2tora.torabox.domain.ShipmentMaintenance
 import com.x2tora.torabox.domain.WaybillDetector
 import com.x2tora.torabox.model.AppSettings
+import com.x2tora.torabox.model.ExtractedWaybillNotice
 import com.x2tora.torabox.model.HomeSortOption
 import com.x2tora.torabox.model.PendingCaptureItem
 import com.x2tora.torabox.model.ShipmentRecord
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.UUID
 
@@ -163,6 +165,104 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun togglePinShipments(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        updateAndSave { prev ->
+            val targets = prev.shipments.filter { it.id in ids }
+            val nextPinned = targets.any { !it.isPinned }
+            prev.copy(
+                shipments = prev.shipments.map {
+                    if (it.id in ids) it.copy(isPinned = nextPinned) else it
+                }
+            )
+        }
+    }
+
+    fun batchTrackAndAddShipments(
+        items: List<ExtractedWaybillNotice>,
+        onComplete: (addedCount: Int, skippedCount: Int, totalCount: Int) -> Unit
+    ) {
+        if (items.isEmpty() || _isProbingWaybill.value) return
+        val existingWaybills = _state.value.shipments
+            .map { WaybillDetector.normalizeWaybill(it.waybillNumber) }
+            .toSet()
+
+        val uniqueItems = items.distinctBy { WaybillDetector.normalizeWaybill(it.waybillNumber) }
+        val toAdd = uniqueItems.filter {
+            val w = WaybillDetector.normalizeWaybill(it.waybillNumber)
+            w.length >= 6 && w !in existingWaybills
+        }
+        val skippedCount = items.size - toAdd.size
+        if (toAdd.isEmpty()) {
+            onComplete(0, skippedCount, items.size)
+            return
+        }
+
+        viewModelScope.launch {
+            _isProbingWaybill.value = true
+            try {
+                val settings = _state.value.settings
+                val now = System.currentTimeMillis()
+                val records = toAdd.map { notice ->
+                    async {
+                        val waybill = WaybillDetector.normalizeWaybill(notice.waybillNumber)
+                        val hintCarrier = notice.carrierHintId?.let { KoreanCarrierCatalog.findById(it) }
+                        val tr = withTimeoutOrNull(15_000L) {
+                            if (hintCarrier != null) {
+                                ParcelTrackingEngine.track(
+                                    carrier = hintCarrier,
+                                    rawWaybill = waybill,
+                                    sweetTrackerApiKey = settings.sweetTrackerApiKey,
+                                    customTrackerEndpoint = settings.customTrackerEndpoint,
+                                    appContext = getApplication(),
+                                    personalCustomsCode = settings.personalCustomsCode
+                                ).getOrNull()
+                            } else {
+                                ParcelTrackingEngine.probeAndTrackWaybill(
+                                    rawWaybill = waybill,
+                                    carrierHintId = null,
+                                    sweetTrackerApiKey = settings.sweetTrackerApiKey,
+                                    customTrackerEndpoint = settings.customTrackerEndpoint,
+                                    appContext = getApplication(),
+                                    personalCustomsCode = settings.personalCustomsCode
+                                ).getOrNull()
+                            }
+                        }
+
+                        val fallbackCarrier = hintCarrier
+                            ?: WaybillDetector.recommendCarriers(waybill).firstOrNull()?.carrier
+                            ?: KoreanCarrierCatalog.findById("kr.cjlogistics")
+                        val resolvedCarrierId = tr?.carrierId ?: fallbackCarrier?.id ?: "kr.cjlogistics"
+                        val resolvedCarrier = KoreanCarrierCatalog.findById(resolvedCarrierId)
+                        val base = ShipmentRecord(
+                            id = UUID.randomUUID().toString(),
+                            waybillNumber = waybill,
+                            carrierId = resolvedCarrierId,
+                            itemName = notice.itemNameHint.trim(),
+                            senderName = notice.senderNameHint.trim(),
+                            currentStatusLabel = "조회 대기",
+                            iconKey = resolvedCarrier?.iconKey ?: "box",
+                            colorHex = resolvedCarrier?.accentColorHex ?: 0xFF3482FF,
+                            createdAtEpochMs = now,
+                            lastUpdatedEpochMs = now
+                        )
+                        if (tr != null) applyTrackingResult(base, tr) else base
+                    }
+                }.awaitAll()
+
+                updateAndSave { prev ->
+                    val existingKeys = prev.shipments.map { WaybillDetector.normalizeWaybill(it.waybillNumber) }.toSet()
+                    val filteredNew = records.filter { WaybillDetector.normalizeWaybill(it.waybillNumber) !in existingKeys }
+                    val newRecent = (filteredNew.map { it.waybillNumber } + prev.recentSearches).distinct().take(10)
+                    prev.copy(shipments = filteredNew + prev.shipments, recentSearches = newRecent)
+                }
+                onComplete(records.size, skippedCount, items.size)
+            } finally {
+                _isProbingWaybill.value = false
+            }
+        }
+    }
+
     fun toggleArchive(id: String) {
         updateAndSave { prev ->
             prev.copy(
@@ -208,14 +308,16 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
             _refreshingIds.update { it + shipmentId }
             try {
                 val settings = _state.value.settings
-                val res = ParcelTrackingEngine.track(
-                    carrier = carrier,
-                    rawWaybill = shipment.waybillNumber,
-                    sweetTrackerApiKey = settings.sweetTrackerApiKey,
-                    customTrackerEndpoint = settings.customTrackerEndpoint,
-                    appContext = getApplication(),
-                    personalCustomsCode = settings.personalCustomsCode
-                )
+                val res = withTimeoutOrNull(20_000L) {
+                    ParcelTrackingEngine.track(
+                        carrier = carrier,
+                        rawWaybill = shipment.waybillNumber,
+                        sweetTrackerApiKey = settings.sweetTrackerApiKey,
+                        customTrackerEndpoint = settings.customTrackerEndpoint,
+                        appContext = getApplication(),
+                        personalCustomsCode = settings.personalCustomsCode
+                    )
+                } ?: Result.failure(IllegalStateException("조회 시간이 초과되었습니다"))
                 res.onSuccess { tr ->
                     val merged = applyTrackingResult(shipment, tr)
                     upsertShipment(merged)
@@ -251,14 +353,16 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
                     val carrier = KoreanCarrierCatalog.findById(item.carrierId) ?: return@async item.id to null
                     _refreshingIds.update { it + item.id }
                     try {
-                        val tr = ParcelTrackingEngine.track(
-                            carrier = carrier,
-                            rawWaybill = item.waybillNumber,
-                            sweetTrackerApiKey = settings.sweetTrackerApiKey,
-                            customTrackerEndpoint = settings.customTrackerEndpoint,
-                            appContext = getApplication(),
-                            personalCustomsCode = settings.personalCustomsCode
-                        ).getOrNull()
+                        val tr = withTimeoutOrNull(20_000L) {
+                            ParcelTrackingEngine.track(
+                                carrier = carrier,
+                                rawWaybill = item.waybillNumber,
+                                sweetTrackerApiKey = settings.sweetTrackerApiKey,
+                                customTrackerEndpoint = settings.customTrackerEndpoint,
+                                appContext = getApplication(),
+                                personalCustomsCode = settings.personalCustomsCode
+                            ).getOrNull()
+                        }
                         item.id to tr
                     } finally {
                         _refreshingIds.update { it - item.id }

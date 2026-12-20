@@ -5,7 +5,14 @@ import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.TrackingEvent
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
+
+data class MonthlyShipmentCount(
+    val monthLabel: String,
+    val yearMonthKey: String,
+    val count: Int
+)
 
 object DeliveryIntelligence {
     private const val STALLED_THRESHOLD_MS = 48L * 3_600_000L
@@ -87,6 +94,78 @@ object DeliveryIntelligence {
                 diffHours.takeIf { it in 2.0..240.0 }
             }
         return if (durations.isEmpty()) null else durations.average()
+    }
+
+    fun computeOverallAverageDeliveryHours(shipments: List<ShipmentRecord>): Double? {
+        val durations = shipments
+            .filter { it.currentPhase == StandardDeliveryPhase.DELIVERED && it.events.size >= 2 }
+            .mapNotNull { record ->
+                val newest = parseEventEpochMs(record.events.first()) ?: return@mapNotNull null
+                val oldest = parseEventEpochMs(record.events.last()) ?: return@mapNotNull null
+                val diffHours = (newest - oldest).toDouble() / 3_600_000.0
+                diffHours.takeIf { it in 2.0..240.0 }
+            }
+        return if (durations.isEmpty()) null else durations.average()
+    }
+
+    fun formatAverageDurationKo(hours: Double): String {
+        return if (hours >= 24.0) {
+            val days = hours / 24.0
+            String.format(Locale.KOREA, "약 %.1f일 (%.0f시간)", days, hours)
+        } else {
+            String.format(Locale.KOREA, "약 %.0f시간", hours)
+        }
+    }
+
+    fun computeMonthlyCounts(
+        shipments: List<ShipmentRecord>,
+        months: Int = 6,
+        nowEpochMs: Long = System.currentTimeMillis()
+    ): List<MonthlyShipmentCount> {
+        val safeMonths = months.coerceIn(1, 24)
+        val cal = Calendar.getInstance(Locale.KOREA).apply {
+            timeInMillis = nowEpochMs
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val bucketKeys = mutableListOf<Pair<String, String>>()
+        val countsByKey = linkedMapOf<String, Int>()
+        val tempCal = cal.clone() as Calendar
+        tempCal.add(Calendar.MONTH, -(safeMonths - 1))
+        for (i in 0 until safeMonths) {
+            val y = tempCal.get(Calendar.YEAR)
+            val m = tempCal.get(Calendar.MONTH) + 1
+            val key = String.format(Locale.US, "%04d-%02d", y, m)
+            bucketKeys += key to "${m}월"
+            countsByKey[key] = 0
+            tempCal.add(Calendar.MONTH, 1)
+        }
+
+        val itemCal = Calendar.getInstance(Locale.KOREA)
+        for (record in shipments) {
+            val epoch = record.createdAtEpochMs.takeIf { it > 0L }
+                ?: record.lastUpdatedEpochMs.takeIf { it > 0L }
+                ?: record.events.lastOrNull()?.let(::parseEventEpochMs)
+                ?: continue
+            itemCal.timeInMillis = epoch
+            val y = itemCal.get(Calendar.YEAR)
+            val m = itemCal.get(Calendar.MONTH) + 1
+            val key = String.format(Locale.US, "%04d-%02d", y, m)
+            if (key in countsByKey) {
+                countsByKey[key] = (countsByKey[key] ?: 0) + 1
+            }
+        }
+
+        return bucketKeys.map { (key, label) ->
+            MonthlyShipmentCount(
+                monthLabel = label,
+                yearMonthKey = key,
+                count = countsByKey[key] ?: 0
+            )
+        }
     }
 
     internal fun parseEventEpochMs(event: TrackingEvent): Long? {

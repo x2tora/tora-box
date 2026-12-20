@@ -295,4 +295,53 @@ object WaybillDetector {
             .sortedByDescending { it.confidencePercent }
             .take(8)
     }
+
+    fun parseMultipleWaybills(rawText: String): List<ExtractedWaybillNotice> {
+        val trimmed = rawText.trim()
+        if (trimmed.isEmpty()) return emptyList()
+
+        val explicitRegex = Regex(
+            "(?:운송장\\s*번호|운송장|송장\\s*번호|송장|등기\\s*번호|Tracking\\s*(?:No|Number)?)\\s*[:：\\-]?\\s*([A-Za-z0-9][A-Za-z0-9\\-\\s]{7,24}[A-Za-z0-9])",
+            RegexOption.IGNORE_CASE
+        )
+        val tokenRegex = Regex(
+            "\\b([A-Za-z]{2}\\d{9}[A-Za-z]{2}|1Z[A-Za-z0-9]{16}|(?:LP|YT|CN|SF)[A-Za-z0-9]{10,20}|\\d[\\d\\-]{8,22}\\d)\\b",
+            RegexOption.IGNORE_CASE
+        )
+
+        val lines = trimmed.split(Regex("\\r?\\n")).map { it.trim() }.filter { it.isNotEmpty() }
+        val carrierHintsAcrossLines = lines.mapNotNull(::detectCarrierHint).distinct()
+        val singleGlobalCarrierHint = carrierHintsAcrossLines.singleOrNull()
+
+        val results = linkedMapOf<String, ExtractedWaybillNotice>()
+
+        fun registerToken(rawToken: String, line: String) {
+            if (looksLikePhoneOrDate(rawToken)) return
+            val normalized = normalizeWaybill(rawToken)
+            if (!isPlausibleWaybill(normalized) || normalized in results) return
+
+            val lineCarrier = detectCarrierHint(line) ?: singleGlobalCarrierHint
+            val itemHint = extractFieldHint(line, listOf("상품명", "물품명", "품목명", "품목", "주문상품", "배송상품"))
+            val senderHint = extractFieldHint(line, listOf("보낸분", "보내는분", "보낸이", "송화인", "발송처", "발송인", "쇼핑몰"))
+            results[normalized] = ExtractedWaybillNotice(
+                waybillNumber = normalized,
+                carrierHintId = lineCarrier,
+                itemNameHint = itemHint,
+                senderNameHint = senderHint
+            )
+        }
+
+        for (line in lines) {
+            explicitRegex.findAll(line).forEach { match ->
+                val raw = match.groupValues.getOrNull(1).orEmpty()
+                if (raw.isNotBlank()) registerToken(raw, line)
+            }
+            tokenRegex.findAll(line).forEach { match ->
+                val raw = match.groupValues.getOrNull(1).orEmpty()
+                if (raw.isNotBlank()) registerToken(raw, line)
+            }
+        }
+
+        return results.values.toList()
+    }
 }

@@ -73,4 +73,51 @@ class DeliveryIntelligenceTest {
         val avg = DeliveryIntelligence.computeAverageDeliveryHours(listOf(delivered), "kr.cjlogistics")
         assertEquals(24.0, avg!!, 0.1)
     }
+
+    @Test
+    fun `computes monthly counts and formats overall average duration`() {
+        val decNow = 1_797_000_000_000L // Dec 2026
+        val dayMs = 86_400_000L
+        val shipments = listOf(
+            ShipmentRecord(
+                id = "m1",
+                waybillNumber = "111111111111",
+                carrierId = "kr.cjlogistics",
+                currentPhase = StandardDeliveryPhase.DELIVERED,
+                createdAtEpochMs = decNow - 2 * dayMs,
+                events = listOf(
+                    TrackingEvent(timeIso = "2026-12-10 16:00"),
+                    TrackingEvent(timeIso = "2026-12-09 04:00")
+                )
+            ),
+            ShipmentRecord(
+                id = "m2",
+                waybillNumber = "222222222222",
+                carrierId = "kr.epost",
+                currentPhase = StandardDeliveryPhase.DELIVERED,
+                createdAtEpochMs = decNow - 35 * dayMs,
+                events = listOf(
+                    TrackingEvent(timeIso = "2026-11-10 18:00"),
+                    TrackingEvent(timeIso = "2026-11-10 06:00")
+                )
+            ),
+            ShipmentRecord(
+                id = "m3",
+                waybillNumber = "333333333333",
+                carrierId = "kr.cjlogistics",
+                currentPhase = StandardDeliveryPhase.IN_TRANSIT,
+                createdAtEpochMs = decNow - 1 * dayMs
+            )
+        )
+
+        val monthly = DeliveryIntelligence.computeMonthlyCounts(shipments, months = 6, nowEpochMs = decNow)
+        assertEquals(6, monthly.size)
+        assertEquals(2, monthly.last().count)
+        assertEquals(1, monthly[monthly.lastIndex - 1].count)
+
+        val overall = DeliveryIntelligence.computeOverallAverageDeliveryHours(shipments)
+        assertEquals(24.0, overall!!, 0.1)
+        assertEquals("약 1.0일 (24시간)", DeliveryIntelligence.formatAverageDurationKo(24.0))
+        assertEquals("약 14시간", DeliveryIntelligence.formatAverageDurationKo(14.0))
+    }
 }

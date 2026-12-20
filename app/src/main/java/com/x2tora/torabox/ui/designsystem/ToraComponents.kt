@@ -1,10 +1,17 @@
 package com.x2tora.torabox.ui.designsystem
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +27,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -42,23 +50,41 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Velocity
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -282,17 +308,29 @@ fun ToraBottomBar(
                                     .padding(horizontal = 4.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                BasicText(
-                                    text = if (item.badgeCount > 99) "99+" else item.badgeCount.toString(),
-                                    style = TextStyle(
-                                        fontFamily = WantedSansFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp,
-                                        color = Color.White,
-                                        fontFeatureSettings = "tnum"
-                                    ),
-                                    maxLines = 1
-                                )
+                                if (item.badgeCount > 99) {
+                                    BasicText(
+                                        text = "99+",
+                                        style = TextStyle(
+                                            fontFamily = WantedSansFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 10.sp,
+                                            color = Color.White,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        maxLines = 1
+                                    )
+                                } else {
+                                    ToraOdometerText(
+                                        count = item.badgeCount,
+                                        style = TextStyle(
+                                            fontFamily = WantedSansFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 10.sp,
+                                            color = Color.White
+                                        )
+                                    )
+                                }
                             }
                         }
                     }
@@ -908,55 +946,30 @@ fun ToraDropdownRow(
     var showPicker by remember { mutableStateOf(false) }
     val currentLabel = items.getOrNull(selectedIndex).orEmpty()
 
-    ToraSettingRow(
-        title = title,
-        summary = summary,
-        leadingIcon = leadingIcon,
-        endText = currentLabel,
-        showChevron = true,
-        onClick = { showPicker = true },
-        modifier = modifier
-    )
+    Box(modifier = modifier.fillMaxWidth()) {
+        ToraSettingRow(
+            title = title,
+            summary = summary,
+            leadingIcon = leadingIcon,
+            endText = currentLabel,
+            showChevron = true,
+            onClick = { showPicker = true }
+        )
 
-    ToraBottomSheet(
-        show = showPicker,
-        title = title,
-        onDismissRequest = { showPicker = false }
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            items.forEachIndexed { idx, label ->
-                val isSelected = idx == selectedIndex
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .clickable {
-                            showPicker = false
-                            onSelectedIndexChange(idx)
-                        }
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    BasicText(
-                        text = label,
-                        style = ToraTheme.typography.bodyLarge.copy(
-                            color = if (isSelected) ToraTheme.colors.brandPrimary else ToraTheme.colors.textPrimary,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-                        )
-                    )
-                    if (isSelected) {
-                        ToraDuotoneIcon(
-                            icon = SolarBoldDuotoneIcons.Check,
-                            contentDescription = "선택됨",
-                            size = 20.dp
-                        )
-                    }
-                }
-                if (idx < items.lastIndex) {
-                    ToraDivider(modifier = Modifier.padding(horizontal = 20.dp))
-                }
-            }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 16.dp)
+        ) {
+            ToraAnchoredMenu(
+                expanded = showPicker,
+                items = items,
+                selectedIndex = selectedIndex,
+                onDismissRequest = { showPicker = false },
+                onSelect = onSelectedIndexChange,
+                alignment = Alignment.TopEnd,
+                offsetYDp = 4f
+            )
         }
     }
 }
@@ -1058,32 +1071,279 @@ fun ToraBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class ToraPullPhase {
+    IDLE, PULLING, READY, REFRESHING, COMPLETE
+}
+
+/**
+ * Pure Compose Foundation MIUIX-inspired pull-to-refresh container.
+ * Pushes content down cleanly to reveal a minimal rotating ring + Korean status label,
+ * and guarantees the indicator always collapses cleanly even when refresh completes immediately
+ * (e.g., 0 active shipments).
+ */
 @Composable
 fun ToraPullToRefresh(
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    refreshingText: String = "배송 정보 업데이트 중...",
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = ToraTheme.colors
-    val state = rememberPullToRefreshState()
-    PullToRefreshBox(
-        isRefreshing = isRefreshing,
-        onRefresh = onRefresh,
-        state = state,
-        modifier = modifier,
-        indicator = {
-            PullToRefreshDefaults.Indicator(
-                state = state,
-                isRefreshing = isRefreshing,
-                modifier = Modifier.align(Alignment.TopCenter),
-                containerColor = colors.surface,
-                color = colors.brandPrimary
-            )
-        },
-        content = content
+    val typo = ToraTheme.typography
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+
+    val maxPullPx = with(density) { 124.dp.toPx() }
+    val triggerPx = with(density) { 74.dp.toPx() }
+    val restingPx = with(density) { 72.dp.toPx() }
+
+    val offsetPx = remember { Animatable(0f) }
+    var phase by remember { mutableStateOf(if (isRefreshing) ToraPullPhase.REFRESHING else ToraPullPhase.IDLE) }
+    var sawExternalRefreshing by remember { mutableStateOf(isRefreshing) }
+    var readyHapticFired by remember { mutableStateOf(false) }
+
+    // Watch external isRefreshing state transitions with a guaranteed collapse path
+    LaunchedEffect(isRefreshing, phase) {
+        when (phase) {
+            ToraPullPhase.IDLE -> {
+                if (isRefreshing) {
+                    sawExternalRefreshing = true
+                    phase = ToraPullPhase.REFRESHING
+                    offsetPx.animateTo(restingPx, tween(ToraMotion.EnterMs, easing = ToraMotion.Easing))
+                }
+            }
+            ToraPullPhase.REFRESHING -> {
+                if (isRefreshing) {
+                    sawExternalRefreshing = true
+                    if (offsetPx.targetValue != restingPx) {
+                        offsetPx.animateTo(restingPx, tween(ToraMotion.FeedbackMs, easing = ToraMotion.Easing))
+                    }
+                } else {
+                    if (!sawExternalRefreshing) {
+                        // Brief grace window so synchronous state updates can flip isRefreshing to true
+                        delay(320L)
+                    }
+                    if (!isRefreshing && phase == ToraPullPhase.REFRESHING) {
+                        phase = ToraPullPhase.COMPLETE
+                    }
+                }
+            }
+            ToraPullPhase.COMPLETE -> {
+                delay(420L)
+                offsetPx.animateTo(0f, tween(ToraMotion.EnterMs, easing = ToraMotion.Easing))
+                sawExternalRefreshing = false
+                readyHapticFired = false
+                phase = ToraPullPhase.IDLE
+            }
+            else -> Unit
+        }
+    }
+
+    val nestedScrollConnection = remember(maxPullPx, triggerPx, restingPx) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput &&
+                    (phase == ToraPullPhase.PULLING || phase == ToraPullPhase.READY) &&
+                    offsetPx.value > 0f && available.y < 0f
+                ) {
+                    val consumed = available.y.coerceAtLeast(-offsetPx.value)
+                    val next = (offsetPx.value + consumed).coerceIn(0f, maxPullPx)
+                    scope.launch { offsetPx.snapTo(next) }
+                    if (next <= 0.5f) {
+                        phase = ToraPullPhase.IDLE
+                        readyHapticFired = false
+                    } else if (next < triggerPx) {
+                        phase = ToraPullPhase.PULLING
+                        readyHapticFired = false
+                    }
+                    return Offset(0f, consumed)
+                }
+                return Offset.Zero
+            }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource
+            ): Offset {
+                if (source == NestedScrollSource.UserInput &&
+                    phase != ToraPullPhase.REFRESHING &&
+                    phase != ToraPullPhase.COMPLETE &&
+                    available.y > 0f
+                ) {
+                    val resistance = (1f - (offsetPx.value / maxPullPx) * 0.45f).coerceIn(0.25f, 0.55f)
+                    val delta = available.y * resistance
+                    val next = (offsetPx.value + delta).coerceIn(0f, maxPullPx)
+                    val consumedY = next - offsetPx.value
+                    scope.launch { offsetPx.snapTo(next) }
+                    if (next >= triggerPx) {
+                        if (!readyHapticFired) {
+                            readyHapticFired = true
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                        phase = ToraPullPhase.READY
+                    } else if (next > 2f) {
+                        readyHapticFired = false
+                        phase = ToraPullPhase.PULLING
+                    }
+                    return Offset(0f, if (consumedY > 0f) available.y else 0f)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (phase == ToraPullPhase.READY) {
+                    sawExternalRefreshing = false
+                    readyHapticFired = false
+                    phase = ToraPullPhase.REFRESHING
+                    scope.launch {
+                        offsetPx.animateTo(restingPx, tween(ToraMotion.FeedbackMs, easing = ToraMotion.Easing))
+                    }
+                    onRefresh()
+                    return available
+                } else if (phase == ToraPullPhase.PULLING && offsetPx.value > 0f) {
+                    readyHapticFired = false
+                    phase = ToraPullPhase.IDLE
+                    scope.launch {
+                        offsetPx.animateTo(0f, tween(ToraMotion.ExitMs, easing = ToraMotion.Easing))
+                    }
+                    return available
+                }
+                return Velocity.Zero
+            }
+        }
+    }
+
+    val pullProgress = (offsetPx.value / triggerPx).coerceIn(0f, 1f)
+    val headerAlpha = (offsetPx.value / (restingPx * 0.55f)).coerceIn(0f, 1f)
+    val spinTransition = rememberInfiniteTransition(label = "toraPtrSpin")
+    val spinAngle by spinTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "toraPtrAngle"
     )
+
+    val statusText = when (phase) {
+        ToraPullPhase.PULLING -> "아래로 당겨 새로고침"
+        ToraPullPhase.READY -> "놓으면 새로고침"
+        ToraPullPhase.REFRESHING -> refreshingText
+        ToraPullPhase.COMPLETE -> "업데이트 완료"
+        ToraPullPhase.IDLE -> ""
+    }
+
+    Box(
+        modifier = modifier
+            .clipToBounds()
+            .nestedScroll(nestedScrollConnection)
+    ) {
+        if (offsetPx.value > 1f || phase == ToraPullPhase.REFRESHING || phase == ToraPullPhase.COMPLETE) {
+            val headerHeightDp = with(density) { offsetPx.value.coerceAtLeast(0f).toDp() }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(headerHeightDp)
+                    .align(Alignment.TopCenter)
+                    .graphicsLayer { alpha = headerAlpha },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                val trackColor = colors.textMuted.copy(alpha = 0.22f)
+                val ringColor = if (phase == ToraPullPhase.COMPLETE) colors.statusDelivered else colors.brandPrimary
+                Canvas(modifier = Modifier.size(24.dp)) {
+                    val strokePx = 2.4.dp.toPx()
+                    val inset = strokePx / 2f
+                    val arcSize = Size(size.width - strokePx, size.height - strokePx)
+                    val topLeft = Offset(inset, inset)
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val radius = (size.minDimension - strokePx) / 2f
+
+                    drawCircle(
+                        color = trackColor,
+                        radius = radius,
+                        center = center,
+                        style = Stroke(width = strokePx)
+                    )
+
+                    when (phase) {
+                        ToraPullPhase.COMPLETE -> {
+                            drawCircle(
+                                color = ringColor,
+                                radius = radius,
+                                center = center,
+                                style = Stroke(width = strokePx)
+                            )
+                            val checkPath = Path().apply {
+                                moveTo(size.width * 0.30f, size.height * 0.52f)
+                                lineTo(size.width * 0.45f, size.height * 0.67f)
+                                lineTo(size.width * 0.72f, size.height * 0.37f)
+                            }
+                            drawPath(
+                                path = checkPath,
+                                color = ringColor,
+                                style = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                            )
+                        }
+                        ToraPullPhase.REFRESHING -> {
+                            drawArc(
+                                color = ringColor,
+                                startAngle = spinAngle - 90f,
+                                sweepAngle = 115f,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = arcSize,
+                                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                            )
+                            val headRad = ((spinAngle + 25f - 90f) * PI / 180.0)
+                            drawCircle(
+                                color = ringColor,
+                                radius = strokePx * 0.75f,
+                                center = Offset(
+                                    x = center.x + (radius * cos(headRad)).toFloat(),
+                                    y = center.y + (radius * sin(headRad)).toFloat()
+                                )
+                            )
+                        }
+                        else -> {
+                            val sweep = if (phase == ToraPullPhase.READY) 315f else (pullProgress * 290f)
+                            drawArc(
+                                color = ringColor,
+                                startAngle = -90f,
+                                sweepAngle = sweep,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = arcSize,
+                                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                            )
+                        }
+                    }
+                }
+                if (statusText.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    BasicText(
+                        text = statusText,
+                        style = typo.caption.copy(
+                            color = if (phase == ToraPullPhase.COMPLETE) colors.statusDelivered else colors.textSecondary,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { translationY = offsetPx.value },
+            content = content
+        )
+    }
 }
 
 typealias ToraSnackbarHostState = SnackbarHostState
