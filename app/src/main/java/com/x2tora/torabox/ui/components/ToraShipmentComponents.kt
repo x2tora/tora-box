@@ -10,6 +10,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +63,7 @@ import com.x2tora.torabox.ui.designsystem.ToraIconButton
 import com.x2tora.torabox.ui.designsystem.ToraMotion
 import com.x2tora.torabox.ui.designsystem.ToraShapes
 import com.x2tora.torabox.ui.designsystem.ToraTheme
+import com.x2tora.torabox.ui.designsystem.toraPressScale
 import com.x2tora.torabox.ui.designsystem.toraShimmer
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
@@ -287,6 +290,8 @@ fun ShipmentSummaryCard(
     onToggleArchive: (() -> Unit)? = null,
     archiveActionLabel: String = "보관함 이동",
     onShare: (() -> Unit)? = null,
+    onShareImage: (() -> Unit)? = null,
+    onShowQr: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null
 ) {
     val haptic = LocalHapticFeedback.current
@@ -294,6 +299,8 @@ fun ShipmentSummaryCard(
     val clipboardManager = LocalClipboardManager.current
     val colors = ToraTheme.colors
     val typo = ToraTheme.typography
+    val cardInteractionSource = remember { MutableInteractionSource() }
+    val cardPressed by cardInteractionSource.collectIsPressedAsState()
     var copiedFeedback by remember { mutableStateOf(false) }
     var showQuickMenu by remember { mutableStateOf(false) }
     LaunchedEffect(copiedFeedback) {
@@ -321,6 +328,7 @@ fun ShipmentSummaryCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .toraPressScale(pressed = cardPressed, pressedScale = 0.975f)
             .clip(ToraShapes.card)
             .background(colors.surface, ToraShapes.card)
             .border(
@@ -329,6 +337,8 @@ fun ShipmentSummaryCard(
                 shape = ToraShapes.card
             )
             .combinedClickable(
+                interactionSource = cardInteractionSource,
+                indication = null,
                 onClick = onClick,
                 onLongClick = {
                     if (onLongClick != null) {
@@ -465,6 +475,8 @@ fun ShipmentSummaryCard(
                     onTogglePin != null,
                     onToggleArchive != null,
                     onShare != null,
+                    onShareImage != null,
+                    onShowQr != null,
                     onDelete != null
                 ) {
                     buildList<Pair<String, () -> Unit>> {
@@ -482,8 +494,14 @@ fun ShipmentSummaryCard(
                         if (onToggleArchive != null) {
                             add(archiveActionLabel to onToggleArchive)
                         }
+                        if (onShareImage != null) {
+                            add("이미지 카드 공유" to onShareImage)
+                        }
+                        if (onShowQr != null) {
+                            add("QR 코드 공유" to onShowQr)
+                        }
                         if (onShare != null) {
-                            add("배송 현황 공유" to onShare)
+                            add("텍스트 공유" to onShare)
                         }
                         if (onDelete != null) {
                             add("삭제" to onDelete)

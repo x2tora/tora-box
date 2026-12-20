@@ -9,18 +9,23 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -365,11 +370,6 @@ fun ToraCard(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (onClick != null && pressed) 0.985f else 1f,
-        animationSpec = tween(ToraMotion.FeedbackMs, easing = ToraMotion.Easing),
-        label = "cardScale"
-    )
     val clickModifier = if (onClick != null) {
         Modifier.clickable(
             interactionSource = interactionSource,
@@ -380,10 +380,7 @@ fun ToraCard(
 
     Column(
         modifier = modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
+            .toraPressScale(pressed = onClick != null && pressed, pressedScale = 0.97f)
             .clip(shape)
             .background(backgroundColor, shape)
             .border(1.dp, borderColor, shape)
@@ -457,11 +454,6 @@ fun ToraButton(
     val typo = ToraTheme.typography
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (enabled && pressed) 0.975f else 1f,
-        animationSpec = tween(ToraMotion.FeedbackMs, easing = ToraMotion.Easing),
-        label = "btnScale"
-    )
     val bgColor = when (variant) {
         ToraButtonVariant.Primary -> colors.brandPrimary
         ToraButtonVariant.Secondary -> colors.surfaceMuted
@@ -479,10 +471,7 @@ fun ToraButton(
         modifier = modifier
             .heightIn(min = minHeight)
             .alpha(if (enabled) 1f else 0.45f)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
+            .toraPressScale(pressed = enabled && pressed, pressedScale = 0.97f)
             .clip(ToraShapes.control)
             .background(bgColor, ToraShapes.control)
             .clickable(
@@ -640,47 +629,67 @@ fun ToraSegmentedTabs(
     onTabSelected: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (tabs.isEmpty()) return
     val colors = ToraTheme.colors
     val typo = ToraTheme.typography
-    Row(
+    val safeIndex = selectedIndex.coerceIn(0, tabs.lastIndex)
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .clip(ToraShapes.control)
             .background(colors.surfaceMuted, ToraShapes.control)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(4.dp)
     ) {
-        tabs.forEachIndexed { idx, label ->
-            val selected = idx == selectedIndex
-            val bg by animateColorAsState(
-                targetValue = if (selected) colors.surface else Color.Transparent,
-                animationSpec = tween(ToraMotion.FeedbackMs, easing = ToraMotion.Easing),
-                label = "tabBg"
-            )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(38.dp)
-                    .clip(ToraShapes.badge)
-                    .background(bg, ToraShapes.badge)
-                    .then(
-                        if (selected) Modifier.border(1.dp, colors.border, ToraShapes.badge)
-                        else Modifier
+        val gap = 4.dp
+        val count = tabs.size
+        val pillWidth = ((maxWidth - gap * (count - 1)) / count).coerceAtLeast(0.dp)
+        val pillOffsetX by animateDpAsState(
+            targetValue = (pillWidth + gap) * safeIndex,
+            animationSpec = spring(dampingRatio = 0.8f, stiffness = 450f),
+            label = "segmentedPillOffset"
+        )
+
+        Box(
+            modifier = Modifier
+                .offset(x = pillOffsetX)
+                .width(pillWidth)
+                .height(38.dp)
+                .clip(ToraShapes.badge)
+                .background(colors.surface, ToraShapes.badge)
+                .border(1.dp, colors.border, ToraShapes.badge)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(gap)
+        ) {
+            tabs.forEachIndexed { idx, label ->
+                val selected = idx == safeIndex
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(38.dp)
+                        .clip(ToraShapes.badge)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { onTabSelected(idx) }
+                        )
+                        .padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    BasicText(
+                        text = label,
+                        style = typo.labelMedium.copy(
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (selected) colors.textPrimary else colors.textSecondary,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    .clickable { onTabSelected(idx) }
-                    .padding(horizontal = 4.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                BasicText(
-                    text = label,
-                    style = typo.labelMedium.copy(
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (selected) colors.textPrimary else colors.textSecondary,
-                        fontFeatureSettings = "tnum"
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                }
             }
         }
     }
@@ -696,16 +705,23 @@ fun ToraBadge(
     onClick: (() -> Unit)? = null
 ) {
     val typo = ToraTheme.typography
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
     val clickableMod = if (onClick != null) {
         Modifier
             .heightIn(min = 38.dp)
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
     } else Modifier
     val padH = if (onClick != null) 12.dp else 9.dp
     val padV = if (onClick != null) 7.dp else 4.dp
 
     Row(
         modifier = modifier
+            .toraPressScale(pressed = onClick != null && pressed, pressedScale = 0.96f)
             .clip(ToraShapes.badge)
             .background(backgroundColor, ToraShapes.badge)
             .then(clickableMod)
@@ -847,14 +863,25 @@ fun ToraSwitch(
     enabled: Boolean = true
 ) {
     val colors = ToraTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    var isDragging by remember { mutableStateOf(false) }
+    var dragAccumulator by remember { mutableStateOf(0f) }
+
+    val thumbWidth by animateDpAsState(
+        targetValue = if (pressed || isDragging) 28.dp else 24.dp,
+        animationSpec = spring(dampingRatio = 0.68f, stiffness = 500f),
+        label = "swThumbWidth"
+    )
     val trackColor by animateColorAsState(
         targetValue = if (checked) colors.brandPrimary else colors.textMuted.copy(alpha = 0.28f),
         animationSpec = tween(ToraMotion.FeedbackMs, easing = ToraMotion.Easing),
         label = "swTrack"
     )
+    val targetOffset = if (checked) (46.dp - thumbWidth - 2.dp) else 2.dp
     val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 20.dp else 2.dp,
-        animationSpec = tween(ToraMotion.FeedbackMs, easing = ToraMotion.Easing),
+        targetValue = targetOffset,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 480f),
         label = "swThumb"
     )
 
@@ -865,13 +892,40 @@ fun ToraSwitch(
             .alpha(if (enabled) 1f else 0.45f)
             .clip(CircleShape)
             .background(trackColor, CircleShape)
-            .clickable(enabled = enabled) { onCheckedChange(!checked) },
+            .draggable(
+                orientation = Orientation.Horizontal,
+                enabled = enabled,
+                state = rememberDraggableState { delta ->
+                    dragAccumulator += delta
+                    if (dragAccumulator > 14f && !checked) {
+                        onCheckedChange(true)
+                        dragAccumulator = 0f
+                    } else if (dragAccumulator < -14f && checked) {
+                        onCheckedChange(false)
+                        dragAccumulator = 0f
+                    }
+                },
+                onDragStarted = {
+                    isDragging = true
+                    dragAccumulator = 0f
+                },
+                onDragStopped = {
+                    isDragging = false
+                    dragAccumulator = 0f
+                }
+            )
+            .clickable(
+                enabled = enabled,
+                interactionSource = interactionSource,
+                indication = null
+            ) { onCheckedChange(!checked) },
         contentAlignment = Alignment.CenterStart
     ) {
         Box(
             modifier = Modifier
                 .offset(x = thumbOffset)
-                .size(24.dp)
+                .width(thumbWidth)
+                .height(24.dp)
                 .clip(CircleShape)
                 .background(Color.White, CircleShape)
         )
@@ -986,35 +1040,81 @@ fun ToraDialog(
     summary: String? = null,
     content: @Composable ColumnScope.() -> Unit = {}
 ) {
-    if (!show) return
+    var isMounted by remember { mutableStateOf(show) }
+    val progress = remember { Animatable(if (show) 1f else 0f) }
+
+    LaunchedEffect(show) {
+        if (show) {
+            isMounted = true
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(dampingRatio = 0.8f, stiffness = 440f)
+            )
+        } else if (isMounted) {
+            progress.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 150, easing = ToraMotion.Easing)
+            )
+            isMounted = false
+        }
+    }
+
+    if (!isMounted) return
     val colors = ToraTheme.colors
     val typo = ToraTheme.typography
     Dialog(
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .widthIn(max = 420.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .clip(ToraShapes.dialog)
-                .background(colors.surface, ToraShapes.dialog)
-                .border(1.dp, colors.border, ToraShapes.dialog)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.36f * progress.value.coerceIn(0f, 1f)))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismissRequest
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            BasicText(
-                text = title,
-                style = typo.titleMedium.copy(color = colors.textPrimary)
-            )
-            if (!summary.isNullOrBlank()) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .graphicsLayer {
+                        val p = progress.value.coerceIn(0f, 1.04f)
+                        val s = 0.92f + (0.08f * p)
+                        scaleX = s
+                        scaleY = s
+                        alpha = progress.value.coerceIn(0f, 1f)
+                    }
+                    .clip(ToraShapes.dialog)
+                    .background(colors.surface, ToraShapes.dialog)
+                    .border(1.dp, colors.border, ToraShapes.dialog)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    )
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 BasicText(
-                    text = summary,
-                    style = typo.bodyMedium.copy(color = colors.textSecondary)
+                    text = title,
+                    style = typo.titleMedium.copy(color = colors.textPrimary)
                 )
+                if (!summary.isNullOrBlank()) {
+                    BasicText(
+                        text = summary,
+                        style = typo.bodyMedium.copy(color = colors.textSecondary)
+                    )
+                }
+                content()
             }
-            content()
         }
     }
 }
@@ -1039,7 +1139,7 @@ fun ToraBottomSheet(
         containerColor = colors.surface,
         contentColor = colors.textPrimary,
         tonalElevation = 0.dp,
-        scrimColor = Color.Black.copy(alpha = 0.42f),
+        scrimColor = Color.Black.copy(alpha = 0.36f),
         dragHandle = {
             Box(
                 modifier = Modifier

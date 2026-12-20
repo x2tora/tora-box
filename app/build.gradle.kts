@@ -12,8 +12,8 @@ android {
         applicationId = "com.x2tora.torabox"
         minSdk = 24
         targetSdk = 36
-        versionCode = 9
-        versionName = "3.1.0"
+        versionCode = 10
+        versionName = "3.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -91,6 +91,7 @@ dependencies {
     implementation(libs.mlkit.barcode.scanning)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.webkit)
+    implementation(libs.zxing.core)
 
     // ToraDS (Bespoke Compose Foundation Design System)
     // Material3 is strictly wrapped inside ToraComponents.kt for gesture/physics primitives only.

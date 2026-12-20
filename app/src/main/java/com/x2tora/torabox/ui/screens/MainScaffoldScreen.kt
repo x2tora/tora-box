@@ -269,7 +269,11 @@ fun MainScaffoldScreen(
                             notify("새 송장을 등록했습니다")
                         },
                         onBack = { backStack.pop() },
-                        onNotify = notify
+                        onNotify = notify,
+                        existingShipments = state.shipments,
+                        onOpenExistingDetail = { existingId ->
+                            backStack.replaceTop(AppRoute.ShipmentDetail(existingId))
+                        }
                     )
 
                     is AppRoute.BarcodeScanner -> BarcodeScannerScreen(
@@ -919,6 +923,7 @@ private fun SettingsScreenHost(
             state = state,
             updateUiState = updateUiState,
             onUpdateTheme = viewModel::updateTheme,
+            onUpdateAmoledBlack = viewModel::updateAmoledBlackEnabled,
             onUpdateWideDualLayout = viewModel::updateWideDualLayout,
             onOpenCarrierDirectory = onOpenCarrierDirectory,
             onUpdateAutoRefreshOnLaunch = viewModel::updateAutoRefreshOnLaunch,

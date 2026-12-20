@@ -13,6 +13,7 @@ val LocalWideDualLayoutEnabled = compositionLocalOf { false }
 @Composable
 fun ToraBoxTheme(
     themeOption: ThemeOption,
+    amoledBlack: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -23,7 +24,7 @@ fun ToraBoxTheme(
     }
 
     CompositionLocalProvider(LocalIsDarkTheme provides effectiveDark) {
-        ToraTheme(darkTheme = effectiveDark) {
+        ToraTheme(darkTheme = effectiveDark, amoledBlack = amoledBlack) {
             content()
         }
     }

@@ -52,6 +52,8 @@ import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.notification.LiveUpdateNotificationManager
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
 import com.x2tora.torabox.ui.components.EmptyDataBanner
+import com.x2tora.torabox.ui.components.QrCodeShareDialog
+import com.x2tora.torabox.ui.components.ShipmentShareRenderer
 import com.x2tora.torabox.ui.components.phaseSemanticColor
 import com.x2tora.torabox.ui.designsystem.TimelineEventSkeleton
 import com.x2tora.torabox.ui.designsystem.ToraBadge
@@ -123,8 +125,10 @@ fun ShipmentDetailScreen(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf(false) }
     var showMoreSheet by remember { mutableStateOf(false) }
+    var showQrDialog by remember { mutableStateOf(false) }
     var didNavigateBack by remember { mutableStateOf(false) }
     var selectedStageIndex by remember(shipment.id) { mutableStateOf<Int?>(null) }
+    val isDarkTheme = ToraTheme.isDark
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -795,6 +799,27 @@ fun ShipmentDetailScreen(
         )
         ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))
         ToraSettingRow(
+            title = "이미지 카드로 공유",
+            summary = "경로선 포함 요약 카드를 PNG 이미지로 공유합니다",
+            leadingIcon = SolarBoldDuotoneIcons.Share,
+            onClick = {
+                showMoreSheet = false
+                ShipmentShareRenderer.shareShipmentCardImage(context, shipment, isDarkTheme)
+                    .onFailure { onNotify("이미지 카드를 생성하지 못했습니다") }
+            }
+        )
+        ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))
+        ToraSettingRow(
+            title = "QR 코드 공유",
+            summary = "다른 기기의 토라박스 스캐너로 바로 등록합니다",
+            leadingIcon = ToraCustomIcons.BarcodeFrame,
+            onClick = {
+                showMoreSheet = false
+                showQrDialog = true
+            }
+        )
+        ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))
+        ToraSettingRow(
             title = "부재 메시지 복사",
             summary = if (doorLockHint.isNotBlank()) "출입 안내 포함 문구를 복사합니다" else "문 앞 배송 요청 문구를 복사합니다",
             leadingIcon = SolarBoldDuotoneIcons.Copy,
@@ -850,6 +875,12 @@ fun ShipmentDetailScreen(
             }
         )
     }
+
+    QrCodeShareDialog(
+        shipment = if (showQrDialog) shipment else null,
+        onDismiss = { showQrDialog = false },
+        onCopied = { onNotify("송장번호를 복사했습니다") }
+    )
 
     ConfirmActionDialog(
         show = showDeleteConfirm,

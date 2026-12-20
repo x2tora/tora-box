@@ -3,6 +3,8 @@ package com.x2tora.torabox.ui.screens
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -51,6 +54,8 @@ import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.SwipeActionOption
 import com.x2tora.torabox.model.ToraBoxDataState
 import com.x2tora.torabox.ui.components.EmptyDataBanner
+import com.x2tora.torabox.ui.components.QrCodeShareDialog
+import com.x2tora.torabox.ui.components.ShipmentShareRenderer
 import com.x2tora.torabox.ui.components.ShipmentSummaryCard
 import com.x2tora.torabox.ui.components.SwipeableShipmentCard
 import com.x2tora.torabox.ui.designsystem.ShipmentCardSkeleton
@@ -127,9 +132,20 @@ fun HomeScreen(
     var pinnedOnly by remember { mutableStateOf(false) }
     var anomalyOnly by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
+    var groupByStatus by remember { mutableStateOf(false) }
+    var collapsedGroups by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var qrTargetShipment by remember { mutableStateOf<ShipmentRecord?>(null) }
+    val isDarkTheme = ToraTheme.isDark
 
     val parsedInput = remember(quickInput) { WaybillDetector.parseNotificationText(quickInput) }
     val normalizedWaybill = parsedInput.waybillNumber
+    val duplicateShipment = remember(normalizedWaybill, state.shipments) {
+        if (normalizedWaybill.length >= 6) {
+            state.shipments.firstOrNull {
+                WaybillDetector.normalizeWaybill(it.waybillNumber) == normalizedWaybill
+            }
+        } else null
+    }
     val recommendations = remember(normalizedWaybill, parsedInput.carrierHintId) {
         if (normalizedWaybill.length >= 6) {
             WaybillDetector.recommendCarriers(normalizedWaybill, parsedInput.carrierHintId)
@@ -581,6 +597,49 @@ fun HomeScreen(
                                     }
                                 }
 
+                                AnimatedVisibility(
+                                    visible = duplicateShipment != null,
+                                    enter = ToraBoxMotion.expandEnter(),
+                                    exit = ToraBoxMotion.shrinkExit()
+                                ) {
+                                    val dup = duplicateShipment
+                                    if (dup != null) {
+                                        val dupCarrier = KoreanCarrierCatalog.findById(dup.carrierId)?.shortName ?: dup.carrierId
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(ToraShapes.control)
+                                                .background(colors.statusOutForDelivery.copy(alpha = 0.12f))
+                                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                BasicText(
+                                                    text = "이미 등록된 송장입니다",
+                                                    style = typo.labelMedium.copy(
+                                                        color = colors.statusOutForDelivery,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                )
+                                                BasicText(
+                                                    text = dup.displayTitle(dupCarrier),
+                                                    style = typo.caption.copy(color = colors.textSecondary)
+                                                )
+                                            }
+                                            ToraBadge(
+                                                text = "상세 바로가기",
+                                                backgroundColor = colors.surface,
+                                                contentColor = colors.brandTextOnSoft,
+                                                onClick = {
+                                                    focusManager.clearFocus()
+                                                    onOpenShipmentDetail(dup.id)
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -697,6 +756,15 @@ fun HomeScreen(
                                         )
                                     }
                                 }
+                                if (activeFilterTab == 0 && activeShipments.size >= 2) {
+                                    item(key = "filter_group_toggle") {
+                                        ToraFilterChip(
+                                            label = "그룹 보기",
+                                            selected = groupByStatus,
+                                            onClick = { groupByStatus = !groupByStatus }
+                                        )
+                                    }
+                                }
                                 if (stalledCount > 0) {
                                     item(key = "filter_anomaly") {
                                         ToraBadge(
@@ -794,7 +862,106 @@ fun HomeScreen(
                         ToraSectionHeader(title = "배송 목록 (${filteredShipments.size}) · 길게 눌러 여러 건 선택")
                     }
 
-                    if (isDualColumn) {
+                    if (!isDualColumn && groupByStatus && activeFilterTab == 0) {
+                        val groupedSections = listOf(
+                            Triple(
+                                "out",
+                                "배달출발",
+                                filteredShipments.filter { it.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY }
+                            ),
+                            Triple(
+                                "transit",
+                                "이동중",
+                                filteredShipments.filter {
+                                    it.currentPhase in setOf(
+                                        StandardDeliveryPhase.PREPARING,
+                                        StandardDeliveryPhase.PICKED_UP,
+                                        StandardDeliveryPhase.IN_TRANSIT,
+                                        StandardDeliveryPhase.ARRIVED_AT_BRANCH,
+                                        StandardDeliveryPhase.EXCEPTION
+                                    )
+                                }
+                            ),
+                            Triple(
+                                "done",
+                                "배송완료",
+                                filteredShipments.filter { it.currentPhase == StandardDeliveryPhase.DELIVERED }
+                            )
+                        ).filter { it.third.isNotEmpty() }
+
+                        groupedSections.forEach { (groupKey, groupTitle, groupItems) ->
+                            val isCollapsed = groupKey in collapsedGroups
+                            item(key = "group_hdr_$groupKey") {
+                                AccordionGroupHeader(
+                                    title = groupTitle,
+                                    count = groupItems.size,
+                                    expanded = !isCollapsed,
+                                    onClick = {
+                                        collapsedGroups = if (isCollapsed) {
+                                            collapsedGroups - groupKey
+                                        } else {
+                                            collapsedGroups + groupKey
+                                        }
+                                    }
+                                )
+                            }
+                            if (!isCollapsed) {
+                                items(groupItems, key = { it.id }) { shipment ->
+                                    val rightOpt = state.settings.swipeRightAction
+                                    val leftOpt = state.settings.swipeLeftAction
+                                    SwipeableShipmentCard(
+                                        enabled = !isSelectionMode,
+                                        rightActionLabel = rightOpt.label,
+                                        leftActionLabel = leftOpt.label,
+                                        rightActionIcon = swipeActionIcon(rightOpt),
+                                        leftActionIcon = swipeActionIcon(leftOpt),
+                                        onSwipeRight = {
+                                            when (rightOpt) {
+                                                SwipeActionOption.ARCHIVE -> onSwipeArchive(shipment.id)
+                                                SwipeActionOption.PIN -> onTogglePin(shipment.id)
+                                                SwipeActionOption.DELETE -> onRequestDeleteSingle(shipment)
+                                            }
+                                        },
+                                        onSwipeLeft = {
+                                            when (leftOpt) {
+                                                SwipeActionOption.ARCHIVE -> onSwipeArchive(shipment.id)
+                                                SwipeActionOption.PIN -> onTogglePin(shipment.id)
+                                                SwipeActionOption.DELETE -> onRequestDeleteSingle(shipment)
+                                            }
+                                        },
+                                        modifier = Modifier.animateItem()
+                                    ) {
+                                        ShipmentSummaryCard(
+                                            shipment = shipment,
+                                            isRefreshing = shipment.id in refreshingIds,
+                                            selectionMode = isSelectionMode,
+                                            isSelected = shipment.id in selectedIds,
+                                            onClick = {
+                                                if (isSelectionMode) onToggleSelect(shipment.id)
+                                                else onOpenShipmentDetail(shipment.id)
+                                            },
+                                            onLongClick = {
+                                                if (!isSelectionMode) onEnterSelectionMode(shipment.id)
+                                                else onToggleSelect(shipment.id)
+                                            },
+                                            onCopyWaybill = { onNotify("송장번호를 복사했습니다") },
+                                            onTogglePin = { onTogglePin(shipment.id) },
+                                            onToggleArchive = { onSwipeArchive(shipment.id) },
+                                            archiveActionLabel = "보관함 이동",
+                                            onShare = { shareShipmentSummary(context, shipment) },
+                                            onShareImage = {
+                                                ShipmentShareRenderer.shareShipmentCardImage(context, shipment, isDarkTheme)
+                                                    .onFailure { onNotify("이미지 카드를 생성하지 못했습니다") }
+                                            },
+                                            onShowQr = { qrTargetShipment = shipment },
+                                            onDelete = { onRequestDeleteSingle(shipment) },
+                                            onRefresh = {}
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else if (isDualColumn) {
                         val pairs = filteredShipments.chunked(2)
                         items(pairs, key = { pair -> pair.joinToString("_") { it.id } }) { pair ->
                             Row(
@@ -846,6 +1013,11 @@ fun HomeScreen(
                                             onToggleArchive = { onSwipeArchive(item.id) },
                                             archiveActionLabel = "보관함 이동",
                                             onShare = { shareShipmentSummary(context, item) },
+                                            onShareImage = {
+                                                ShipmentShareRenderer.shareShipmentCardImage(context, item, isDarkTheme)
+                                                    .onFailure { onNotify("이미지 카드를 생성하지 못했습니다") }
+                                            },
+                                            onShowQr = { qrTargetShipment = item },
                                             onDelete = { onRequestDeleteSingle(item) },
                                             onRefresh = {}
                                         )
@@ -898,6 +1070,11 @@ fun HomeScreen(
                                     onToggleArchive = { onSwipeArchive(shipment.id) },
                                     archiveActionLabel = "보관함 이동",
                                     onShare = { shareShipmentSummary(context, shipment) },
+                                    onShareImage = {
+                                        ShipmentShareRenderer.shareShipmentCardImage(context, shipment, isDarkTheme)
+                                            .onFailure { onNotify("이미지 카드를 생성하지 못했습니다") }
+                                    },
+                                    onShowQr = { qrTargetShipment = shipment },
                                     onDelete = { onRequestDeleteSingle(shipment) },
                                     onRefresh = {}
                                 )
@@ -907,6 +1084,63 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    QrCodeShareDialog(
+        shipment = qrTargetShipment,
+        onDismiss = { qrTargetShipment = null },
+        onCopied = { onNotify("송장번호를 복사했습니다") }
+    )
+}
+
+@Composable
+private fun AccordionGroupHeader(
+    title: String,
+    count: Int,
+    expanded: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = ToraTheme.colors
+    val typo = ToraTheme.typography
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 90f else 0f,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 460f),
+        label = "accordionChevron"
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(ToraShapes.control)
+            .background(colors.surfaceMuted.copy(alpha = 0.7f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            BasicText(
+                text = title,
+                style = typo.labelLarge.copy(
+                    color = colors.textPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+            ToraBadge(
+                text = "${count}건",
+                backgroundColor = colors.surface,
+                contentColor = colors.brandTextOnSoft
+            )
+        }
+        ToraMonoIcon(
+            icon = SolarBoldDuotoneIcons.ChevronRight,
+            contentDescription = if (expanded) "접기" else "펼치기",
+            tint = colors.textSecondary,
+            size = 18.dp,
+            modifier = Modifier.graphicsLayer { rotationZ = rotation }
+        )
     }
 }
 

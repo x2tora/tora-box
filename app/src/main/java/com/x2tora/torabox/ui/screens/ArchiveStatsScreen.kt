@@ -3,6 +3,8 @@ package com.x2tora.torabox.ui.screens
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,11 +42,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
+import com.x2tora.torabox.domain.ShipmentCsvExporter
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.ToraBoxDataState
 import com.x2tora.torabox.ui.components.EmptyDataBanner
+import com.x2tora.torabox.ui.components.QrCodeShareDialog
+import com.x2tora.torabox.ui.components.ShipmentShareRenderer
 import com.x2tora.torabox.ui.components.ShipmentSummaryCard
+import com.x2tora.torabox.ui.designsystem.ToraBadge
 import com.x2tora.torabox.ui.designsystem.ToraCard
 import com.x2tora.torabox.ui.designsystem.ToraIconButton
 import com.x2tora.torabox.ui.designsystem.ToraOdometerText
@@ -59,6 +65,8 @@ import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
 import com.x2tora.torabox.ui.designsystem.toraElasticOverscroll
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
+import java.util.Calendar
+import java.util.Locale
 
 @Composable
 fun ArchiveStatsScreen(
@@ -84,8 +92,11 @@ fun ArchiveStatsScreen(
     val colors = ToraTheme.colors
     val typo = ToraTheme.typography
     val context = LocalContext.current
+    val isDarkTheme = ToraTheme.isDark
     var query by remember { mutableStateOf("") }
     var scopeTab by remember { mutableIntStateOf(0) } // 0=전체, 1=보관함, 2=배송완료
+    var selectedMonthKey by remember { mutableStateOf<String?>(null) }
+    var qrTargetShipment by remember { mutableStateOf<ShipmentRecord?>(null) }
     val haptics = LocalHapticFeedback.current
 
     val allShipments = state.shipments
@@ -110,13 +121,24 @@ fun ArchiveStatsScreen(
             .ifBlank { "기록 없음" }
     }
 
-    val filtered = remember(allShipments, query, scopeTab) {
+    val filtered = remember(allShipments, query, scopeTab, selectedMonthKey) {
         val q = query.trim()
+        val cal = Calendar.getInstance(Locale.KOREA)
         allShipments.filter { s ->
             val scopeOk = when (scopeTab) {
                 1 -> s.isArchived
                 2 -> s.currentPhase == StandardDeliveryPhase.DELIVERED
                 else -> true
+            }
+            val monthOk = if (selectedMonthKey == null) true else {
+                val epoch = s.createdAtEpochMs.takeIf { it > 0L }
+                    ?: s.lastUpdatedEpochMs.takeIf { it > 0L }
+                    ?: 0L
+                if (epoch <= 0L) false else {
+                    cal.timeInMillis = epoch
+                    val key = String.format(Locale.US, "%04d-%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1)
+                    key == selectedMonthKey
+                }
             }
             val carrierName = KoreanCarrierCatalog.findById(s.carrierId)?.nameKo.orEmpty()
             val qOk = q.isEmpty() ||
@@ -126,7 +148,7 @@ fun ArchiveStatsScreen(
                 s.recipientName.contains(q, ignoreCase = true) ||
                 s.waybillNumber.contains(q, ignoreCase = true) ||
                 carrierName.contains(q, ignoreCase = true)
-            scopeOk && qOk
+            scopeOk && monthOk && qOk
         }.sortedByDescending { maxOf(it.lastUpdatedEpochMs, it.createdAtEpochMs) }
     }
 
@@ -151,10 +173,27 @@ fun ArchiveStatsScreen(
                         contentPadding = PaddingValues(20.dp)
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            BasicText(
-                                text = "누적 배송 요약",
-                                style = typo.titleSmall.copy(color = colors.textPrimary)
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                BasicText(
+                                    text = "누적 배송 요약",
+                                    style = typo.titleSmall.copy(color = colors.textPrimary)
+                                )
+                                if (allShipments.isNotEmpty()) {
+                                    ToraBadge(
+                                        text = "CSV 내보내기",
+                                        backgroundColor = colors.brandSoft,
+                                        contentColor = colors.brandTextOnSoft,
+                                        onClick = {
+                                            ShipmentCsvExporter.exportAndShareCsv(context, allShipments)
+                                                .onFailure { onNotify("CSV 파일을 생성하지 못했습니다") }
+                                        }
+                                    )
+                                }
+                            }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -221,18 +260,31 @@ fun ArchiveStatsScreen(
                                     verticalAlignment = Alignment.Bottom
                                 ) {
                                     monthlyCounts.forEachIndexed { idx, bucket ->
+                                        val isSelectedMonth = selectedMonthKey == bucket.yearMonthKey
                                         val isCurrentOrPeak = idx == monthlyCounts.lastIndex || (bucket.count > 0 && bucket.count == maxMonthly)
                                         val barFraction = if (bucket.count == 0) 0.08f else (bucket.count.toFloat() / maxMonthly.toFloat()).coerceIn(0.18f, 1f)
                                         Column(
-                                            modifier = Modifier.weight(1f),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .then(
+                                                    if (isSelectedMonth) Modifier
+                                                        .background(colors.brandSoft.copy(alpha = 0.45f))
+                                                        .border(1.2.dp, colors.brandPrimary, RoundedCornerShape(10.dp))
+                                                    else Modifier
+                                                )
+                                                .clickable {
+                                                    selectedMonthKey = if (isSelectedMonth) null else bucket.yearMonthKey
+                                                }
+                                                .padding(vertical = 4.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.Bottom
                                         ) {
                                             BasicText(
                                                 text = "${bucket.count}",
                                                 style = typo.caption.copy(
-                                                    color = if (isCurrentOrPeak && bucket.count > 0) colors.brandTextOnSoft else colors.textMuted,
-                                                    fontWeight = if (bucket.count > 0) FontWeight.SemiBold else FontWeight.Normal,
+                                                    color = if ((isSelectedMonth || isCurrentOrPeak) && bucket.count > 0) colors.brandTextOnSoft else colors.textMuted,
+                                                    fontWeight = if (bucket.count > 0 || isSelectedMonth) FontWeight.SemiBold else FontWeight.Normal,
                                                     fontFeatureSettings = "tnum"
                                                 )
                                             )
@@ -245,7 +297,7 @@ fun ArchiveStatsScreen(
                                                     .background(
                                                         when {
                                                             bucket.count == 0 -> colors.surfaceMuted
-                                                            isCurrentOrPeak -> colors.brandPrimary
+                                                            isSelectedMonth || isCurrentOrPeak -> colors.brandPrimary
                                                             else -> colors.brandSoft
                                                         }
                                                     )
@@ -253,8 +305,8 @@ fun ArchiveStatsScreen(
                                             BasicText(
                                                 text = bucket.monthLabel,
                                                 style = typo.caption.copy(
-                                                    color = if (idx == monthlyCounts.lastIndex) colors.textPrimary else colors.textSecondary,
-                                                    fontWeight = if (idx == monthlyCounts.lastIndex) FontWeight.SemiBold else FontWeight.Normal,
+                                                    color = if (isSelectedMonth || idx == monthlyCounts.lastIndex) colors.textPrimary else colors.textSecondary,
+                                                    fontWeight = if (isSelectedMonth || idx == monthlyCounts.lastIndex) FontWeight.SemiBold else FontWeight.Normal,
                                                     fontFeatureSettings = "tnum"
                                                 ),
                                                 modifier = Modifier.padding(top = 6.dp)
@@ -404,7 +456,26 @@ fun ArchiveStatsScreen(
 
             val archiveRightContent: LazyListScope.() -> Unit = {
                 item(key = "archive_title") {
-                    ToraSectionHeader(title = "조회 내역 (${filtered.size}건)")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ToraSectionHeader(
+                            title = "조회 내역 (${filtered.size}건)",
+                            modifier = Modifier.weight(1f)
+                        )
+                        val activeMonth = selectedMonthKey
+                        if (activeMonth != null) {
+                            val monthNum = activeMonth.substringAfter('-').toIntOrNull()
+                            ToraBadge(
+                                text = "${monthNum ?: activeMonth}월 필터 ×",
+                                backgroundColor = colors.brandSoft,
+                                contentColor = colors.brandTextOnSoft,
+                                onClick = { selectedMonthKey = null }
+                            )
+                        }
+                    }
                 }
 
                 if (filtered.isEmpty()) {
@@ -435,6 +506,11 @@ fun ArchiveStatsScreen(
                             onToggleArchive = { onToggleArchiveSingle(shipment.id) },
                             archiveActionLabel = if (shipment.isArchived) "목록으로 복원" else "보관함 이동",
                             onShare = { shareArchiveShipmentSummary(context, shipment) },
+                            onShareImage = {
+                                ShipmentShareRenderer.shareShipmentCardImage(context, shipment, isDarkTheme)
+                                    .onFailure { onNotify("이미지 카드를 생성하지 못했습니다") }
+                            },
+                            onShowQr = { qrTargetShipment = shipment },
                             onDelete = { onRequestDeleteSingle(shipment) },
                             modifier = Modifier.animateItem()
                         )
@@ -486,6 +562,12 @@ fun ArchiveStatsScreen(
             }
         }
     }
+
+    QrCodeShareDialog(
+        shipment = qrTargetShipment,
+        onDismiss = { qrTargetShipment = null },
+        onCopied = { onNotify("송장번호를 복사했습니다") }
+    )
 }
 
 @Composable

@@ -606,6 +606,7 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
 
     // === Settings & Backup ===
     fun updateTheme(option: ThemeOption) = updateSettings { it.copy(themeOption = option) }
+    fun updateAmoledBlackEnabled(enabled: Boolean) = updateSettings { it.copy(amoledBlackEnabled = enabled) }
     fun updateWideDualLayout(enabled: Boolean) = updateSettings { it.copy(wideDualLayoutEnabled = enabled) }
     fun updateAutoRefreshOnLaunch(enabled: Boolean) = updateSettings { it.copy(autoRefreshOnLaunch = enabled) }
     fun updateAutoDetectClipboard(enabled: Boolean) = updateSettings { it.copy(autoDetectClipboardWaybill = enabled) }

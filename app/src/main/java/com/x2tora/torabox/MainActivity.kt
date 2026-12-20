@@ -132,7 +132,10 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            ToraBoxTheme(themeOption = state.settings.themeOption) {
+            ToraBoxTheme(
+                themeOption = state.settings.themeOption,
+                amoledBlack = state.settings.amoledBlackEnabled
+            ) {
                 var isUnlocked by remember { mutableStateOf(false) }
                 val needsLock = state.settings.biometricLockEnabled &&
                     !isUnlocked &&

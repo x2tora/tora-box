@@ -151,6 +151,7 @@ data class ShipmentRecord(
 @Serializable
 data class AppSettings(
     val themeOption: ThemeOption = ThemeOption.SYSTEM,
+    val amoledBlackEnabled: Boolean = false,
     val wideDualLayoutEnabled: Boolean = false,
     val autoRefreshOnLaunch: Boolean = true,
     val autoDetectClipboardWaybill: Boolean = true,

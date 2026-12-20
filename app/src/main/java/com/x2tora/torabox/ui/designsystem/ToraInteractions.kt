@@ -5,8 +5,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,6 +18,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,10 +26,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -36,9 +41,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -51,19 +58,27 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
@@ -295,6 +310,24 @@ fun ToraOdometerText(
 // 4. Anchored Context Dropdown Menu (in-place MIUIX-style popup)
 // -----------------------------------------------------------------------------
 
+fun Modifier.toraPressScale(
+    pressed: Boolean,
+    pressedScale: Float = 0.97f
+): Modifier = composed {
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) pressedScale else 1f,
+        animationSpec = spring(
+            dampingRatio = 0.65f,
+            stiffness = 520f
+        ),
+        label = "toraPressScale"
+    )
+    this.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
+
 @Composable
 fun ToraAnchoredMenu(
     expanded: Boolean,
@@ -306,72 +339,179 @@ fun ToraAnchoredMenu(
     offsetYDp: Float = 44f,
     destructiveIndices: Set<Int> = emptySet()
 ) {
-    if (!expanded) return
+    var anchorWindowPos by remember { mutableStateOf(IntOffset.Zero) }
+    var anchorSize by remember { mutableStateOf(IntSize.Zero) }
+
+    // Invisible anchor marker measuring exact window position at the call site
+    Box(
+        modifier = Modifier
+            .size(0.dp)
+            .onGloballyPositioned { coords ->
+                val pos = coords.positionInWindow()
+                anchorWindowPos = IntOffset(pos.x.roundToInt(), pos.y.roundToInt())
+                anchorSize = coords.size
+            }
+    )
+
+    var isMounted by remember { mutableStateOf(expanded) }
+    val progress = remember { Animatable(if (expanded) 1f else 0f) }
+
+    LaunchedEffect(expanded) {
+        if (expanded) {
+            isMounted = true
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(dampingRatio = 0.82f, stiffness = 460f)
+            )
+        } else if (isMounted) {
+            progress.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 160, easing = ToraMotion.Easing)
+            )
+            isMounted = false
+        }
+    }
+
+    if (!isMounted) return
+
     val colors = ToraTheme.colors
     val typo = ToraTheme.typography
-    val yOffsetPx = with(LocalDensity.current) { offsetYDp.dp.roundToPx() }
+    val density = LocalDensity.current
+    val yOffsetPx = with(density) { offsetYDp.dp.roundToPx() }
+    val edgeMarginPx = with(density) { 12.dp.roundToPx() }
+
+    var popupSize by remember { mutableStateOf(IntSize.Zero) }
+    var popupWindowOrigin by remember { mutableStateOf(IntOffset.Zero) }
+    var menuSize by remember { mutableStateOf(IntSize.Zero) }
+
+    val fullScreenProvider = remember {
+        object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize
+            ): IntOffset = IntOffset.Zero
+        }
+    }
 
     Popup(
-        alignment = alignment,
-        offset = IntOffset(0, yOffsetPx),
+        popupPositionProvider = fullScreenProvider,
         onDismissRequest = onDismissRequest,
-        properties = PopupProperties(focusable = true)
+        properties = PopupProperties(
+            focusable = true,
+            clippingEnabled = false
+        )
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .widthIn(min = 176.dp, max = 260.dp)
-                .shadow(
-                    elevation = 10.dp,
-                    shape = ToraShapes.control,
-                    ambientColor = Color.Black.copy(alpha = 0.14f),
-                    spotColor = Color.Black.copy(alpha = 0.14f)
-                )
-                .clip(ToraShapes.control)
-                .background(colors.surface, ToraShapes.control)
-                .border(1.dp, colors.border, ToraShapes.control)
-                .padding(vertical = 4.dp)
+                .fillMaxSize()
+                .onGloballyPositioned { coords ->
+                    val pos = coords.positionInWindow()
+                    popupWindowOrigin = IntOffset(pos.x.roundToInt(), pos.y.roundToInt())
+                    popupSize = coords.size
+                }
         ) {
-            items.forEachIndexed { idx, label ->
-                val isSelected = idx == selectedIndex
-                val isDestructive = idx in destructiveIndices
-                val textColor = when {
-                    isDestructive -> colors.statusError
-                    isSelected -> colors.brandTextOnSoft
-                    else -> colors.textPrimary
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 46.dp)
-                        .background(if (isSelected && !isDestructive) colors.brandSoft.copy(alpha = 0.6f) else Color.Transparent)
-                        .clickable {
-                            onDismissRequest()
-                            onSelect(idx)
-                        }
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    BasicText(
-                        text = label,
-                        style = typo.bodyMedium.copy(
-                            color = textColor,
-                            fontWeight = if (isSelected || isDestructive) FontWeight.SemiBold else FontWeight.Normal
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(end = 12.dp)
+            // Full-screen dimmed scrim synced with spring/exit progress
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.28f * progress.value.coerceIn(0f, 1f)))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onDismissRequest
                     )
-                    if (isSelected) {
-                        ToraDuotoneIcon(
-                            icon = SolarBoldDuotoneIcons.Check,
-                            contentDescription = "선택됨",
-                            size = 18.dp
-                        )
+            )
+
+            val localAnchorX = anchorWindowPos.x - popupWindowOrigin.x
+            val localAnchorY = anchorWindowPos.y - popupWindowOrigin.y + yOffsetPx
+            val rawX = if (alignment == Alignment.TopEnd) {
+                localAnchorX + anchorSize.width - menuSize.width
+            } else {
+                localAnchorX
+            }
+            val maxX = (popupSize.width - menuSize.width - edgeMarginPx).coerceAtLeast(edgeMarginPx)
+            val maxY = (popupSize.height - menuSize.height - edgeMarginPx).coerceAtLeast(edgeMarginPx)
+            val clampedX = if (popupSize.width > 0 && menuSize.width > 0) {
+                rawX.coerceIn(edgeMarginPx, maxX)
+            } else rawX.coerceAtLeast(0)
+            val clampedY = if (popupSize.height > 0 && menuSize.height > 0) {
+                localAnchorY.coerceIn(edgeMarginPx, maxY)
+            } else localAnchorY.coerceAtLeast(0)
+
+            val origin = if (alignment == Alignment.TopEnd) {
+                TransformOrigin(1f, 0f)
+            } else {
+                TransformOrigin(0f, 0f)
+            }
+
+            Column(
+                modifier = Modifier
+                    .offset { IntOffset(clampedX, clampedY) }
+                    .onSizeChanged { menuSize = it }
+                    .graphicsLayer {
+                        val p = progress.value.coerceIn(0f, 1.05f)
+                        val s = 0.88f + (0.12f * p)
+                        scaleX = s
+                        scaleY = s
+                        alpha = progress.value.coerceIn(0f, 1f)
+                        transformOrigin = origin
                     }
-                }
-                if (idx < items.lastIndex) {
-                    ToraDivider(modifier = Modifier.padding(horizontal = 12.dp))
+                    .widthIn(min = 176.dp, max = 260.dp)
+                    .shadow(
+                        elevation = 14.dp,
+                        shape = ToraShapes.control,
+                        ambientColor = Color.Black.copy(alpha = 0.18f),
+                        spotColor = Color.Black.copy(alpha = 0.18f)
+                    )
+                    .clip(ToraShapes.control)
+                    .background(colors.surface, ToraShapes.control)
+                    .border(1.dp, colors.border, ToraShapes.control)
+                    .padding(vertical = 4.dp)
+            ) {
+                items.forEachIndexed { idx, label ->
+                    val isSelected = idx == selectedIndex
+                    val isDestructive = idx in destructiveIndices
+                    val textColor = when {
+                        isDestructive -> colors.statusError
+                        isSelected -> colors.brandTextOnSoft
+                        else -> colors.textPrimary
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 46.dp)
+                            .background(if (isSelected && !isDestructive) colors.brandSoft.copy(alpha = 0.6f) else Color.Transparent)
+                            .clickable {
+                                onDismissRequest()
+                                onSelect(idx)
+                            }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        BasicText(
+                            text = label,
+                            style = typo.bodyMedium.copy(
+                                color = textColor,
+                                fontWeight = if (isSelected || isDestructive) FontWeight.SemiBold else FontWeight.Normal
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f).padding(end = 12.dp)
+                        )
+                        if (isSelected) {
+                            ToraDuotoneIcon(
+                                icon = SolarBoldDuotoneIcons.Check,
+                                contentDescription = "선택됨",
+                                size = 18.dp
+                            )
+                        }
+                    }
+                    if (idx < items.lastIndex) {
+                        ToraDivider(modifier = Modifier.padding(horizontal = 12.dp))
+                    }
                 }
             }
         }

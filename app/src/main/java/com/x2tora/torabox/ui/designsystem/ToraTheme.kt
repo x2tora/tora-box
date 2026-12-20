@@ -98,6 +98,13 @@ val ToraDarkColors = ToraColors(
     isDark = true
 )
 
+val ToraAmoledColors = ToraDarkColors.copy(
+    canvas = Color(0xFF000000),
+    surface = Color(0xFF101216),
+    surfaceMuted = Color(0xFF1A1D24),
+    border = Color(0x1AFFFFFF)
+)
+
 val WantedSansFamily = FontFamily(
     Font(R.font.wanted_sans_regular, FontWeight.Normal),
     Font(R.font.wanted_sans_medium, FontWeight.Medium),
@@ -209,9 +216,14 @@ object ToraTheme {
 @Composable
 fun ToraTheme(
     darkTheme: Boolean,
+    amoledBlack: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colors = if (darkTheme) ToraDarkColors else ToraLightColors
+    val colors = when {
+        darkTheme && amoledBlack -> ToraAmoledColors
+        darkTheme -> ToraDarkColors
+        else -> ToraLightColors
+    }
     val typography = ToraTypography()
     CompositionLocalProvider(
         LocalToraColors provides colors,

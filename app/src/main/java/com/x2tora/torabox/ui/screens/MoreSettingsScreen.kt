@@ -63,6 +63,7 @@ fun MoreSettingsScreen(
     state: ToraBoxDataState,
     updateUiState: AppUpdateUiState,
     onUpdateTheme: (ThemeOption) -> Unit,
+    onUpdateAmoledBlack: (Boolean) -> Unit = {},
     onUpdateWideDualLayout: (Boolean) -> Unit,
     onOpenCarrierDirectory: () -> Unit = {},
     onUpdateAutoRefreshOnLaunch: (Boolean) -> Unit,
@@ -178,6 +179,20 @@ fun MoreSettingsScreen(
                             items = options.map { it.label },
                             selectedIndex = options.indexOf(state.settings.themeOption).coerceAtLeast(0),
                             onSelectedIndexChange = { onUpdateTheme(options[it]) },
+                            leadingIcon = SolarBoldDuotoneIcons.Theme
+                        )
+                        ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                        ToraSwitchRow(
+                            title = "AMOLED 순수 블랙",
+                            summary = "다크 모드에서 완전한 검은색(#000000) 배경 사용",
+                            checked = state.settings.amoledBlackEnabled,
+                            onCheckedChange = { enabled ->
+                                onUpdateAmoledBlack(enabled)
+                                onNotify(
+                                    if (enabled) "AMOLED 순수 블랙 다크 모드를 켰습니다"
+                                    else "기본 다크 팔레트로 전환했습니다"
+                                )
+                            },
                             leadingIcon = SolarBoldDuotoneIcons.Theme
                         )
                         ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))

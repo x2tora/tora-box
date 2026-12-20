@@ -51,6 +51,7 @@ import com.x2tora.torabox.model.TrackingResult
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
 import com.x2tora.torabox.ui.components.ToraIconPickerSheet
 import com.x2tora.torabox.ui.designsystem.ToraBottomSheet
+import com.x2tora.torabox.ui.designsystem.ToraBadge
 import com.x2tora.torabox.ui.designsystem.ToraButton
 import com.x2tora.torabox.ui.designsystem.ToraButtonVariant
 import com.x2tora.torabox.ui.designsystem.ToraCard
@@ -89,7 +90,9 @@ fun AddEditShipmentScreen(
     onProbePreview: (waybill: String, carrierId: String?, onResult: (Result<TrackingResult>) -> Unit) -> Unit,
     onSave: (ShipmentRecord) -> Unit,
     onBack: () -> Unit,
-    onNotify: (String) -> Unit
+    onNotify: (String) -> Unit,
+    existingShipments: List<ShipmentRecord> = emptyList(),
+    onOpenExistingDetail: (String) -> Unit = {}
 ) {
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
@@ -139,6 +142,13 @@ fun AddEditShipmentScreen(
 
     val parsed = remember(waybillInput) { WaybillDetector.parseNotificationText(waybillInput) }
     val normalizedWaybill = parsed.waybillNumber.ifBlank { WaybillDetector.normalizeWaybill(waybillInput) }
+    val duplicateShipment = remember(normalizedWaybill, existingShipments) {
+        if (normalizedWaybill.length >= 6) {
+            existingShipments.firstOrNull {
+                WaybillDetector.normalizeWaybill(it.waybillNumber) == normalizedWaybill
+            }
+        } else null
+    }
     val recommendations = remember(normalizedWaybill, parsed.carrierHintId) {
         if (normalizedWaybill.length >= 6) {
             WaybillDetector.recommendCarriers(normalizedWaybill, parsed.carrierHintId)
@@ -346,6 +356,46 @@ fun AddEditShipmentScreen(
                                     }
 
                                     ToraDivider()
+
+                                    AnimatedVisibility(
+                                        visible = duplicateShipment != null,
+                                        enter = ToraBoxMotion.expandEnter(),
+                                        exit = ToraBoxMotion.shrinkExit()
+                                    ) {
+                                        val dup = duplicateShipment
+                                        if (dup != null) {
+                                            val dupCarrier = KoreanCarrierCatalog.findById(dup.carrierId)?.shortName ?: dup.carrierId
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(ToraShapes.control)
+                                                    .background(colors.statusOutForDelivery.copy(alpha = 0.12f))
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    BasicText(
+                                                        text = "이미 등록된 송장입니다",
+                                                        style = typo.labelMedium.copy(
+                                                            color = colors.statusOutForDelivery,
+                                                            fontWeight = FontWeight.Bold
+                                                        )
+                                                    )
+                                                    BasicText(
+                                                        text = dup.displayTitle(dupCarrier),
+                                                        style = typo.caption.copy(color = colors.textSecondary)
+                                                    )
+                                                }
+                                                ToraBadge(
+                                                    text = "상세 바로가기",
+                                                    backgroundColor = colors.surface,
+                                                    contentColor = colors.brandTextOnSoft,
+                                                    onClick = { onOpenExistingDetail(dup.id) }
+                                                )
+                                            }
+                                        }
+                                    }
 
                                     ToraSettingRow(
                                         title = "택배사 선택",

@@ -1,6 +1,7 @@
 package com.x2tora.torabox
 
 import com.x2tora.torabox.domain.DeliveryIntelligence
+import com.x2tora.torabox.domain.ShipmentCsvExporter
 import com.x2tora.torabox.model.DeliveryAnomalyType
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
@@ -119,5 +120,26 @@ class DeliveryIntelligenceTest {
         assertEquals(24.0, overall!!, 0.1)
         assertEquals("약 1.0일 (24시간)", DeliveryIntelligence.formatAverageDurationKo(24.0))
         assertEquals("약 14시간", DeliveryIntelligence.formatAverageDurationKo(14.0))
+    }
+
+    @Test
+    fun `builds utf8 bom csv with escaped commas and quotes`() {
+        val csv = ShipmentCsvExporter.buildCsvContent(
+            listOf(
+                ShipmentRecord(
+                    id = "c1",
+                    waybillNumber = "566820864724",
+                    carrierId = "kr.cjlogistics",
+                    itemName = "필터, \"2개입\"",
+                    senderName = "루헨스몰",
+                    currentStatusLabel = "배달출발",
+                    groupTag = "개인"
+                )
+            )
+        )
+        val lines = csv.trimEnd().lines()
+        assertEquals(2, lines.size)
+        assertEquals(true, lines[0].startsWith("\uFEFF택배사,송장번호,물품명"))
+        assertEquals(true, lines[1].contains("\"필터, \"\"2개입\"\"\""))
     }
 }
