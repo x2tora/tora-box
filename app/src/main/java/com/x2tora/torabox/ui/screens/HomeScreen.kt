@@ -1,9 +1,10 @@
 package com.x2tora.torabox.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,13 +12,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -28,15 +29,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.domain.WaybillDetector
@@ -47,39 +46,27 @@ import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.SwipeActionOption
 import com.x2tora.torabox.model.ToraBoxDataState
 import com.x2tora.torabox.ui.components.EmptyDataBanner
-import com.x2tora.torabox.ui.components.MiuixGlassIcon
 import com.x2tora.torabox.ui.components.SelectionActionBar
 import com.x2tora.torabox.ui.components.ShipmentSummaryCard
-import com.x2tora.torabox.ui.components.SquirclePillBadge
 import com.x2tora.torabox.ui.components.SwipeableShipmentCard
+import com.x2tora.torabox.ui.designsystem.ToraBadge
+import com.x2tora.torabox.ui.designsystem.ToraButton
+import com.x2tora.torabox.ui.designsystem.ToraButtonVariant
+import com.x2tora.torabox.ui.designsystem.ToraCard
+import com.x2tora.torabox.ui.designsystem.ToraFilterChip
+import com.x2tora.torabox.ui.designsystem.ToraIconButton
+import com.x2tora.torabox.ui.designsystem.ToraPullToRefresh
+import com.x2tora.torabox.ui.designsystem.ToraSectionHeader
+import com.x2tora.torabox.ui.designsystem.ToraSegmentedTabs
+import com.x2tora.torabox.ui.designsystem.ToraShapes
+import com.x2tora.torabox.ui.designsystem.ToraTextField
+import com.x2tora.torabox.ui.designsystem.ToraTheme
+import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
+import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
+import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
+import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.PullToRefresh
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TabRow
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Clear
-import top.yukonga.miuix.kmp.icon.extended.Layers
-import top.yukonga.miuix.kmp.icon.extended.Paste
-import top.yukonga.miuix.kmp.icon.extended.Scan
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
-
-private val koreanRefreshTexts = listOf(
-    "아래로 당겨 새로고침",
-    "놓으면 새로고침",
-    "배송 정보 업데이트 중...",
-    "업데이트 완료"
-)
 
 @Composable
 fun HomeScreen(
@@ -87,8 +74,6 @@ fun HomeScreen(
     state: ToraBoxDataState,
     refreshingIds: Set<String>,
     isProbing: Boolean,
-    scrollBehavior: ScrollBehavior,
-    contentPadding: PaddingValues,
     clipboardCandidateWaybill: String?,
     onDismissClipboardBanner: () -> Unit,
     onQuickTrackAndAdd: (waybill: String, carrierId: String?) -> Unit,
@@ -120,12 +105,14 @@ fun HomeScreen(
     val focusManager = LocalFocusManager.current
     val haptics = LocalHapticFeedback.current
     val wideDualEnabled = LocalWideDualLayoutEnabled.current
+    val colors = ToraTheme.colors
+    val typo = ToraTheme.typography
 
     var quickInput by remember { mutableStateOf("") }
     var isQuickInputExpanded by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedTag by remember { mutableStateOf<String?>(null) }
-    var activeFilterTab by remember { mutableIntStateOf(0) } // 0=전체, 1=이동중, 2=배송출발, 3=완료
+    var activeFilterTab by remember { mutableIntStateOf(0) } // 0=전체, 1=이동중, 2=출발, 3=완료
     var pinnedOnly by remember { mutableStateOf(false) }
 
     val parsedInput = remember(quickInput) { WaybillDetector.parseNotificationText(quickInput) }
@@ -223,18 +210,12 @@ fun HomeScreen(
         }
     }
 
-    val topPad: Dp = contentPadding.calculateTopPadding()
-    val bottomPad: Dp = contentPadding.calculateBottomPadding()
-
-    PullToRefresh(
+    ToraPullToRefresh(
         isRefreshing = refreshingIds.isNotEmpty(),
         onRefresh = {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             onRefreshAllActive()
         },
-        topAppBarScrollBehavior = scrollBehavior,
-        contentPadding = PaddingValues(top = topPad),
-        refreshTexts = koreanRefreshTexts,
         modifier = Modifier.fillMaxSize()
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -243,70 +224,71 @@ fun HomeScreen(
 
             LazyColumn(
                 state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .overScrollVertical()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = sidePad,
                     end = sidePad,
-                    top = topPad + 8.dp,
-                    bottom = bottomPad + 20.dp
+                    top = 8.dp,
+                    bottom = 24.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (!clipboardCandidateWaybill.isNullOrBlank()) {
                     item(key = "clipboard_banner") {
-                        Card(
+                        ToraCard(
                             modifier = Modifier.fillMaxWidth(),
-                            cornerRadius = 18.dp,
-                            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                MiuixGlassIcon(
-                                    icon = MiuixIcons.Scan,
-                                    contentDescription = null,
-                                    accentColor = MiuixTheme.colorScheme.primary,
-                                    size = 38.dp,
-                                    iconSize = 18.dp
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "클립보드 송장 감지됨",
-                                        style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.SemiBold),
-                                        color = MiuixTheme.colorScheme.primary
-                                    )
-                                    Text(
-                                        text = clipboardCandidateWaybill,
-                                        style = MiuixTheme.textStyles.body2.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            fontFeatureSettings = "tnum"
-                                        ),
-                                        color = MiuixTheme.colorScheme.onSurface
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(ToraShapes.control)
+                                        .background(colors.brandSoft),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    ToraDuotoneIcon(
+                                        icon = ToraCustomIcons.WaybillSlip,
+                                        contentDescription = null,
+                                        size = 22.dp
                                     )
                                 }
-                                SquirclePillBadge(
+                                Column(modifier = Modifier.weight(1f)) {
+                                    BasicText(
+                                        text = "클립보드 송장 감지됨",
+                                        style = typo.caption.copy(
+                                            color = colors.brandPrimary,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    )
+                                    BasicText(
+                                        text = clipboardCandidateWaybill,
+                                        style = typo.bodyLarge.copy(
+                                            color = colors.textPrimary,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontFeatureSettings = "tnum"
+                                        )
+                                    )
+                                }
+                                ToraBadge(
                                     text = "조회",
-                                    backgroundColor = MiuixTheme.colorScheme.primary,
-                                    contentColor = MiuixTheme.colorScheme.onPrimary,
+                                    backgroundColor = colors.brandPrimary,
+                                    contentColor = colors.brandOnPrimary,
                                     onClick = {
                                         onDismissClipboardBanner()
                                         onQuickTrackAndAdd(clipboardCandidateWaybill, null)
                                     }
                                 )
-                                IconButton(
-                                    onClick = onDismissClipboardBanner,
-                                    modifier = Modifier.size(44.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Clear,
+                                ToraIconButton(onClick = onDismissClipboardBanner, size = 36.dp) {
+                                    ToraMonoIcon(
+                                        icon = SolarBoldDuotoneIcons.Close,
                                         contentDescription = "닫기",
-                                        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                                        modifier = Modifier.size(18.dp)
+                                        tint = colors.textMuted,
+                                        size = 18.dp
                                     )
                                 }
                             }
@@ -317,53 +299,63 @@ fun HomeScreen(
                 val latestPending = state.pendingCaptures.firstOrNull()
                 if (latestPending != null) {
                     item(key = "pending_capture_banner") {
-                        Card(
+                        ToraCard(
                             modifier = Modifier.fillMaxWidth(),
-                            cornerRadius = 18.dp,
-                            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                MiuixGlassIcon(
-                                    icon = MiuixIcons.Scan,
-                                    contentDescription = null,
-                                    accentColor = Color(0xFF10B981),
-                                    size = 38.dp,
-                                    iconSize = 18.dp
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "${latestPending.sourceAppLabel} 알림 송장 (${state.pendingCaptures.size}건)",
-                                        style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.SemiBold),
-                                        color = Color(0xFF10B981)
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(ToraShapes.control)
+                                        .background(colors.statusDelivered.copy(alpha = 0.12f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    ToraDuotoneIcon(
+                                        icon = ToraCustomIcons.SmsParseBubble,
+                                        contentDescription = null,
+                                        size = 22.dp,
+                                        primaryColor = colors.statusDelivered,
+                                        secondaryColor = colors.statusDelivered,
+                                        secondaryAlpha = 0.35f
                                     )
-                                    Text(
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    BasicText(
+                                        text = "${latestPending.sourceAppLabel} 알림 송장 (${state.pendingCaptures.size}건)",
+                                        style = typo.caption.copy(
+                                            color = colors.statusDelivered,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    )
+                                    BasicText(
                                         text = listOf(latestPending.itemNameHint, latestPending.waybillNumber)
                                             .filter { it.isNotBlank() }
                                             .joinToString(" · "),
-                                        style = MiuixTheme.textStyles.body2.copy(fontWeight = FontWeight.Bold),
-                                        color = MiuixTheme.colorScheme.onSurface,
+                                        style = typo.bodyLarge.copy(
+                                            color = colors.textPrimary,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontFeatureSettings = "tnum"
+                                        ),
                                         maxLines = 1
                                     )
                                 }
-                                SquirclePillBadge(
+                                ToraBadge(
                                     text = "등록",
-                                    backgroundColor = Color(0xFF10B981),
-                                    contentColor = Color.White,
+                                    backgroundColor = colors.statusDelivered,
+                                    contentColor = androidx.compose.ui.graphics.Color.White,
                                     onClick = { onAcceptPendingCapture(latestPending) }
                                 )
-                                IconButton(
-                                    onClick = { onDismissPendingCapture(latestPending.id) },
-                                    modifier = Modifier.size(44.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Clear,
+                                ToraIconButton(onClick = { onDismissPendingCapture(latestPending.id) }, size = 36.dp) {
+                                    ToraMonoIcon(
+                                        icon = SolarBoldDuotoneIcons.Close,
                                         contentDescription = "무시",
-                                        tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                                        modifier = Modifier.size(18.dp)
+                                        tint = colors.textMuted,
+                                        size = 18.dp
                                     )
                                 }
                             }
@@ -371,51 +363,50 @@ fun HomeScreen(
                     }
                 }
 
-                // Delivery-first top bar: 1-row compact bar when active shipments exist, expanded when empty or tapped
+                // Delivery-first top bar: 1-row compact bar when active shipments exist
                 val showExpandedQuickTrack = activeShipments.isEmpty() || isQuickInputExpanded || quickInput.isNotBlank()
                 item(key = "quick_track_hero") {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateContentSize(animationSpec = ToraBoxMotion.LayoutSizeSpring),
-                        cornerRadius = 18.dp,
-                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = if (showExpandedQuickTrack) 16.dp else 8.dp)
+                    ToraCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(
+                            horizontal = if (showExpandedQuickTrack) 16.dp else 14.dp,
+                            vertical = if (showExpandedQuickTrack) 16.dp else 8.dp
+                        )
                     ) {
                         if (!showExpandedQuickTrack) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { isQuickInputExpanded = true }
-                                    .padding(vertical = 4.dp),
+                                    .clickable { isQuickInputExpanded = true },
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(
-                                    imageVector = MiuixIcons.Search,
+                                ToraMonoIcon(
+                                    icon = SolarBoldDuotoneIcons.Search,
                                     contentDescription = null,
-                                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = colors.textMuted,
+                                    size = 20.dp
                                 )
-                                Text(
+                                BasicText(
                                     text = "송장번호 입력 · 택배사 자동 추천",
-                                    style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    style = typo.bodyMedium.copy(color = colors.textSecondary),
                                     modifier = Modifier.weight(1f)
                                 )
-                                IconButton(
+                                ToraIconButton(
                                     onClick = {
                                         focusManager.clearFocus()
                                         onOpenScanner()
                                     },
-                                    modifier = Modifier.size(44.dp)
+                                    size = 40.dp,
+                                    containerColor = colors.brandSoft
                                 ) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Scan,
+                                    ToraDuotoneIcon(
+                                        icon = ToraCustomIcons.BarcodeFrame,
                                         contentDescription = "바코드 스캔",
-                                        tint = MiuixTheme.colorScheme.primary
+                                        size = 20.dp
                                     )
                                 }
-                                IconButton(
+                                ToraIconButton(
                                     onClick = {
                                         val clipText = clipboardManager.getText()?.text.orEmpty()
                                         if (clipText.isBlank()) {
@@ -425,12 +416,13 @@ fun HomeScreen(
                                             isQuickInputExpanded = true
                                         }
                                     },
-                                    modifier = Modifier.size(44.dp)
+                                    size = 40.dp,
+                                    containerColor = colors.brandSoft
                                 ) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Paste,
+                                    ToraDuotoneIcon(
+                                        icon = SolarBoldDuotoneIcons.Paste,
                                         contentDescription = "붙여넣기",
-                                        tint = MiuixTheme.colorScheme.primary
+                                        size = 20.dp
                                     )
                                 }
                             }
@@ -441,28 +433,31 @@ fun HomeScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
+                                    BasicText(
                                         text = "빠른 송장 조회",
-                                        style = MiuixTheme.textStyles.title4.copy(fontWeight = FontWeight.Bold),
-                                        color = MiuixTheme.colorScheme.onSurface
+                                        style = typo.titleSmall.copy(color = colors.textPrimary)
                                     )
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        SquirclePillBadge(
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        ToraBadge(
                                             text = "문자 분석기",
-                                            backgroundColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.12f),
-                                            contentColor = MiuixTheme.colorScheme.primary,
+                                            backgroundColor = colors.brandSoft,
+                                            contentColor = colors.brandTextOnSoft,
+                                            leadingIcon = ToraCustomIcons.SmsParseBubble,
                                             onClick = onNavigateToSmartDetect
                                         )
                                         if (activeShipments.isNotEmpty() && quickInput.isBlank()) {
-                                            IconButton(
+                                            ToraIconButton(
                                                 onClick = { isQuickInputExpanded = false },
-                                                modifier = Modifier.size(40.dp)
+                                                size = 36.dp
                                             ) {
-                                                Icon(
-                                                    imageVector = MiuixIcons.Clear,
+                                                ToraMonoIcon(
+                                                    icon = SolarBoldDuotoneIcons.Close,
                                                     contentDescription = "접기",
-                                                    tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-                                                    modifier = Modifier.size(18.dp)
+                                                    tint = colors.textMuted,
+                                                    size = 18.dp
                                                 )
                                             }
                                         }
@@ -471,14 +466,13 @@ fun HomeScreen(
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    TextField(
+                                    ToraTextField(
                                         value = quickInput,
                                         onValueChange = { quickInput = it },
-                                        label = "운송장 번호 입력",
-                                        singleLine = true,
+                                        placeholder = "운송장 번호 입력",
                                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                                         keyboardActions = KeyboardActions(
                                             onSearch = {
@@ -490,31 +484,33 @@ fun HomeScreen(
                                         ),
                                         trailingIcon = {
                                             if (quickInput.isNotEmpty()) {
-                                                IconButton(onClick = { quickInput = "" }) {
-                                                    Icon(
-                                                        imageVector = MiuixIcons.Clear,
+                                                ToraIconButton(onClick = { quickInput = "" }, size = 28.dp) {
+                                                    ToraMonoIcon(
+                                                        icon = SolarBoldDuotoneIcons.Clear,
                                                         contentDescription = "지우기",
-                                                        modifier = Modifier.size(18.dp)
+                                                        tint = colors.textMuted,
+                                                        size = 16.dp
                                                     )
                                                 }
                                             }
                                         },
                                         modifier = Modifier.weight(1f)
                                     )
-                                    IconButton(
+                                    ToraIconButton(
                                         onClick = {
                                             focusManager.clearFocus()
                                             onOpenScanner()
                                         },
-                                        modifier = Modifier.size(48.dp)
+                                        size = 48.dp,
+                                        containerColor = colors.brandSoft
                                     ) {
-                                        Icon(
-                                            imageVector = MiuixIcons.Scan,
+                                        ToraDuotoneIcon(
+                                            icon = ToraCustomIcons.BarcodeFrame,
                                             contentDescription = "바코드 스캔",
-                                            tint = MiuixTheme.colorScheme.primary
+                                            size = 22.dp
                                         )
                                     }
-                                    IconButton(
+                                    ToraIconButton(
                                         onClick = {
                                             val clipText = clipboardManager.getText()?.text.orEmpty()
                                             if (clipText.isBlank()) {
@@ -523,12 +519,13 @@ fun HomeScreen(
                                                 quickInput = clipText
                                             }
                                         },
-                                        modifier = Modifier.size(48.dp)
+                                        size = 48.dp,
+                                        containerColor = colors.brandSoft
                                     ) {
-                                        Icon(
-                                            imageVector = MiuixIcons.Paste,
+                                        ToraDuotoneIcon(
+                                            icon = SolarBoldDuotoneIcons.Paste,
                                             contentDescription = "붙여넣기",
-                                            tint = MiuixTheme.colorScheme.primary
+                                            size = 22.dp
                                         )
                                     }
                                 }
@@ -540,31 +537,21 @@ fun HomeScreen(
                                 ) {
                                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         item {
-                                            val autoSelected = selectedCarrierId == null
-                                            SquirclePillBadge(
-                                                text = "자동 탐지",
-                                                backgroundColor = if (autoSelected) {
-                                                    MiuixTheme.colorScheme.primary
-                                                } else MiuixTheme.colorScheme.surfaceContainerHigh,
-                                                contentColor = if (autoSelected) {
-                                                    MiuixTheme.colorScheme.onPrimary
-                                                } else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                            ToraFilterChip(
+                                                label = "자동 탐지",
+                                                selected = selectedCarrierId == null,
                                                 onClick = { selectedCarrierId = null }
                                             )
                                         }
                                         items(recommendations, key = { it.carrier.id }) { rec ->
-                                            val active = selectedCarrierId == rec.carrier.id
                                             val label = if (rec.isChecksumVerified) {
-                                                "${rec.carrier.shortName} ${rec.confidencePercent}% · 검증됨"
+                                                "${rec.carrier.shortName} ${rec.confidencePercent}% · 검증"
                                             } else {
                                                 "${rec.carrier.shortName} ${rec.confidencePercent}%"
                                             }
-                                            SquirclePillBadge(
-                                                text = label,
-                                                backgroundColor = if (active) {
-                                                    Color(rec.carrier.accentColorHex)
-                                                } else Color(rec.carrier.accentColorHex).copy(alpha = 0.13f),
-                                                contentColor = if (active) Color.White else Color(rec.carrier.accentColorHex),
+                                            ToraFilterChip(
+                                                label = label,
+                                                selected = selectedCarrierId == rec.carrier.id,
                                                 onClick = { selectedCarrierId = rec.carrier.id }
                                             )
                                         }
@@ -575,7 +562,7 @@ fun HomeScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    TextButton(
+                                    ToraButton(
                                         text = "직접 등록",
                                         onClick = {
                                             focusManager.clearFocus()
@@ -584,16 +571,17 @@ fun HomeScreen(
                                                 selectedCarrierId ?: recommendations.firstOrNull()?.carrier?.id
                                             )
                                         },
+                                        variant = ToraButtonVariant.Secondary,
                                         modifier = Modifier.weight(0.9f)
                                     )
-                                    TextButton(
+                                    ToraButton(
                                         text = if (isProbing) "조회 중..." else "조회 및 추가",
                                         enabled = !isProbing && normalizedWaybill.length >= 6,
                                         onClick = {
                                             focusManager.clearFocus()
                                             onQuickTrackAndAdd(normalizedWaybill, selectedCarrierId)
                                         },
-                                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                                        variant = ToraButtonVariant.Primary,
                                         modifier = Modifier.weight(1.4f)
                                     )
                                 }
@@ -602,19 +590,17 @@ fun HomeScreen(
                     }
                 }
 
-                // Native Miuix TabRow for status filtering
                 if (activeShipments.isNotEmpty()) {
                     item(key = "status_tab_row") {
-                        TabRow(
+                        ToraSegmentedTabs(
                             tabs = listOf(
                                 "전체 ${activeShipments.size}",
                                 "이동중 $inTransitCount",
                                 "출발 $outForDeliveryCount",
                                 "완료 $deliveredCount"
                             ),
-                            selectedTabIndex = activeFilterTab,
-                            onTabSelected = { activeFilterTab = it },
-                            modifier = Modifier.fillMaxWidth()
+                            selectedIndex = activeFilterTab,
+                            onTabSelected = { activeFilterTab = it }
                         )
                     }
                 }
@@ -623,27 +609,31 @@ fun HomeScreen(
                     item(key = "home_search_and_tags") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (activeShipments.size >= 4 || searchQuery.isNotEmpty()) {
-                                TextField(
+                                ToraTextField(
                                     value = searchQuery,
                                     onValueChange = { searchQuery = it },
-                                    label = "내 배송 검색 (물품명·송장·보낸이)",
-                                    singleLine = true,
+                                    placeholder = "내 배송 검색 (물품명·송장·보낸이)",
+                                    backgroundColor = colors.surface,
                                     leadingIcon = {
-                                        Icon(
-                                            imageVector = MiuixIcons.Search,
+                                        ToraMonoIcon(
+                                            icon = SolarBoldDuotoneIcons.Search,
                                             contentDescription = null,
-                                            modifier = Modifier.padding(start = 12.dp).size(18.dp),
-                                            tint = MiuixTheme.colorScheme.onSurfaceVariantActions
+                                            tint = colors.textMuted,
+                                            size = 18.dp
                                         )
                                     },
                                     trailingIcon = {
                                         if (searchQuery.isNotEmpty()) {
-                                            IconButton(onClick = { searchQuery = "" }) {
-                                                Icon(imageVector = MiuixIcons.Clear, contentDescription = "지우기", modifier = Modifier.size(18.dp))
+                                            ToraIconButton(onClick = { searchQuery = "" }, size = 28.dp) {
+                                                ToraMonoIcon(
+                                                    icon = SolarBoldDuotoneIcons.Clear,
+                                                    contentDescription = "지우기",
+                                                    tint = colors.textMuted,
+                                                    size = 16.dp
+                                                )
                                             }
                                         }
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
+                                    }
                                 )
                             }
                             LazyRow(
@@ -652,46 +642,36 @@ fun HomeScreen(
                             ) {
                                 item(key = "sort_cycle") {
                                     val nextSort = HomeSortOption.entries[(sortOption.ordinal + 1) % HomeSortOption.entries.size]
-                                    SquirclePillBadge(
+                                    ToraBadge(
                                         text = sortOption.label,
-                                        backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-                                        contentColor = MiuixTheme.colorScheme.onSurface,
+                                        backgroundColor = colors.surface,
+                                        contentColor = colors.textSecondary,
                                         onClick = { onChangeSortOption(nextSort) }
                                     )
                                 }
                                 if (pinnedCount > 0) {
                                     item(key = "filter_pinned") {
-                                        SquirclePillBadge(
-                                            text = if (pinnedOnly) "고정됨 ${pinnedCount} ✓" else "고정됨 $pinnedCount",
-                                            backgroundColor = if (pinnedOnly) {
-                                                MiuixTheme.colorScheme.primary
-                                            } else MiuixTheme.colorScheme.surfaceContainerHigh,
-                                            contentColor = if (pinnedOnly) {
-                                                MiuixTheme.colorScheme.onPrimary
-                                            } else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        ToraFilterChip(
+                                            label = "고정됨 $pinnedCount",
+                                            selected = pinnedOnly,
                                             onClick = { pinnedOnly = !pinnedOnly }
                                         )
                                     }
                                 }
                                 items(availableTags, key = { "tag_$it" }) { tag ->
                                     val tagSelected = selectedTag == tag
-                                    SquirclePillBadge(
-                                        text = "#$tag",
-                                        backgroundColor = if (tagSelected) {
-                                            MiuixTheme.colorScheme.primary
-                                        } else MiuixTheme.colorScheme.surfaceContainerHigh,
-                                        contentColor = if (tagSelected) {
-                                            MiuixTheme.colorScheme.onPrimary
-                                        } else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                    ToraFilterChip(
+                                        label = "#$tag",
+                                        selected = tagSelected,
                                         onClick = { selectedTag = if (tagSelected) null else tag }
                                     )
                                 }
                                 if (deliveredCount > 0) {
                                     item(key = "archive_all_delivered") {
-                                        SquirclePillBadge(
+                                        ToraBadge(
                                             text = "완료 ${deliveredCount}건 보관",
-                                            backgroundColor = Color(0xFF16A34A).copy(alpha = 0.14f),
-                                            contentColor = Color(0xFF16A34A),
+                                            backgroundColor = colors.statusDelivered.copy(alpha = 0.12f),
+                                            contentColor = colors.statusDelivered,
                                             onClick = onArchiveAllDelivered
                                         )
                                     }
@@ -722,10 +702,9 @@ fun HomeScreen(
                 if (activeShipments.isEmpty()) {
                     item(key = "empty_home") {
                         EmptyDataBanner(
-                            icon = MiuixIcons.Layers,
+                            icon = ToraCustomIcons.ParcelBox,
                             title = "등록된 배송이 없습니다",
-                            subtitle = "위 입력창이나 하단 '등록' 버튼을 눌러\n송장번호를 추가하면 택배사와 물품명을 자동으로 불러옵니다.",
-                            accentColor = MiuixTheme.colorScheme.primary,
+                            subtitle = "송장번호를 입력하거나 하단 '등록' 버튼을 누르면\n택배사와 물품명을 자동으로 불러옵니다",
                             actionLabel = "송장 직접 등록하기",
                             onAction = { onOpenAddWithPrefill(null, null) },
                             secondaryActionLabel = "샘플 배송 3건 체험하기",
@@ -735,10 +714,9 @@ fun HomeScreen(
                 } else if (filteredShipments.isEmpty()) {
                     item(key = "empty_filter") {
                         EmptyDataBanner(
-                            icon = MiuixIcons.Layers,
+                            icon = ToraCustomIcons.ParcelBox,
                             title = "해당 조건의 배송이 없습니다",
-                            subtitle = "다른 탭이나 검색어를 선택해 확인해 보세요.",
-                            accentColor = MiuixTheme.colorScheme.primary,
+                            subtitle = "다른 탭이나 검색어를 선택해 확인해 보세요",
                             actionLabel = "전체 보기",
                             onAction = {
                                 activeFilterTab = 0
@@ -750,7 +728,7 @@ fun HomeScreen(
                     }
                 } else {
                     item(key = "list_hint") {
-                        SmallTitle(text = "배송 목록 (${filteredShipments.size}) · 길게 눌러 여러 건 선택")
+                        ToraSectionHeader(title = "배송 목록 (${filteredShipments.size}) · 길게 눌러 여러 건 선택")
                     }
 
                     if (isDualColumn) {

@@ -16,7 +16,6 @@ import com.x2tora.torabox.model.PendingCaptureItem
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.SwipeActionOption
-import com.x2tora.torabox.model.ThemeColorStyle
 import com.x2tora.torabox.model.ThemeOption
 import com.x2tora.torabox.model.ToraBoxDataState
 import com.x2tora.torabox.model.TrackingResult
@@ -503,8 +502,6 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
 
     // === Settings & Backup ===
     fun updateTheme(option: ThemeOption) = updateSettings { it.copy(themeOption = option) }
-    fun updateThemeColorStyle(style: ThemeColorStyle) = updateSettings { it.copy(themeColorStyle = style) }
-    fun updateCustomKeyColor(hex: Long?) = updateSettings { it.copy(customKeyColorHex = hex) }
     fun updateWideDualLayout(enabled: Boolean) = updateSettings { it.copy(wideDualLayoutEnabled = enabled) }
     fun updateAutoRefreshOnLaunch(enabled: Boolean) = updateSettings { it.copy(autoRefreshOnLaunch = enabled) }
     fun updateAutoDetectClipboard(enabled: Boolean) = updateSettings { it.copy(autoDetectClipboardWaybill = enabled) }

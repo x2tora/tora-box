@@ -1,23 +1,28 @@
 package com.x2tora.torabox.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.ui.designsystem.ToraButton
+import com.x2tora.torabox.ui.designsystem.ToraButtonVariant
+import com.x2tora.torabox.ui.designsystem.ToraDialog
+import com.x2tora.torabox.ui.designsystem.ToraTheme
 import com.x2tora.torabox.update.RemoteReleaseInfo
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Locale
 
 sealed interface AppUpdatePhase {
@@ -55,6 +60,8 @@ fun AppUpdateDialog(
     onRetryInstall: () -> Unit,
     onOpenPermissionSettings: () -> Unit
 ) {
+    val colors = ToraTheme.colors
+    val typo = ToraTheme.typography
     val activePhase = uiState.phase
     val title = when (activePhase) {
         is AppUpdatePhase.Available -> "새 버전 업데이트 안내"
@@ -63,10 +70,9 @@ fun AppUpdateDialog(
         is AppUpdatePhase.Error -> "업데이트 오류"
         AppUpdatePhase.Idle -> "앱 업데이트"
     }
-
     val isDownloading = activePhase is AppUpdatePhase.Downloading
 
-    OverlayDialog(
+    ToraDialog(
         show = uiState.showDialog,
         title = title,
         onDismissRequest = { if (!isDownloading) onDismiss() }
@@ -81,18 +87,17 @@ fun AppUpdateDialog(
                     val sizeMb = if (rel.selectedAsset.sizeBytes > 0L) {
                         String.format(Locale.US, "%.2f MB", rel.selectedAsset.sizeBytes / (1024.0 * 1024.0))
                     } else "크기 확인 중"
-                    Text(
-                        text = "v${uiState.currentVersionName}  →  v${rel.versionName}",
-                        style = MiuixTheme.textStyles.headline2.copy(
+                    BasicText(
+                        text = "v${uiState.currentVersionName} → v${rel.versionName}",
+                        style = typo.titleSmall.copy(
+                            color = colors.brandPrimary,
                             fontWeight = FontWeight.SemiBold,
                             fontFeatureSettings = "tnum"
-                        ),
-                        color = MiuixTheme.colorScheme.primary
+                        )
                     )
-                    Text(
+                    BasicText(
                         text = "기기 맞춤 패키지: ${rel.matchedAbiLabel} ($sizeMb)",
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        style = typo.labelMedium.copy(color = colors.textMuted)
                     )
                     if (rel.releaseNotes.isNotBlank()) {
                         Column(
@@ -101,10 +106,9 @@ fun AppUpdateDialog(
                                 .heightIn(max = 180.dp)
                                 .verticalScroll(rememberScrollState())
                         ) {
-                            Text(
+                            BasicText(
                                 text = rel.releaseNotes,
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                style = typo.bodyMedium.copy(color = colors.textSecondary)
                             )
                         }
                     }
@@ -112,13 +116,8 @@ fun AppUpdateDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        TextButton(text = "나중에", onClick = onDismiss, modifier = Modifier.weight(1f))
-                        TextButton(
-                            text = "지금 업데이트",
-                            onClick = onStartDownload,
-                            colors = ButtonDefaults.textButtonColorsPrimary(),
-                            modifier = Modifier.weight(1f)
-                        )
+                        ToraButton(text = "나중에", onClick = onDismiss, variant = ToraButtonVariant.Secondary, modifier = Modifier.weight(1f))
+                        ToraButton(text = "지금 업데이트", onClick = onStartDownload, variant = ToraButtonVariant.Primary, modifier = Modifier.weight(1f))
                     }
                 }
 
@@ -128,72 +127,70 @@ fun AppUpdateDialog(
                     val totalMb = if (activePhase.totalBytes > 0L) {
                         String.format(Locale.US, "%.2f", activePhase.totalBytes / (1024.0 * 1024.0))
                     } else "?"
-                    Text(
-                        text = "v${activePhase.release.versionName} 내려받는 중... $pct%",
-                        style = MiuixTheme.textStyles.body2.copy(fontFeatureSettings = "tnum")
+                    BasicText(
+                        text = "v${activePhase.release.versionName} 내려받는 중 $pct%",
+                        style = typo.bodyMedium.copy(color = colors.textPrimary, fontFeatureSettings = "tnum")
                     )
-                    LinearProgressIndicator(
-                        progress = activePhase.progress.coerceIn(0f, 1f),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Text(
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceMuted)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(activePhase.progress.coerceIn(0f, 1f))
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .background(colors.brandPrimary)
+                        )
+                    }
+                    BasicText(
                         text = "$downloadedMb MB / $totalMb MB (${activePhase.release.matchedAbiLabel})",
-                        style = MiuixTheme.textStyles.footnote2.copy(fontFeatureSettings = "tnum"),
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        style = typo.caption.copy(color = colors.textMuted, fontFeatureSettings = "tnum")
                     )
                 }
 
                 is AppUpdatePhase.ReadyToInstall -> {
-                    Text(
+                    BasicText(
                         text = if (activePhase.needsPermission) {
                             "보안 설정에서 '토라박스'의 출처를 알 수 없는 앱 설치 권한을 허용한 뒤 [설치 실행]을 눌러 주세요."
                         } else {
                             "업데이트 파일 다운로드가 완료되었습니다. 설치 화면이 열리지 않으면 아래 [설치 실행]을 눌러 주세요."
                         },
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                        style = typo.bodyMedium.copy(color = colors.textSecondary)
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        TextButton(text = "닫기", onClick = onDismiss, modifier = Modifier.weight(1f))
+                        ToraButton(text = "닫기", onClick = onDismiss, variant = ToraButtonVariant.Secondary, modifier = Modifier.weight(1f))
                         if (activePhase.needsPermission) {
-                            TextButton(text = "권한 설정", onClick = onOpenPermissionSettings, modifier = Modifier.weight(1f))
+                            ToraButton(text = "권한 설정", onClick = onOpenPermissionSettings, variant = ToraButtonVariant.Secondary, modifier = Modifier.weight(1f))
                         }
-                        TextButton(
-                            text = "설치 실행",
-                            onClick = onRetryInstall,
-                            colors = ButtonDefaults.textButtonColorsPrimary(),
-                            modifier = Modifier.weight(1f)
-                        )
+                        ToraButton(text = "설치 실행", onClick = onRetryInstall, variant = ToraButtonVariant.Primary, modifier = Modifier.weight(1f))
                     }
                 }
 
                 is AppUpdatePhase.Error -> {
-                    Text(
+                    BasicText(
                         text = activePhase.message,
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.error
+                        style = typo.bodyMedium.copy(color = colors.statusError)
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        TextButton(text = "닫기", onClick = onDismiss, modifier = Modifier.weight(1f))
+                        ToraButton(text = "닫기", onClick = onDismiss, variant = ToraButtonVariant.Secondary, modifier = Modifier.weight(1f))
                         if (activePhase.release != null) {
-                            TextButton(
-                                text = "다시 시도",
-                                onClick = onStartDownload,
-                                colors = ButtonDefaults.textButtonColorsPrimary(),
-                                modifier = Modifier.weight(1f)
-                            )
+                            ToraButton(text = "다시 시도", onClick = onStartDownload, variant = ToraButtonVariant.Primary, modifier = Modifier.weight(1f))
                         }
                     }
                 }
 
                 AppUpdatePhase.Idle -> {
-                    TextButton(text = "닫기", onClick = onDismiss, modifier = Modifier.fillMaxWidth())
+                    ToraButton(text = "닫기", onClick = onDismiss, variant = ToraButtonVariant.Secondary, modifier = Modifier.fillMaxWidth())
                 }
             }
         }

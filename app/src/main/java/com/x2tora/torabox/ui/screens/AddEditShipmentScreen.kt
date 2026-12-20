@@ -11,19 +11,17 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,8 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
@@ -46,43 +43,36 @@ import androidx.compose.ui.unit.dp
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.domain.WaybillDetector
 import com.x2tora.torabox.model.CarrierCategory
+import com.x2tora.torabox.model.CarrierInfo
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.TrackingEvent
 import com.x2tora.torabox.model.TrackingResult
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
-import com.x2tora.torabox.ui.components.IconAndColorIdentityRow
-import com.x2tora.torabox.ui.components.MiuixGlassIcon
-import com.x2tora.torabox.ui.components.SquirclePillBadge
+import com.x2tora.torabox.ui.components.ToraIconPickerSheet
+import com.x2tora.torabox.ui.designsystem.ToraBottomSheet
+import com.x2tora.torabox.ui.designsystem.ToraButton
+import com.x2tora.torabox.ui.designsystem.ToraButtonVariant
+import com.x2tora.torabox.ui.designsystem.ToraCard
+import com.x2tora.torabox.ui.designsystem.ToraCompactTopBar
+import com.x2tora.torabox.ui.designsystem.ToraDivider
+import com.x2tora.torabox.ui.designsystem.ToraFilterChip
+import com.x2tora.torabox.ui.designsystem.ToraIconButton
+import com.x2tora.torabox.ui.designsystem.ToraScaffold
+import com.x2tora.torabox.ui.designsystem.ToraSectionHeader
+import com.x2tora.torabox.ui.designsystem.ToraSettingRow
+import com.x2tora.torabox.ui.designsystem.ToraShapes
+import com.x2tora.torabox.ui.designsystem.ToraSnackbarHost
+import com.x2tora.torabox.ui.designsystem.ToraSnackbarHostState
+import com.x2tora.torabox.ui.designsystem.ToraTextField
+import com.x2tora.torabox.ui.designsystem.ToraTheme
+import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
+import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
+import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
+import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
-import top.yukonga.miuix.kmp.basic.SnackbarHost
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Clear
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.extended.Paste
-import top.yukonga.miuix.kmp.icon.extended.Scan
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
 import java.util.UUID
 
 @Composable
@@ -95,7 +85,7 @@ fun AddEditShipmentScreen(
     onConsumeScannedWaybill: () -> Unit = {},
     onOpenScanner: (() -> Unit)? = null,
     isProbing: Boolean,
-    snackbarHostState: SnackbarHostState,
+    snackbarHostState: ToraSnackbarHostState,
     onProbePreview: (waybill: String, carrierId: String?, onResult: (Result<TrackingResult>) -> Unit) -> Unit,
     onSave: (ShipmentRecord) -> Unit,
     onBack: () -> Unit,
@@ -106,10 +96,10 @@ fun AddEditShipmentScreen(
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    val scrollBehavior = MiuixScrollBehavior(state = rememberTopAppBarState())
-    val surfaceBg = MiuixTheme.colorScheme.surface
-    var showAdvancedFields by remember { mutableStateOf(!prefillSenderName.isNullOrBlank()) }
+    val colors = ToraTheme.colors
+    val typo = ToraTheme.typography
 
+    var showAdvancedFields by remember { mutableStateOf(!prefillSenderName.isNullOrBlank()) }
     var waybillInput by remember { mutableStateOf(prefillWaybill.orEmpty()) }
     var selectedCarrierId by remember { mutableStateOf(prefillCarrierId) }
     var customTitle by remember { mutableStateOf("") }
@@ -132,14 +122,10 @@ fun AddEditShipmentScreen(
     var serviceType by remember { mutableStateOf("") }
     var memo by remember { mutableStateOf("") }
     var iconKey by remember {
-        mutableStateOf(
-            prefillCarrierId?.let { KoreanCarrierCatalog.findById(it)?.iconKey } ?: "box"
-        )
+        mutableStateOf(prefillCarrierId?.let { KoreanCarrierCatalog.findById(it)?.iconKey } ?: "box")
     }
     var colorHex by remember {
-        mutableLongStateOf(
-            prefillCarrierId?.let { KoreanCarrierCatalog.findById(it)?.accentColorHex } ?: 0xFF3482FF
-        )
+        mutableLongStateOf(prefillCarrierId?.let { KoreanCarrierCatalog.findById(it)?.accentColorHex } ?: 0xFF4625EB)
     }
     var previewEvents by remember { mutableStateOf<List<TrackingEvent>>(emptyList()) }
     var previewStatusLabel by remember { mutableStateOf("조회 대기") }
@@ -148,6 +134,7 @@ fun AddEditShipmentScreen(
     var previewSyncSource by remember { mutableStateOf("") }
 
     var showCarrierPicker by remember { mutableStateOf(false) }
+    var showIconPicker by remember { mutableStateOf(false) }
     var showDiscardConfirm by remember { mutableStateOf(false) }
 
     val parsed = remember(waybillInput) { WaybillDetector.parseNotificationText(waybillInput) }
@@ -161,7 +148,6 @@ fun AddEditShipmentScreen(
         selectedCarrierId?.let { KoreanCarrierCatalog.findById(it) }
             ?: recommendations.firstOrNull()?.carrier
     }
-
     val isDirty = waybillInput.isNotBlank() || itemName.isNotBlank() || senderName.isNotBlank() || customTitle.isNotBlank()
 
     BackHandler {
@@ -234,34 +220,33 @@ fun AddEditShipmentScreen(
         )
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = surfaceBg,
-        snackbarHost = { SnackbarHost(state = snackbarHostState) },
+    ToraScaffold(
+        snackbarHost = { ToraSnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            SmallTopAppBar(
+            ToraCompactTopBar(
                 title = "새 송장 등록",
-                scrollBehavior = scrollBehavior,
                 navigationIcon = {
-                    IconButton(
-                        onClick = { if (isDirty) showDiscardConfirm = true else onBack() },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(imageVector = MiuixIcons.Back, contentDescription = "뒤로가기")
+                    ToraIconButton(onClick = { if (isDirty) showDiscardConfirm = true else onBack() }) {
+                        ToraMonoIcon(
+                            icon = SolarBoldDuotoneIcons.Back,
+                            contentDescription = "뒤로가기",
+                            tint = colors.textPrimary,
+                            size = 22.dp
+                        )
                     }
                 },
                 actions = {
-                    IconButton(onClick = ::saveAction, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            imageVector = MiuixIcons.Ok,
+                    ToraIconButton(onClick = ::saveAction) {
+                        ToraDuotoneIcon(
+                            icon = SolarBoldDuotoneIcons.Check,
                             contentDescription = "저장",
-                            tint = MiuixTheme.colorScheme.primary
+                            size = 22.dp
                         )
                     }
                 }
             )
         }
-    ) { paddingValues ->
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -274,65 +259,61 @@ fun AddEditShipmentScreen(
                     state = listState,
                     modifier = Modifier
                         .fillMaxSize()
-                        .imePadding()
-                        .overScrollVertical()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
+                        .imePadding(),
                     contentPadding = PaddingValues(
                         start = sidePad,
                         end = sidePad,
-                        top = paddingValues.calculateTopPadding() + 8.dp,
-                        bottom = paddingValues.calculateBottomPadding() + 36.dp
+                        top = 12.dp,
+                        bottom = 36.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                        item(key = "waybill_card") {
-                            SmallTitle(text = "송장번호 및 택배사")
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                cornerRadius = 20.dp,
-                                insideMargin = PaddingValues(16.dp)
-                            ) {
+                    item(key = "waybill_card") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ToraSectionHeader(title = "송장번호 및 택배사")
+                            ToraCard(contentPadding = PaddingValues(16.dp)) {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        TextField(
+                                        ToraTextField(
                                             value = waybillInput,
                                             onValueChange = { waybillInput = it },
-                                            label = "송장번호 입력 또는 문자 붙여넣기",
-                                            singleLine = true,
+                                            placeholder = "송장번호 입력 또는 문자 붙여넣기",
                                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                                             modifier = Modifier.weight(1f)
                                         )
                                         if (onOpenScanner != null) {
-                                            IconButton(
+                                            ToraIconButton(
                                                 onClick = {
                                                     focusManager.clearFocus()
                                                     onOpenScanner()
                                                 },
-                                                modifier = Modifier.size(48.dp)
+                                                size = 48.dp,
+                                                containerColor = colors.brandSoft
                                             ) {
-                                                Icon(
-                                                    imageVector = MiuixIcons.Scan,
+                                                ToraDuotoneIcon(
+                                                    icon = ToraCustomIcons.BarcodeFrame,
                                                     contentDescription = "바코드 스캔",
-                                                    tint = MiuixTheme.colorScheme.primary
+                                                    size = 22.dp
                                                 )
                                             }
                                         }
-                                        IconButton(
+                                        ToraIconButton(
                                             onClick = {
                                                 val clip = clipboardManager.getText()?.text.orEmpty()
                                                 if (clip.isBlank()) onNotify("클립보드가 비어 있습니다")
                                                 else waybillInput = clip
                                             },
-                                            modifier = Modifier.size(48.dp)
+                                            size = 48.dp,
+                                            containerColor = colors.brandSoft
                                         ) {
-                                            Icon(
-                                                imageVector = MiuixIcons.Paste,
+                                            ToraDuotoneIcon(
+                                                icon = SolarBoldDuotoneIcons.Paste,
                                                 contentDescription = "붙여넣기",
-                                                tint = MiuixTheme.colorScheme.primary
+                                                size = 22.dp
                                             )
                                         }
                                     }
@@ -343,20 +324,16 @@ fun AddEditShipmentScreen(
                                         exit = ToraBoxMotion.shrinkExit()
                                     ) {
                                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(
+                                            BasicText(
                                                 text = "추천 택배사 후보",
-                                                style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.SemiBold),
-                                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                                style = typo.labelMedium.copy(color = colors.textSecondary)
                                             )
                                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 items(recommendations, key = { it.carrier.id }) { rec ->
                                                     val selected = selectedCarrierId == rec.carrier.id
-                                                    SquirclePillBadge(
-                                                        text = "${rec.carrier.shortName} ${rec.confidencePercent}%",
-                                                        backgroundColor = if (selected) {
-                                                            Color(rec.carrier.accentColorHex)
-                                                        } else Color(rec.carrier.accentColorHex).copy(alpha = 0.14f),
-                                                        contentColor = if (selected) Color.White else Color(rec.carrier.accentColorHex),
+                                                    ToraFilterChip(
+                                                        label = "${rec.carrier.shortName} ${rec.confidencePercent}%",
+                                                        selected = selected,
                                                         onClick = {
                                                             selectedCarrierId = rec.carrier.id
                                                             iconKey = rec.carrier.iconKey
@@ -368,14 +345,17 @@ fun AddEditShipmentScreen(
                                         }
                                     }
 
-                                    ArrowPreference(
+                                    ToraDivider()
+
+                                    ToraSettingRow(
                                         title = "택배사 선택",
                                         summary = chosenCarrier?.let { "${it.nameKo} (${it.category.label})" }
                                             ?: "전체 ${KoreanCarrierCatalog.allCarriers.size}개 택배사 중 선택",
+                                        showChevron = true,
                                         onClick = { showCarrierPicker = true }
                                     )
 
-                                    TextButton(
+                                    ToraButton(
                                         text = if (isProbing) "송장 정보 불러오는 중..." else "송장번호로 물품명·보낸이 자동 조회",
                                         enabled = !isProbing && normalizedWaybill.length >= 6,
                                         onClick = {
@@ -395,96 +375,88 @@ fun AddEditShipmentScreen(
                                                 }
                                             }
                                         },
-                                        colors = ButtonDefaults.textButtonColorsPrimary(),
+                                        variant = ToraButtonVariant.Secondary,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                             }
-                        }
-
-                        item(key = "item_meta_card") {
-                            SmallTitle(text = "표시 이름 (선택)")
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                cornerRadius = 20.dp,
-                                insideMargin = PaddingValues(16.dp)
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    TextField(
-                                        value = itemName,
-                                        onValueChange = { itemName = it },
-                                        label = "물품명 (예: 무선 이어폰, 정수기 필터)",
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    TextField(
-                                        value = customTitle,
-                                        onValueChange = { customTitle = it },
-                                        label = "표시 별칭 (선택)",
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            }
-                        }
-
-                        item(key = "advanced_accordion") {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                cornerRadius = 20.dp
-                            ) {
-                                ArrowPreference(
-                                    title = "추가 상세 정보 입력 (선택)",
-                                    summary = if (showAdvancedFields) "접기" else "보낸이 · 메모 · 아이콘 및 색상 설정",
-                                    onClick = { showAdvancedFields = !showAdvancedFields }
-                                )
-                                AnimatedVisibility(
-                                    visible = showAdvancedFields,
-                                    enter = ToraBoxMotion.expandEnter(),
-                                    exit = ToraBoxMotion.shrinkExit()
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        HorizontalDivider()
-                                        TextField(
-                                            value = senderName,
-                                            onValueChange = { senderName = it },
-                                            label = "보낸이 / 쇼핑몰",
-                                            singleLine = true,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                        TextField(
-                                            value = memo,
-                                            onValueChange = { memo = it },
-                                            label = "메모 (선택)",
-                                            singleLine = false,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                        HorizontalDivider()
-                                        IconAndColorIdentityRow(
-                                            iconKey = iconKey,
-                                            fallbackIcon = MiuixIcons.Scan,
-                                            colorHex = colorHex,
-                                            onIconChange = { iconKey = it },
-                                            onColorChange = { colorHex = it }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        item(key = "save_btn") {
-                            TextButton(
-                                text = "배송 저장하기",
-                                onClick = ::saveAction,
-                                colors = ButtonDefaults.textButtonColorsPrimary(),
-                                modifier = Modifier.fillMaxWidth()
-                            )
                         }
                     }
+
+                    item(key = "item_meta_card") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ToraSectionHeader(title = "표시 이름 (선택)")
+                            ToraCard(contentPadding = PaddingValues(16.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    ToraTextField(
+                                        value = itemName,
+                                        onValueChange = { itemName = it },
+                                        placeholder = "물품명 (예: 무선 이어폰, 정수기 필터)"
+                                    )
+                                    ToraTextField(
+                                        value = customTitle,
+                                        onValueChange = { customTitle = it },
+                                        placeholder = "표시 별칭 (선택)"
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    item(key = "advanced_accordion") {
+                        ToraCard(contentPadding = PaddingValues(0.dp)) {
+                            ToraSettingRow(
+                                title = "추가 상세 정보 입력 (선택)",
+                                summary = if (showAdvancedFields) "접기" else "보낸이 · 메모 · 아이콘 설정",
+                                showChevron = true,
+                                onClick = { showAdvancedFields = !showAdvancedFields }
+                            )
+                            AnimatedVisibility(
+                                visible = showAdvancedFields,
+                                enter = ToraBoxMotion.expandEnter(),
+                                exit = ToraBoxMotion.shrinkExit()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    ToraDivider()
+                                    ToraTextField(
+                                        value = senderName,
+                                        onValueChange = { senderName = it },
+                                        placeholder = "보낸이 / 쇼핑몰"
+                                    )
+                                    ToraTextField(
+                                        value = memo,
+                                        onValueChange = { memo = it },
+                                        placeholder = "메모 (선택)",
+                                        singleLine = false,
+                                        minLines = 2
+                                    )
+                                    ToraDivider()
+                                    ToraSettingRow(
+                                        title = "카드 아이콘 선택",
+                                        summary = ToraBoxIconCatalog.resolveLabel(iconKey).ifBlank { "일반 택배" },
+                                        leadingIcon = ToraBoxIconCatalog.resolveIcon(iconKey),
+                                        showChevron = true,
+                                        onClick = { showIconPicker = true },
+                                        modifier = Modifier.padding(horizontal = 0.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    item(key = "save_btn") {
+                        ToraButton(
+                            text = "배송 저장하기",
+                            onClick = ::saveAction,
+                            variant = ToraButtonVariant.Primary,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
+            }
 
             if (showCarrierPicker) {
                 CarrierPickerSheet(
@@ -498,6 +470,13 @@ fun AddEditShipmentScreen(
                     }
                 )
             }
+
+            ToraIconPickerSheet(
+                show = showIconPicker,
+                currentIconKey = iconKey,
+                onDismiss = { showIconPicker = false },
+                onSelect = { iconKey = it }
+            )
 
             ConfirmActionDialog(
                 show = showDiscardConfirm,
@@ -516,8 +495,10 @@ fun AddEditShipmentScreen(
 private fun CarrierPickerSheet(
     selectedCarrierId: String?,
     onDismiss: () -> Unit,
-    onSelect: (com.x2tora.torabox.model.CarrierInfo) -> Unit
+    onSelect: (CarrierInfo) -> Unit
 ) {
+    val colors = ToraTheme.colors
+    val typo = ToraTheme.typography
     var search by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<CarrierCategory?>(null) }
     val filtered = remember(search, category) {
@@ -528,7 +509,7 @@ private fun CarrierPickerSheet(
         }
     }
 
-    OverlayBottomSheet(
+    ToraBottomSheet(
         show = true,
         title = "택배사 선택 (${KoreanCarrierCatalog.allCarriers.size}개)",
         onDismissRequest = onDismiss
@@ -536,45 +517,46 @@ private fun CarrierPickerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            TextField(
+            ToraTextField(
                 value = search,
                 onValueChange = { search = it },
-                label = "택배사 이름 검색",
-                singleLine = true,
+                placeholder = "택배사 이름 검색",
                 leadingIcon = {
-                    Icon(
-                        imageVector = MiuixIcons.Search,
+                    ToraMonoIcon(
+                        icon = SolarBoldDuotoneIcons.Search,
                         contentDescription = null,
-                        modifier = Modifier.padding(start = 8.dp).size(18.dp)
+                        tint = colors.textMuted,
+                        size = 18.dp
                     )
                 },
                 trailingIcon = {
                     if (search.isNotEmpty()) {
-                        IconButton(onClick = { search = "" }) {
-                            Icon(imageVector = MiuixIcons.Clear, contentDescription = "지우기", modifier = Modifier.size(18.dp))
+                        ToraIconButton(onClick = { search = "" }, size = 32.dp) {
+                            ToraMonoIcon(
+                                icon = SolarBoldDuotoneIcons.Clear,
+                                contentDescription = "지우기",
+                                tint = colors.textMuted,
+                                size = 18.dp
+                            )
                         }
                     }
-                },
-                modifier = Modifier.fillMaxWidth()
+                }
             )
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
-                    SquirclePillBadge(
-                        text = "전체",
-                        backgroundColor = if (category == null) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = if (category == null) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    ToraFilterChip(
+                        label = "전체",
+                        selected = category == null,
                         onClick = { category = null }
                     )
                 }
                 items(CarrierCategory.entries) { cat ->
-                    val active = category == cat
-                    SquirclePillBadge(
-                        text = cat.label,
-                        backgroundColor = if (active) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = if (active) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    ToraFilterChip(
+                        label = cat.label,
+                        selected = category == cat,
                         onClick = { category = cat }
                     )
                 }
@@ -582,8 +564,7 @@ private fun CarrierPickerSheet(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(340.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                    .height(340.dp)
             ) {
                 items(filtered, key = { it.id }) { carrier ->
                     val isSelected = carrier.id == selectedCarrierId
@@ -595,40 +576,43 @@ private fun CarrierPickerSheet(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        MiuixGlassIcon(
-                            icon = ToraBoxIconCatalog.resolveIcon(carrier.iconKey),
-                            contentDescription = null,
-                            accentColor = Color(carrier.accentColorHex),
-                            size = 34.dp,
-                            iconSize = 17.dp
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = carrier.nameKo,
-                                style = MiuixTheme.textStyles.body1.copy(
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                ),
-                                color = if (isSelected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(ToraShapes.control)
+                                .background(colors.brandSoft),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ToraDuotoneIcon(
+                                icon = ToraBoxIconCatalog.resolveIcon(carrier.iconKey),
+                                contentDescription = null,
+                                size = 20.dp
                             )
-                            Text(
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            BasicText(
+                                text = carrier.nameKo,
+                                style = typo.bodyLarge.copy(
+                                    color = if (isSelected) colors.brandPrimary else colors.textPrimary,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            )
+                            BasicText(
                                 text = "${carrier.category.label} · ${carrier.waybillPatternHint}",
-                                style = MiuixTheme.textStyles.footnote2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                style = typo.caption.copy(color = colors.textSecondary)
                             )
                         }
                         if (isSelected) {
-                            Icon(
-                                imageVector = MiuixIcons.Ok,
+                            ToraDuotoneIcon(
+                                icon = SolarBoldDuotoneIcons.Check,
                                 contentDescription = "선택됨",
-                                tint = MiuixTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
+                                size = 20.dp
                             )
                         }
                     }
-                    HorizontalDivider()
+                    ToraDivider()
                 }
             }
-            Spacer(modifier = Modifier.height(14.dp))
         }
     }
 }

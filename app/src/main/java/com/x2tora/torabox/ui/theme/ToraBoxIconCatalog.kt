@@ -1,37 +1,18 @@
 package com.x2tora.torabox.ui.theme
 
-import androidx.compose.ui.graphics.vector.ImageVector
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Alarm
-import top.yukonga.miuix.kmp.icon.extended.BankCards
-import top.yukonga.miuix.kmp.icon.extended.Carrier
-import top.yukonga.miuix.kmp.icon.extended.CloudFill
-import top.yukonga.miuix.kmp.icon.extended.Email
-import top.yukonga.miuix.kmp.icon.extended.Favorites
-import top.yukonga.miuix.kmp.icon.extended.Folder
-import top.yukonga.miuix.kmp.icon.extended.Home
-import top.yukonga.miuix.kmp.icon.extended.Layers
-import top.yukonga.miuix.kmp.icon.extended.Location
-import top.yukonga.miuix.kmp.icon.extended.Notes
-import top.yukonga.miuix.kmp.icon.extended.Photos
-import top.yukonga.miuix.kmp.icon.extended.Promotions
-import top.yukonga.miuix.kmp.icon.extended.Scan
-import top.yukonga.miuix.kmp.icon.extended.ScreenMirroring
-import top.yukonga.miuix.kmp.icon.extended.Send
-import top.yukonga.miuix.kmp.icon.extended.Store
-import top.yukonga.miuix.kmp.icon.extended.Tasks
-import top.yukonga.miuix.kmp.icon.extended.Timer
-import top.yukonga.miuix.kmp.icon.extended.WorldClock
+import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
+import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
+import com.x2tora.torabox.ui.designsystem.icons.ToraIconSpec
 
-data class ToraIconSpec(
+data class ToraCatalogIconItem(
     val id: String,
     val label: String,
-    val icon: ImageVector
+    val icon: ToraIconSpec
 )
 
 data class ToraIconCategory(
     val label: String,
-    val items: List<ToraIconSpec>
+    val items: List<ToraCatalogIconItem>
 )
 
 object ToraBoxIconCatalog {
@@ -40,49 +21,49 @@ object ToraBoxIconCatalog {
         ToraIconCategory(
             label = "택배·물류",
             items = listOf(
-                ToraIconSpec("box", "일반 택배", MiuixIcons.Layers),
-                ToraIconSpec("truck", "간선·차량", MiuixIcons.Send),
-                ToraIconSpec("cargo", "화물·중량", MiuixIcons.Carrier),
-                ToraIconSpec("mail", "우편·등기", MiuixIcons.Email),
-                ToraIconSpec("globe", "국제·직구", MiuixIcons.WorldClock),
-                ToraIconSpec("bolt", "당일·새벽", MiuixIcons.Timer),
-                ToraIconSpec("plane", "특송·항공", MiuixIcons.CloudFill),
-                ToraIconSpec("scan", "송장·바코드", MiuixIcons.Scan)
+                ToraCatalogIconItem("box", "일반 택배", ToraCustomIcons.ParcelBox),
+                ToraCatalogIconItem("truck", "간선·차량", ToraCustomIcons.DeliveryTruck),
+                ToraCatalogIconItem("cargo", "물류·허브", ToraCustomIcons.HubWarehouse),
+                ToraCatalogIconItem("mail", "우편·등기", SolarBoldDuotoneIcons.Mail),
+                ToraCatalogIconItem("globe", "국제·직구", ToraCustomIcons.CustomsPlane),
+                ToraCatalogIconItem("bolt", "당일·새벽", SolarBoldDuotoneIcons.Timer),
+                ToraCatalogIconItem("plane", "특송·항공", ToraCustomIcons.CustomsPlane),
+                ToraCatalogIconItem("scan", "송장·바코드", ToraCustomIcons.BarcodeFrame)
             )
         ),
         ToraIconCategory(
             label = "물품·쇼핑",
             items = listOf(
-                ToraIconSpec("store", "스토어·편의점", MiuixIcons.Store),
-                ToraIconSpec("promotions", "쇼핑·선물", MiuixIcons.Promotions),
-                ToraIconSpec("screen_mirroring", "전자기기", MiuixIcons.ScreenMirroring),
-                ToraIconSpec("notes", "도서·문구", MiuixIcons.Notes),
-                ToraIconSpec("favorites", "생활·뷰티", MiuixIcons.Favorites),
-                ToraIconSpec("bank_cards", "중고거래", MiuixIcons.BankCards),
-                ToraIconSpec("photos", "패션·잡화", MiuixIcons.Photos),
-                ToraIconSpec("folder", "서류·계약", MiuixIcons.Folder)
+                ToraCatalogIconItem("store", "스토어·편의점", ToraCustomIcons.ArchiveBox),
+                ToraCatalogIconItem("promotions", "쇼핑·선물", SolarBoldDuotoneIcons.Gift),
+                ToraCatalogIconItem("screen_mirroring", "전자기기", ToraCustomIcons.ToraBoxMark),
+                ToraCatalogIconItem("notes", "도서·문구", SolarBoldDuotoneIcons.Notes),
+                ToraCatalogIconItem("favorites", "생활·뷰티", SolarBoldDuotoneIcons.Star),
+                ToraCatalogIconItem("bank_cards", "중고거래", SolarBoldDuotoneIcons.Card),
+                ToraCatalogIconItem("photos", "패션·잡화", SolarBoldDuotoneIcons.Bag),
+                ToraCatalogIconItem("folder", "서류·계약", SolarBoldDuotoneIcons.Folder)
             )
         ),
         ToraIconCategory(
             label = "수령·위치",
             items = listOf(
-                ToraIconSpec("home", "집·문앞", MiuixIcons.Home),
-                ToraIconSpec("location", "픽업·거점", MiuixIcons.Location),
-                ToraIconSpec("tasks", "체크·검수", MiuixIcons.Tasks),
-                ToraIconSpec("alarm", "도착 알림", MiuixIcons.Alarm)
+                ToraCatalogIconItem("home", "집·문앞", SolarBoldDuotoneIcons.Home),
+                ToraCatalogIconItem("location", "픽업·거점", SolarBoldDuotoneIcons.Location),
+                ToraCatalogIconItem("tasks", "문앞 완료", ToraCustomIcons.DoorDelivered),
+                ToraCatalogIconItem("alarm", "도착 알림", SolarBoldDuotoneIcons.Alarm)
             )
         )
     )
 
-    val allSpecs: List<ToraIconSpec> = categories.flatMap { it.items }
-    private val byId: Map<String, ToraIconSpec> = allSpecs.associateBy { it.id }
+    val allSpecs: List<ToraCatalogIconItem> = categories.flatMap { it.items }
+    private val byId: Map<String, ToraCatalogIconItem> = allSpecs.associateBy { it.id }
 
     fun normalizeId(key: String): String {
         val cleaned = key.trim().removePrefix("icon:")
         return if (byId.containsKey(cleaned)) cleaned else "box"
     }
 
-    fun resolveIcon(key: String, fallback: ImageVector = MiuixIcons.Layers): ImageVector =
+    fun resolveIcon(key: String, fallback: ToraIconSpec = ToraCustomIcons.ParcelBox): ToraIconSpec =
         byId[key.trim()]?.icon ?: fallback
 
     fun resolveLabel(key: String): String =

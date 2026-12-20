@@ -10,13 +10,6 @@ enum class ThemeOption(val label: String) {
 }
 
 @Serializable
-enum class ThemeColorStyle(val label: String) {
-    DEFAULT("기본 블루"),
-    MATERIAL_YOU("Material You (다이나믹)"),
-    CUSTOM("직접 색상 지정")
-}
-
-@Serializable
 enum class CarrierCategory(val label: String) {
     MAJOR("주요 택배사"),
     CONVENIENCE_TODAY("편의점·당일·새벽"),
@@ -158,8 +151,6 @@ data class ShipmentRecord(
 @Serializable
 data class AppSettings(
     val themeOption: ThemeOption = ThemeOption.SYSTEM,
-    val themeColorStyle: ThemeColorStyle = ThemeColorStyle.DEFAULT,
-    val customKeyColorHex: Long? = null,
     val wideDualLayoutEnabled: Boolean = false,
     val autoRefreshOnLaunch: Boolean = true,
     val autoDetectClipboardWaybill: Boolean = true,
@@ -189,8 +180,6 @@ data class AppSettings(
     val sweetTrackerApiKey: String = "",
     val customTrackerEndpoint: String = "https://apis.tracker.delivery"
 ) {
-    fun resolvedColorStyle(): ThemeColorStyle = themeColorStyle
-
     companion object {
         val DEFAULT_CAPTURE_PACKAGES = setOf(
             "com.kakao.talk",

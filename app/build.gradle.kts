@@ -12,8 +12,8 @@ android {
         applicationId = "com.x2tora.torabox"
         minSdk = 24
         targetSdk = 36
-        versionCode = 7
-        versionName = "2.2.0"
+        versionCode = 8
+        versionName = "3.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -92,12 +92,13 @@ dependencies {
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.webkit)
 
-    // 100% Miuix UI System (Zero Material3/Material dependencies)
-    implementation(libs.miuix.ui)
-    implementation(libs.miuix.preference)
-    implementation(libs.miuix.squircle)
-    implementation(libs.miuix.icons)
-    implementation(libs.miuix.nav)
+    // ToraDS (Bespoke Compose Foundation Design System)
+    // Material3 is strictly wrapped inside ToraComponents.kt for gesture/physics primitives only.
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.animation)
+    implementation(libs.androidx.compose.material3)
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)

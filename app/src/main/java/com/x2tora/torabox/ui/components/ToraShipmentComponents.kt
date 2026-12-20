@@ -1,0 +1,572 @@
+package com.x2tora.torabox.ui.components
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.domain.KoreanCarrierCatalog
+import com.x2tora.torabox.model.CarrierInfo
+import com.x2tora.torabox.model.ShipmentRecord
+import com.x2tora.torabox.model.StandardDeliveryPhase
+import com.x2tora.torabox.ui.designsystem.ToraBadge
+import com.x2tora.torabox.ui.designsystem.ToraButton
+import com.x2tora.torabox.ui.designsystem.ToraButtonVariant
+import com.x2tora.torabox.ui.designsystem.ToraCard
+import com.x2tora.torabox.ui.designsystem.ToraCompactRouteTrack
+import com.x2tora.torabox.ui.designsystem.ToraDialog
+import com.x2tora.torabox.ui.designsystem.ToraIconButton
+import com.x2tora.torabox.ui.designsystem.ToraMotion
+import com.x2tora.torabox.ui.designsystem.ToraShapes
+import com.x2tora.torabox.ui.designsystem.ToraTheme
+import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
+import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
+import com.x2tora.torabox.ui.designsystem.icons.ToraIconSpec
+import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
+import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+@Composable
+fun phaseSemanticColor(phase: StandardDeliveryPhase): Color {
+    val colors = ToraTheme.colors
+    return when (phase) {
+        StandardDeliveryPhase.PREPARING -> colors.textSecondary
+        StandardDeliveryPhase.PICKED_UP -> colors.statusTransit
+        StandardDeliveryPhase.IN_TRANSIT -> colors.statusTransit
+        StandardDeliveryPhase.ARRIVED_AT_BRANCH -> colors.brandPrimary
+        StandardDeliveryPhase.OUT_FOR_DELIVERY -> colors.statusOutForDelivery
+        StandardDeliveryPhase.DELIVERED -> colors.statusDelivered
+        StandardDeliveryPhase.EXCEPTION -> colors.statusError
+    }
+}
+
+@Composable
+fun EmptyDataBanner(
+    icon: ToraIconSpec,
+    title: String,
+    subtitle: String,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    secondaryActionLabel: String? = null,
+    onSecondaryAction: (() -> Unit)? = null
+) {
+    val colors = ToraTheme.colors
+    val typo = ToraTheme.typography
+    ToraCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(24.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(ToraShapes.card)
+                    .background(colors.brandSoft),
+                contentAlignment = Alignment.Center
+            ) {
+                ToraDuotoneIcon(
+                    icon = icon,
+                    contentDescription = null,
+                    size = 34.dp
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            BasicText(
+                text = title,
+                style = typo.titleSmall.copy(
+                    color = colors.textPrimary,
+                    textAlign = TextAlign.Center
+                )
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            BasicText(
+                text = subtitle,
+                style = typo.bodyMedium.copy(
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center
+                )
+            )
+            if (actionLabel != null && onAction != null) {
+                Spacer(modifier = Modifier.height(20.dp))
+                ToraButton(
+                    text = actionLabel,
+                    onClick = onAction,
+                    variant = ToraButtonVariant.Primary,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            if (secondaryActionLabel != null && onSecondaryAction != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                ToraButton(
+                    text = secondaryActionLabel,
+                    onClick = onSecondaryAction,
+                    variant = ToraButtonVariant.Secondary,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ConfirmActionDialog(
+    show: Boolean,
+    title: String,
+    summary: String,
+    confirmText: String,
+    isDestructive: Boolean = false,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    ToraDialog(
+        show = show,
+        title = title,
+        summary = summary,
+        onDismissRequest = onDismiss
+    ) {
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            ToraButton(
+                text = "취소",
+                onClick = onDismiss,
+                variant = ToraButtonVariant.Secondary,
+                modifier = Modifier.weight(1f)
+            )
+            ToraButton(
+                text = confirmText,
+                onClick = {
+                    onConfirm()
+                    onDismiss()
+                },
+                variant = if (isDestructive) ToraButtonVariant.Destructive else ToraButtonVariant.Primary,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+fun SelectionActionBar(
+    selectedCount: Int,
+    allSelected: Boolean,
+    archiveLabel: String = "보관",
+    onToggleSelectAll: () -> Unit,
+    onArchiveSelected: () -> Unit,
+    onDeleteSelected: () -> Unit,
+    onExitSelection: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ToraTheme.colors
+    val typo = ToraTheme.typography
+    ToraCard(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(16.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BasicText(
+                    text = "${selectedCount}건 선택됨",
+                    style = typo.titleSmall.copy(
+                        color = colors.brandPrimary,
+                        fontFeatureSettings = "tnum"
+                    )
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ToraBadge(
+                        text = if (allSelected) "선택 해제" else "전체 선택",
+                        backgroundColor = colors.surfaceMuted,
+                        contentColor = colors.textPrimary,
+                        onClick = onToggleSelectAll
+                    )
+                    ToraIconButton(onClick = onExitSelection, size = 40.dp) {
+                        ToraMonoIcon(
+                            icon = SolarBoldDuotoneIcons.Close,
+                            contentDescription = "선택 모드 닫기",
+                            tint = colors.textSecondary,
+                            size = 20.dp
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ToraButton(
+                    text = archiveLabel,
+                    enabled = selectedCount > 0,
+                    onClick = onArchiveSelected,
+                    variant = ToraButtonVariant.Secondary,
+                    modifier = Modifier.weight(1f)
+                )
+                ToraButton(
+                    text = if (selectedCount > 0) "삭제 ($selectedCount)" else "삭제",
+                    enabled = selectedCount > 0,
+                    onClick = onDeleteSelected,
+                    variant = ToraButtonVariant.Destructive,
+                    modifier = Modifier.weight(1.2f)
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun ShipmentSummaryCard(
+    shipment: ShipmentRecord,
+    isRefreshing: Boolean,
+    onClick: () -> Unit,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    selectionMode: Boolean = false,
+    isSelected: Boolean = false,
+    onLongClick: (() -> Unit)? = null
+) {
+    val haptic = LocalHapticFeedback.current
+    val colors = ToraTheme.colors
+    val typo = ToraTheme.typography
+    val carrier: CarrierInfo? = KoreanCarrierCatalog.findById(shipment.carrierId)
+    val carrierShort = carrier?.shortName ?: shipment.carrierId
+    val semanticColor = phaseSemanticColor(shipment.currentPhase)
+    val latestEvent = shipment.events.firstOrNull()
+    val pipeline = carrier?.stagePipeline.orEmpty()
+    val titleText = shipment.displayTitle(carrierShort)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(ToraShapes.card)
+            .background(colors.surface, ToraShapes.card)
+            .border(
+                width = if (selectionMode && isSelected) 1.5.dp else 1.dp,
+                color = if (selectionMode && isSelected) colors.brandPrimary else colors.border,
+                shape = ToraShapes.card
+            )
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = {
+                    if (onLongClick != null) {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onLongClick()
+                    }
+                }
+            )
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(ToraShapes.control)
+                    .background(colors.brandSoft),
+                contentAlignment = Alignment.Center
+            ) {
+                ToraDuotoneIcon(
+                    icon = ToraBoxIconCatalog.resolveIcon(shipment.iconKey),
+                    contentDescription = titleText,
+                    size = 24.dp
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    if (shipment.isPinned) {
+                        ToraMonoIcon(
+                            icon = SolarBoldDuotoneIcons.Pin,
+                            contentDescription = "고정됨",
+                            tint = colors.brandPrimary,
+                            size = 14.dp
+                        )
+                    }
+                    BasicText(
+                        text = titleText,
+                        style = typo.bodyLarge.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.textPrimary
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                val subLine = buildString {
+                    append(carrierShort)
+                    append(" · ")
+                    append(shipment.waybillNumber)
+                    if (shipment.senderName.isNotBlank()) {
+                        append(" · ")
+                        append(shipment.senderName)
+                    }
+                }
+                BasicText(
+                    text = subLine,
+                    style = typo.labelMedium.copy(
+                        color = colors.textSecondary,
+                        fontWeight = FontWeight.Normal,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (selectionMode) {
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .background(if (isSelected) colors.brandPrimary else Color.Transparent)
+                        .border(
+                            width = 1.6.dp,
+                            color = if (isSelected) colors.brandPrimary else colors.textMuted.copy(alpha = 0.5f),
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isSelected) {
+                        ToraMonoIcon(
+                            icon = SolarBoldDuotoneIcons.Check,
+                            contentDescription = "선택됨",
+                            tint = colors.brandOnPrimary,
+                            size = 16.dp
+                        )
+                    }
+                }
+            } else {
+                ToraBadge(
+                    text = shipment.currentStatusLabel.ifBlank { shipment.currentPhase.label },
+                    backgroundColor = semanticColor.copy(alpha = 0.12f),
+                    contentColor = semanticColor
+                )
+            }
+        }
+
+        val anomaly = shipment.anomalyType
+        val hasEta = shipment.estimatedDeliveryLabel.isNotBlank()
+        val hasTag = shipment.groupTag.isNotBlank()
+        if (anomaly != null || hasEta || hasTag || isRefreshing) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (isRefreshing) {
+                    ToraBadge(
+                        text = "업데이트 중",
+                        backgroundColor = colors.brandSoft,
+                        contentColor = colors.brandPrimary
+                    )
+                } else if (anomaly != null) {
+                    ToraBadge(
+                        text = anomaly.badgeText,
+                        backgroundColor = colors.statusError.copy(alpha = 0.12f),
+                        contentColor = colors.statusError
+                    )
+                } else if (hasEta) {
+                    ToraBadge(
+                        text = shipment.estimatedDeliveryLabel,
+                        backgroundColor = colors.brandSoft,
+                        contentColor = colors.brandPrimary
+                    )
+                }
+                if (hasTag) {
+                    ToraBadge(
+                        text = "#${shipment.groupTag}",
+                        backgroundColor = colors.surfaceMuted,
+                        contentColor = colors.textSecondary
+                    )
+                }
+            }
+        }
+
+        if (pipeline.isNotEmpty()) {
+            val clampedIdx = shipment.currentCarrierStageIndex.coerceIn(0, pipeline.lastIndex)
+            val activeStepName = pipeline.getOrNull(clampedIdx)?.stageName ?: shipment.currentPhase.label
+            val displayStep = if (shipment.currentPhase == StandardDeliveryPhase.DELIVERED) pipeline.size else clampedIdx + 1
+            ToraCompactRouteTrack(
+                currentStep = displayStep,
+                totalSteps = pipeline.size,
+                stageName = activeStepName,
+                timestamp = latestEvent?.displayTime.orEmpty(),
+                accentColor = semanticColor
+            )
+        }
+
+        if (latestEvent != null) {
+            val eventSummary = listOf(latestEvent.location, latestEvent.description)
+                .filter { it.isNotBlank() }
+                .joinToString(" · ")
+                .ifBlank { latestEvent.statusName }
+            BasicText(
+                text = eventSummary,
+                style = typo.bodyMedium.copy(
+                    color = colors.textSecondary
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
+fun SwipeableShipmentCard(
+    enabled: Boolean,
+    rightActionLabel: String = "보관",
+    leftActionLabel: String = "삭제",
+    onSwipeRight: () -> Unit,
+    onSwipeLeft: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val colors = ToraTheme.colors
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val maxOffsetPx = with(density) { 128.dp.toPx() }
+    val triggerThresholdPx = with(density) { 84.dp.toPx() }
+    val offsetX = remember { Animatable(0f) }
+    var triggeredHaptic by remember { mutableStateOf(false) }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(ToraShapes.card)
+    ) {
+        if (offsetX.value > 6f) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(colors.statusDelivered.copy(alpha = 0.14f))
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                ToraBadge(
+                    text = rightActionLabel,
+                    backgroundColor = colors.statusDelivered,
+                    contentColor = Color.White
+                )
+            }
+        } else if (offsetX.value < -6f) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(colors.statusError.copy(alpha = 0.14f))
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                ToraBadge(
+                    text = leftActionLabel,
+                    backgroundColor = colors.statusError,
+                    contentColor = Color.White
+                )
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(offsetX.value.toInt(), 0) }
+                .draggable(
+                    orientation = Orientation.Horizontal,
+                    enabled = enabled,
+                    state = rememberDraggableState { delta ->
+                        scope.launch {
+                            val next = (offsetX.value + delta).coerceIn(-maxOffsetPx, maxOffsetPx)
+                            offsetX.snapTo(next)
+                            val past = abs(next) >= triggerThresholdPx
+                            if (past && !triggeredHaptic) {
+                                triggeredHaptic = true
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            } else if (!past) {
+                                triggeredHaptic = false
+                            }
+                        }
+                    },
+                    onDragStopped = {
+                        triggeredHaptic = false
+                        val current = offsetX.value
+                        scope.launch {
+                            when {
+                                current >= triggerThresholdPx -> {
+                                    offsetX.animateTo(0f, tween(ToraMotion.ExitMs, easing = ToraMotion.Easing))
+                                    onSwipeRight()
+                                }
+                                current <= -triggerThresholdPx -> {
+                                    offsetX.animateTo(0f, tween(ToraMotion.ExitMs, easing = ToraMotion.Easing))
+                                    onSwipeLeft()
+                                }
+                                else -> {
+                                    offsetX.animateTo(0f, tween(ToraMotion.FeedbackMs, easing = ToraMotion.Easing))
+                                }
+                            }
+                        }
+                    }
+                )
+        ) {
+            content()
+        }
+    }
+}

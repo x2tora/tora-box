@@ -105,10 +105,10 @@ object LiveUpdateNotificationManager {
         val completedSteps = (progress / 100).coerceIn(1, 6)
 
         val accentColorInt = when {
-            isDelivered -> 0xFF16A34A.toInt()
+            isDelivered -> 0xFF059669.toInt()
             record.currentPhase == StandardDeliveryPhase.EXCEPTION -> 0xFFDC2626.toInt()
-            record.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY -> 0xFFF97316.toInt()
-            else -> (record.colorHex and 0xFFFFFFFFL).toInt()
+            record.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY -> 0xFFD97706.toInt()
+            else -> 0xFF4625EB.toInt()
         }
         val inactiveColorInt = 0x448E99A8
 

@@ -28,7 +28,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -50,7 +51,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -59,19 +59,17 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import com.x2tora.torabox.domain.WaybillDetector
-import com.x2tora.torabox.ui.components.MiuixGlassIcon
-import com.x2tora.torabox.ui.components.SquirclePillBadge
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Scan
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.x2tora.torabox.ui.designsystem.ToraBadge
+import com.x2tora.torabox.ui.designsystem.ToraButton
+import com.x2tora.torabox.ui.designsystem.ToraButtonVariant
+import com.x2tora.torabox.ui.designsystem.ToraCard
+import com.x2tora.torabox.ui.designsystem.ToraIconButton
+import com.x2tora.torabox.ui.designsystem.ToraShapes
+import com.x2tora.torabox.ui.designsystem.ToraTheme
+import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
+import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
+import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
+import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -83,6 +81,8 @@ fun BarcodeScannerScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val haptics = LocalHapticFeedback.current
+    val colors = ToraTheme.colors
+    val typo = ToraTheme.typography
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -111,178 +111,173 @@ fun BarcodeScannerScreen(
         boundCamera?.cameraControl?.enableTorch(torchEnabled)
     }
 
-    Scaffold(
-        containerColor = Color.Black
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            if (hasCameraPermission) {
-                CameraBarcodePreview(
-                    lifecycleOwner = lifecycleOwner,
-                    onCameraBound = { boundCamera = it },
-                    onRawBarcode = { raw ->
-                        val parsed = WaybillDetector.parseNotificationText(raw).waybillNumber
-                            .ifBlank { WaybillDetector.normalizeWaybill(raw) }
-                        if (parsed.length >= 6 && parsed.any(Char::isDigit)) {
-                            lastScannedPreview = parsed
-                            if (deliveredOnce.compareAndSet(false, true)) {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                onBarcodeDetected(parsed)
-                            }
+        if (hasCameraPermission) {
+            CameraBarcodePreview(
+                lifecycleOwner = lifecycleOwner,
+                onCameraBound = { boundCamera = it },
+                onRawBarcode = { raw ->
+                    val parsed = WaybillDetector.parseNotificationText(raw).waybillNumber
+                        .ifBlank { WaybillDetector.normalizeWaybill(raw) }
+                    if (parsed.length >= 6 && parsed.any(Char::isDigit)) {
+                        lastScannedPreview = parsed
+                        if (deliveredOnce.compareAndSet(false, true)) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onBarcodeDetected(parsed)
                         }
                     }
+                }
+            )
+
+            val accent = colors.brandPrimary
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            ) {
+                drawRect(Color.Black.copy(alpha = 0.56f))
+                val boxWidth = size.width * 0.78f
+                val boxHeight = (boxWidth * 0.52f).coerceAtMost(size.height * 0.38f)
+                val left = (size.width - boxWidth) / 2f
+                val top = (size.height - boxHeight) / 2f - 30.dp.toPx()
+                val radius = 20.dp.toPx()
+
+                drawRoundRect(
+                    color = Color.Transparent,
+                    topLeft = Offset(left, top),
+                    size = Size(boxWidth, boxHeight),
+                    cornerRadius = CornerRadius(radius, radius),
+                    blendMode = BlendMode.Clear
                 )
+                drawRoundRect(
+                    color = accent,
+                    topLeft = Offset(left, top),
+                    size = Size(boxWidth, boxHeight),
+                    cornerRadius = CornerRadius(radius, radius),
+                    style = Stroke(width = 2.5.dp.toPx())
+                )
+            }
 
-                // Darkened viewfinder mask with crisp rounded cutout
-                val accent = MiuixTheme.colorScheme.primary
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+                    .align(Alignment.TopCenter),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ToraIconButton(
+                    onClick = onBack,
+                    size = 44.dp,
+                    containerColor = Color.Black.copy(alpha = 0.45f),
+                    modifier = Modifier.clip(CircleShape)
                 ) {
-                    drawRect(Color.Black.copy(alpha = 0.56f))
-                    val boxWidth = size.width * 0.78f
-                    val boxHeight = (boxWidth * 0.52f).coerceAtMost(size.height * 0.38f)
-                    val left = (size.width - boxWidth) / 2f
-                    val top = (size.height - boxHeight) / 2f - 30.dp.toPx()
-                    val radius = 22.dp.toPx()
-
-                    drawRoundRect(
-                        color = Color.Transparent,
-                        topLeft = Offset(left, top),
-                        size = Size(boxWidth, boxHeight),
-                        cornerRadius = CornerRadius(radius, radius),
-                        blendMode = BlendMode.Clear
-                    )
-                    drawRoundRect(
-                        color = accent,
-                        topLeft = Offset(left, top),
-                        size = Size(boxWidth, boxHeight),
-                        cornerRadius = CornerRadius(radius, radius),
-                        style = Stroke(width = 2.5.dp.toPx())
+                    ToraMonoIcon(
+                        icon = SolarBoldDuotoneIcons.Back,
+                        contentDescription = "뒤로",
+                        tint = Color.White,
+                        size = 22.dp
                     )
                 }
 
-                // Top controls
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 14.dp)
-                        .align(Alignment.TopCenter),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(21.dp))
-                            .background(Color.Black.copy(alpha = 0.45f))
+                ToraBadge(
+                    text = if (torchEnabled) "플래시 끄기" else "플래시 켜기",
+                    backgroundColor = if (torchEnabled) colors.brandPrimary else Color.Black.copy(alpha = 0.55f),
+                    contentColor = Color.White,
+                    onClick = { torchEnabled = !torchEnabled }
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                ToraCard(contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(
-                            imageVector = MiuixIcons.Back,
-                            contentDescription = "뒤로",
-                            tint = Color.White
+                        BasicText(
+                            text = "운송장 바코드 · QR 스캔",
+                            style = typo.titleSmall.copy(color = colors.textPrimary)
+                        )
+                        BasicText(
+                            text = lastScannedPreview?.let { "감지됨: $it" }
+                                ?: "사각형 프레임 안에 택배 상자의 바코드를 맞춰 주세요",
+                            style = typo.labelMedium.copy(
+                                color = colors.textSecondary,
+                                textAlign = TextAlign.Center,
+                                fontFeatureSettings = "tnum"
+                            )
                         )
                     }
-
-                    SquirclePillBadge(
-                        text = if (torchEnabled) "플래시 끄기" else "플래시 켜기",
-                        backgroundColor = if (torchEnabled) {
-                            MiuixTheme.colorScheme.primary
-                        } else Color.Black.copy(alpha = 0.55f),
-                        contentColor = Color.White,
-                        onClick = { torchEnabled = !torchEnabled }
-                    )
                 }
-
-                // Bottom guidance pill
-                Column(
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.canvas)
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                ToraCard(
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                        .widthIn(max = 420.dp)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(24.dp)
                 ) {
-                    Card(
-                        cornerRadius = 18.dp,
-                        insideMargin = PaddingValues(horizontal = 18.dp, vertical = 14.dp)
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(60.dp)
+                                .clip(ToraShapes.card)
+                                .background(colors.brandSoft),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "운송장 바코드 · QR 스캔",
-                                style = MiuixTheme.textStyles.headline2.copy(fontWeight = FontWeight.Bold),
-                                color = MiuixTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = lastScannedPreview?.let { "감지됨: $it" }
-                                    ?: "사각형 프레임 안에 택배 상자의 바코드를 맞춰 주세요",
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                textAlign = TextAlign.Center
+                            ToraDuotoneIcon(
+                                icon = ToraCustomIcons.BarcodeFrame,
+                                contentDescription = null,
+                                size = 32.dp
                             )
                         }
-                    }
-                }
-            } else {
-                // Permission required card
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MiuixTheme.colorScheme.surface)
-                        .padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Card(
-                        modifier = Modifier
-                            .widthIn(max = 420.dp)
-                            .fillMaxWidth(),
-                        cornerRadius = 22.dp,
-                        insideMargin = PaddingValues(22.dp)
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        BasicText(
+                            text = "카메라 권한이 필요합니다",
+                            style = typo.titleMedium.copy(color = colors.textPrimary, textAlign = TextAlign.Center)
+                        )
+                        BasicText(
+                            text = "택배 상자나 영수증의 바코드·QR 코드를 스캔해 송장번호를 바로 입력하려면 카메라 권한을 허용해 주세요",
+                            style = typo.bodyMedium.copy(color = colors.textSecondary, textAlign = TextAlign.Center)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            MiuixGlassIcon(
-                                icon = MiuixIcons.Scan,
-                                contentDescription = null,
-                                accentColor = MiuixTheme.colorScheme.primary,
-                                size = 56.dp,
-                                iconSize = 28.dp
+                            ToraButton(
+                                text = "닫기",
+                                onClick = onBack,
+                                variant = ToraButtonVariant.Secondary,
+                                modifier = Modifier.weight(1f)
                             )
-                            Text(
-                                text = "카메라 권한이 필요합니다",
-                                style = MiuixTheme.textStyles.title3.copy(fontWeight = FontWeight.Bold),
-                                color = MiuixTheme.colorScheme.onSurface
+                            ToraButton(
+                                text = "권한 허용",
+                                onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                                variant = ToraButtonVariant.Primary,
+                                modifier = Modifier.weight(1.3f)
                             )
-                            Text(
-                                text = "택배 상자나 영수증의 바코드·QR 코드를 스캔해 송장번호를 바로 입력하려면 카메라 권한을 허용해 주세요.",
-                                style = MiuixTheme.textStyles.body2,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                TextButton(
-                                    text = "닫기",
-                                    onClick = onBack,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                TextButton(
-                                    text = "권한 허용",
-                                    onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
-                                    colors = ButtonDefaults.textButtonColorsPrimary(),
-                                    modifier = Modifier.weight(1.3f)
-                                )
-                            }
                         }
                     }
                 }

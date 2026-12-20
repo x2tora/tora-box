@@ -71,12 +71,12 @@ private fun ToraBoxWidgetContent(
     context: Context,
     activeShipments: List<ShipmentRecord>
 ) {
-    val bgSurface = ColorProvider(day = Color(0xFFF7F8FA), night = Color(0xFF171A21))
-    val cardSurface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF212631))
-    val textPrimary = ColorProvider(day = Color(0xFF141820), night = Color(0xFFF3F5F8))
-    val textSecondary = ColorProvider(day = Color(0xFF5D6676), night = Color(0xFFA0AAB8))
-    val accentBlue = ColorProvider(day = Color(0xFF2B76FF), night = Color(0xFF5A97FF))
-    val pillBg = ColorProvider(day = Color(0xFFE8F0FF), night = Color(0xFF24334D))
+    val bgSurface = ColorProvider(day = Color(0xFFF5F6F8), night = Color(0xFF0F1014))
+    val cardSurface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF181A20))
+    val textPrimary = ColorProvider(day = Color(0xFF14161A), night = Color(0xFFF3F4F6))
+    val textSecondary = ColorProvider(day = Color(0xFF525866), night = Color(0xFFA1A7B5))
+    val accentBlue = ColorProvider(day = Color(0xFF4625EB), night = Color(0xFF6F57FF))
+    val pillBg = ColorProvider(day = Color(0xFFEFEBFD), night = Color(0xFF231E3D))
 
     val inProgressCount = activeShipments.count { it.currentPhase != StandardDeliveryPhase.DELIVERED }
     val outForDeliveryCount = activeShipments.count { it.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY }
@@ -171,9 +171,9 @@ private fun ToraBoxWidgetContent(
                         putExtra(NotificationHelper.EXTRA_SHIPMENT_ID, record.id)
                     }
                     val phaseColor = when (record.currentPhase) {
-                        StandardDeliveryPhase.OUT_FOR_DELIVERY -> ColorProvider(Color(0xFF10B981), Color(0xFF34D399))
-                        StandardDeliveryPhase.DELIVERED -> ColorProvider(Color(0xFF6B7280), Color(0xFF9CA3AF))
-                        StandardDeliveryPhase.EXCEPTION -> ColorProvider(Color(0xFFEF4444), Color(0xFFF87171))
+                        StandardDeliveryPhase.OUT_FOR_DELIVERY -> ColorProvider(Color(0xFFD97706), Color(0xFFFBBF24))
+                        StandardDeliveryPhase.DELIVERED -> ColorProvider(Color(0xFF059669), Color(0xFF34D399))
+                        StandardDeliveryPhase.EXCEPTION -> ColorProvider(Color(0xFFDC2626), Color(0xFFF87171))
                         else -> accentBlue
                     }
 
@@ -245,10 +245,10 @@ class ToraBoxCompactWidget : GlanceAppWidget() {
         val anomalyCount = active.count { it.anomalyType != null }
 
         provideContent {
-            val bgSurface = ColorProvider(day = Color(0xFFF7F8FA), night = Color(0xFF171A21))
-            val textPrimary = ColorProvider(day = Color(0xFF141820), night = Color(0xFFF3F5F8))
-            val textSecondary = ColorProvider(day = Color(0xFF5D6676), night = Color(0xFFA0AAB8))
-            val accentBlue = ColorProvider(day = Color(0xFF2B76FF), night = Color(0xFF5A97FF))
+            val bgSurface = ColorProvider(day = Color(0xFFF5F6F8), night = Color(0xFF0F1014))
+            val textPrimary = ColorProvider(day = Color(0xFF14161A), night = Color(0xFFF3F4F6))
+            val textSecondary = ColorProvider(day = Color(0xFF525866), night = Color(0xFFA1A7B5))
+            val accentBlue = ColorProvider(day = Color(0xFF4625EB), night = Color(0xFF6F57FF))
             val warnRed = ColorProvider(day = Color(0xFFDC2626), night = Color(0xFFF87171))
             val launchIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -316,12 +316,12 @@ class ToraBoxFocusWidget : GlanceAppWidget() {
             .firstOrNull()
 
         provideContent {
-            val bgSurface = ColorProvider(day = Color(0xFFF7F8FA), night = Color(0xFF171A21))
-            val cardSurface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF212631))
-            val textPrimary = ColorProvider(day = Color(0xFF141820), night = Color(0xFFF3F5F8))
-            val textSecondary = ColorProvider(day = Color(0xFF5D6676), night = Color(0xFFA0AAB8))
-            val accentBlue = ColorProvider(day = Color(0xFF2B76FF), night = Color(0xFF5A97FF))
-            val pillBg = ColorProvider(day = Color(0xFFE8F0FF), night = Color(0xFF24334D))
+            val bgSurface = ColorProvider(day = Color(0xFFF5F6F8), night = Color(0xFF0F1014))
+            val cardSurface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF181A20))
+            val textPrimary = ColorProvider(day = Color(0xFF14161A), night = Color(0xFFF3F4F6))
+            val textSecondary = ColorProvider(day = Color(0xFF525866), night = Color(0xFFA1A7B5))
+            val accentBlue = ColorProvider(day = Color(0xFF4625EB), night = Color(0xFF6F57FF))
+            val pillBg = ColorProvider(day = Color(0xFFEFEBFD), night = Color(0xFF231E3D))
             val launchHomeIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             }

@@ -40,7 +40,7 @@
 | **풀스택 조회 · 관세청 UNI-PASS 통관** | 직접 HTTP 조회·SweetTracker·`tracker.delivery` 외에도 **숨김 WebView(JS) 폴백**과 **관세청 UNI-PASS 해외직구 통관 연계**를 지원합니다. |
 | **도착 예측 · 이상 감지 인텔리전스** | 과거 배송 이력 기반 도착 예상 안내와 **48시간 정체·오분류·반송·통관보류** 자동 감지 경고 배지 및 우선 알림을 제공합니다. |
 | **백그라운드 알림 · Android 16 Live Updates · 위젯 3종** | 야간 방해금지(23~07시) 추적 알림, **Android 16 상태바 칩·잠금화면 6단계 Live Updates(`ProgressStyle`)**, **Glance 홈 위젯 3종**, 런처 롱프레스 숏컷을 제공합니다. |
-| **순정 네이티브 MIUIX · 모바일 친화 UX** | 커스텀 리퀴드 글래스를 완전히 제거하고 **순정 MIUIX 0.9.4**(`TopAppBar`, `PullToRefresh`, `TabRow`, 3슬롯 `NavigationBar`, `OverlayBottomSheet`, `SnackbarHost` 되돌리기)로 한 손 조작성과 가독성을 극대화했습니다. |
+| **독자 디자인 체제 `ToraDS` · 모바일 퍼스트 UX** | 외부 UI 키트를 완전히 제거하고 순수 Compose Foundation 기반 독자 디자인 체제(`ToraDS`)로 전면 개편했습니다. **Wanted Sans** 타이포그래피, **Solar Icons (`Bold Duotone`)** 및 직접 제작한 택배 도메인 듀오톤 아이콘, 배송 경로선(`Route Track`), 당겨서 새로고침, 3슬롯 하단 바, 되돌리기 스낵바를 제공합니다. |
 | **홈 검색·정렬·태그 · 생체인증 잠금** | 통합 검색·정렬·`#태그` 그룹핑·커스텀 스와이프·부재 안내 문구 복사·사진 첨부, **Android Keystore 암호화 & 생체인증 잠금**까지 지원합니다. |
 | **보관함 · 검색 · 통계** | 물품명·보낸이·송장번호 통합 검색과 상단 고정, 고정됨 필터, 보관함 분리, 누적 배송 요약 통계를 제공합니다. |
 | **로컬 백업 · 인앱 업데이트** | 모든 기록을 JSON 파일이나 클립보드 텍스트로 내보내기/복원하며, GitHub Releases 최신 버전을 앱 안에서 바로 업데이트합니다. |
@@ -54,15 +54,15 @@
 
 | 파일 이름 | 추천 기기 |
 | --- | --- |
-| **`torabox-v2.2.0-arm64-v8a.apk`** | 대부분의 최신 안드로이드 스마트폰 (가장 추천) |
-| `torabox-v2.2.0-armeabi-v7a.apk` | 구형 32비트 안드로이드 기기 |
-| `torabox-v2.2.0-x86_64.apk` / `x86.apk` | 일부 태블릿·크롬북·에뮬레이터 |
-| `torabox-v2.2.0-universal.apk` | 기기 사양을 잘 모를 때 (모든 기기 호환 통합본) |
+| **`torabox-v3.0.0-arm64-v8a.apk`** | 대부분의 최신 안드로이드 스마트폰 (가장 추천) |
+| `torabox-v3.0.0-armeabi-v7a.apk` | 구형 32비트 안드로이드 기기 |
+| `torabox-v3.0.0-x86_64.apk` / `x86.apk` | 일부 태블릿·크롬북·에뮬레이터 |
+| `torabox-v3.0.0-universal.apk` | 기기 사양을 잘 모를 때 (모든 기기 호환 통합본) |
 
 ### 2. 권장 초기 설정
 
-1. **설정**에서 테마 모드·컬러 스타일(**기본 / Material You / 커스텀**)과 대화면 듀얼 칼럼 보기를 원하는 대로 맞춥니다.
-2. **홈** 상단 입력창이나 **스마트 추측** 탭에 송장번호 또는 배송 알림 문자를 붙여넣어 추천 택배사를 확인하고 **조회 및 추가**를 눌러 등록하세요.
+1. **설정**에서 테마 모드(**시스템 설정 / 라이트 / 다크**)와 대화면 듀얼 칼럼 보기를 원하는 대로 맞춥니다.
+2. **홈** 상단 입력창이나 **문자 분석기**에 송장번호 또는 배송 알림 문자를 붙여넣어 추천 택배사를 확인하고 **조회 및 추가**를 눌러 등록하세요.
 
 ## 데이터 처리 및 보안
 
@@ -78,6 +78,12 @@ JDK 21 및 Android SDK(compileSdk 37 / targetSdk 36) 환경에서 빌드할 수 
 ./gradlew assembleDebug       # 디버그 APK 빌드
 ./gradlew assembleRelease     # R8 프로덕션 멀티 ABI APK 빌드
 ```
+
+## 오픈소스 라이선스 및 저작권 표기
+
+- **Solar Icons (`Bold Duotone`)**: Copyright © [480 Design](https://github.com/480-Design/Solar-Icon-Set) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (토라박스 듀오톤 브랜드 컬러 적용)
+- **Wanted Sans**: Copyright © [Wanted Lab, Inc.](https://github.com/wanteddev/wanted-sans) · SIL Open Font License 1.1
+- **Jetpack Compose · AndroidX · Kotlin**: Apache License 2.0
 
 ## 안내
 

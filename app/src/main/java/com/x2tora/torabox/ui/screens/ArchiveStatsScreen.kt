@@ -7,23 +7,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import com.x2tora.torabox.domain.DeliveryIntelligence
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,43 +25,35 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.ToraBoxDataState
 import com.x2tora.torabox.ui.components.EmptyDataBanner
 import com.x2tora.torabox.ui.components.SelectionActionBar
 import com.x2tora.torabox.ui.components.ShipmentSummaryCard
-import com.x2tora.torabox.ui.components.SquirclePillBadge
+import com.x2tora.torabox.ui.designsystem.ToraCard
+import com.x2tora.torabox.ui.designsystem.ToraIconButton
+import com.x2tora.torabox.ui.designsystem.ToraPullToRefresh
+import com.x2tora.torabox.ui.designsystem.ToraSectionHeader
+import com.x2tora.torabox.ui.designsystem.ToraSegmentedTabs
+import com.x2tora.torabox.ui.designsystem.ToraTextField
+import com.x2tora.torabox.ui.designsystem.ToraTheme
+import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
+import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
+import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.PullToRefresh
-import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TabRow
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Clear
-import top.yukonga.miuix.kmp.icon.extended.Folder
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 @Composable
 fun ArchiveStatsScreen(
     state: ToraBoxDataState,
     refreshingIds: Set<String>,
-    scrollBehavior: ScrollBehavior,
-    contentPadding: PaddingValues,
     onOpenShipmentDetail: (String) -> Unit,
     onRefreshShipment: (String) -> Unit,
     onRefreshAllActive: () -> Unit = {},
@@ -81,11 +66,11 @@ fun ArchiveStatsScreen(
     onRestoreSelected: () -> Unit = {},
     onRequestDeleteSelected: () -> Unit = {}
 ) {
+    val colors = ToraTheme.colors
+    val typo = ToraTheme.typography
     var query by remember { mutableStateOf("") }
     var scopeTab by remember { mutableIntStateOf(0) } // 0=전체, 1=보관함, 2=배송완료
     val haptics = LocalHapticFeedback.current
-    val topInset = contentPadding.calculateTopPadding()
-    val bottomPad = contentPadding.calculateBottomPadding() + 20.dp
 
     val allShipments = state.shipments
     val totalCount = allShipments.size
@@ -131,259 +116,245 @@ fun ArchiveStatsScreen(
 
     val wideDualEnabled = LocalWideDualLayoutEnabled.current
 
-    PullToRefresh(
+    ToraPullToRefresh(
         isRefreshing = refreshingIds.isNotEmpty(),
         onRefresh = {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             onRefreshAllActive()
         },
-        topAppBarScrollBehavior = scrollBehavior,
-        contentPadding = PaddingValues(top = topInset),
-        refreshTexts = listOf("아래로 당겨 새로고침", "놓으면 새로고침", "배송 정보 업데이트 중...", "업데이트 완료"),
         modifier = Modifier.fillMaxSize()
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val isDualColumn = wideDualEnabled && maxWidth >= 600.dp
-        val singleSidePad = ((maxWidth - 600.dp) / 2f).coerceAtLeast(20.dp)
+            val isDualColumn = wideDualEnabled && maxWidth >= 600.dp
+            val singleSidePad = ((maxWidth - 600.dp) / 2f).coerceAtLeast(16.dp)
 
-        val summaryLeftContent: LazyListScope.() -> Unit = {
-            item(key = "stats_card") {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    cornerRadius = 20.dp,
-                    insideMargin = PaddingValues(16.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = "누적 배송 요약",
-                            style = MiuixTheme.textStyles.title4.copy(fontWeight = FontWeight.Bold),
-                            color = MiuixTheme.colorScheme.onSurface
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            StatBox("전체 송장", "${totalCount}건", MiuixTheme.colorScheme.primary, Modifier.weight(1f))
-                            StatBox("배송 완료", "${deliveredCount}건", Color(0xFF16A34A), Modifier.weight(1f))
-                            StatBox("보관함", "${archivedCount}건", Color(0xFF64748B), Modifier.weight(1f))
+            val summaryLeftContent: LazyListScope.() -> Unit = {
+                item(key = "stats_card") {
+                    ToraCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(20.dp)
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            BasicText(
+                                text = "누적 배송 요약",
+                                style = typo.titleSmall.copy(color = colors.textPrimary)
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                StatBox("전체 송장", "${totalCount}건", colors.brandPrimary, Modifier.weight(1f))
+                                StatBox("배송 완료", "${deliveredCount}건", colors.statusDelivered, Modifier.weight(1f))
+                                StatBox("보관함", "${archivedCount}건", colors.textSecondary, Modifier.weight(1f))
+                            }
+                            BasicText(
+                                text = "주요 이용 택배사 · $topCarrierSummary",
+                                style = typo.caption.copy(
+                                    color = colors.textSecondary,
+                                    fontFeatureSettings = "tnum"
+                                )
+                            )
                         }
-                        Text(
-                            text = "주요 이용 택배사: $topCarrierSummary",
-                            style = MiuixTheme.textStyles.footnote2.copy(fontFeatureSettings = "tnum"),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                        )
                     }
                 }
-            }
 
-            if (state.shipments.isNotEmpty()) {
-                item(key = "insights_card") {
-                    val topCarriers = remember(state.shipments) {
-                        state.shipments
-                            .groupBy { it.carrierId }
-                            .entries
-                            .sortedByDescending { it.value.size }
-                            .take(4)
-                    }
-                    val maxCarrierCount = (topCarriers.maxOfOrNull { it.value.size } ?: 1).coerceAtLeast(1)
+                if (state.shipments.isNotEmpty()) {
+                    item(key = "insights_card") {
+                        val topCarriers = remember(state.shipments) {
+                            state.shipments
+                                .groupBy { it.carrierId }
+                                .entries
+                                .sortedByDescending { it.value.size }
+                                .take(4)
+                        }
+                        val maxCarrierCount = (topCarriers.maxOfOrNull { it.value.size } ?: 1).coerceAtLeast(1)
 
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        cornerRadius = 20.dp,
-                        insideMargin = PaddingValues(16.dp)
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                text = "택배사별 이용 · 평균 배송 속도",
-                                style = MiuixTheme.textStyles.headline2.copy(fontWeight = FontWeight.Bold),
-                                color = MiuixTheme.colorScheme.onSurface
-                            )
-                            topCarriers.forEach { (carrierId, records) ->
-                                val carrier = KoreanCarrierCatalog.findById(carrierId)
-                                val name = carrier?.shortName ?: carrierId
-                                val avgHours = DeliveryIntelligence.computeAverageDeliveryHours(state.shipments, carrierId)
-                                val ratio = (records.size.toFloat() / maxCarrierCount.toFloat()).coerceIn(0.12f, 1f)
-                                val barColor = Color(carrier?.accentColorHex ?: 0xFF3482FF)
+                        ToraCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(20.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                BasicText(
+                                    text = "택배사별 이용 현황",
+                                    style = typo.titleSmall.copy(color = colors.textPrimary)
+                                )
+                                topCarriers.forEachIndexed { idx, (carrierId, records) ->
+                                    val carrier = KoreanCarrierCatalog.findById(carrierId)
+                                    val name = carrier?.shortName ?: carrierId
+                                    val avgHours = DeliveryIntelligence.computeAverageDeliveryHours(state.shipments, carrierId)
+                                    val ratio = (records.size.toFloat() / maxCarrierCount.toFloat()).coerceIn(0.12f, 1f)
+                                    val barColor = if (idx == 0) colors.brandPrimary else colors.textMuted.copy(alpha = 0.45f)
 
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            text = name,
-                                            style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.SemiBold),
-                                            color = MiuixTheme.colorScheme.onSurface
-                                        )
-                                        Text(
-                                            text = if (avgHours != null) {
-                                                "${records.size}건 · 평균 ${avgHours.toInt()}시간"
-                                            } else {
-                                                "${records.size}건"
-                                            },
-                                            style = MiuixTheme.textStyles.footnote2.copy(fontFeatureSettings = "tnum"),
-                                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(7.dp)
-                                            .clip(RoundedCornerShape(4.dp))
-                                            .background(MiuixTheme.colorScheme.surfaceContainerHigh)
-                                    ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            BasicText(
+                                                text = name,
+                                                style = typo.labelMedium.copy(
+                                                    color = colors.textPrimary,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            )
+                                            BasicText(
+                                                text = if (avgHours != null) {
+                                                    "${records.size}건 · 평균 ${avgHours.toInt()}시간"
+                                                } else "${records.size}건",
+                                                style = typo.caption.copy(
+                                                    color = colors.textSecondary,
+                                                    fontFeatureSettings = "tnum"
+                                                )
+                                            )
+                                        }
                                         Box(
                                             modifier = Modifier
-                                                .fillMaxWidth(ratio)
-                                                .fillMaxHeight()
-                                                .clip(RoundedCornerShape(4.dp))
-                                                .background(barColor)
-                                        )
+                                                .fillMaxWidth()
+                                                .height(6.dp)
+                                                .clip(CircleShape)
+                                                .background(colors.surfaceMuted)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth(ratio)
+                                                    .fillMaxHeight()
+                                                    .clip(CircleShape)
+                                                    .background(barColor)
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            item(key = "archive_search") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        label = "물품명 · 보낸이 · 송장번호 검색",
-                        singleLine = true,
-                        leadingIcon = {
-                            Icon(
-                                imageVector = MiuixIcons.Search,
-                                contentDescription = null,
-                                modifier = Modifier.padding(start = 8.dp).size(18.dp)
-                            )
-                        },
-                        trailingIcon = {
-                            if (query.isNotEmpty()) {
-                                IconButton(onClick = { query = "" }) {
-                                    Icon(
-                                        imageVector = MiuixIcons.Clear,
-                                        contentDescription = "지우기",
-                                        modifier = Modifier.size(18.dp)
-                                    )
+                item(key = "archive_search") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ToraTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            placeholder = "물품명 · 보낸이 · 송장번호 검색",
+                            backgroundColor = colors.surface,
+                            leadingIcon = {
+                                ToraMonoIcon(
+                                    icon = SolarBoldDuotoneIcons.Search,
+                                    contentDescription = null,
+                                    tint = colors.textMuted,
+                                    size = 18.dp
+                                )
+                            },
+                            trailingIcon = {
+                                if (query.isNotEmpty()) {
+                                    ToraIconButton(onClick = { query = "" }, size = 32.dp) {
+                                        ToraMonoIcon(
+                                            icon = SolarBoldDuotoneIcons.Clear,
+                                            contentDescription = "지우기",
+                                            tint = colors.textMuted,
+                                            size = 18.dp
+                                        )
+                                    }
                                 }
                             }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                        )
 
-                    TabRow(
-                        tabs = listOf("전체 기록", "보관함", "배송완료"),
-                        selectedTabIndex = scopeTab,
-                        onTabSelected = { scopeTab = it },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-
-        val archiveRightContent: LazyListScope.() -> Unit = {
-            if (isSelectionMode) {
-                item(key = "archive_selection_bar") {
-                    val visibleIds = remember(filtered) { filtered.map { it.id } }
-                    val allSelected = visibleIds.isNotEmpty() && visibleIds.all { it in selectedIds }
-                    SelectionActionBar(
-                        selectedCount = selectedIds.size,
-                        allSelected = allSelected,
-                        archiveLabel = if (scopeTab == 1) "활성 복원" else "보관",
-                        onToggleSelectAll = {
-                            if (allSelected) onSelectAll(emptyList()) else onSelectAll(visibleIds)
-                        },
-                        onArchiveSelected = onRestoreSelected,
-                        onDeleteSelected = onRequestDeleteSelected,
-                        onExitSelection = onClearSelection
-                    )
+                        ToraSegmentedTabs(
+                            tabs = listOf("전체 기록", "보관함", "배송완료"),
+                            selectedIndex = scopeTab,
+                            onTabSelected = { scopeTab = it }
+                        )
+                    }
                 }
             }
 
-            item(key = "archive_title") {
-                SmallTitle(text = "조회 내역 (${filtered.size}건)")
+            val archiveRightContent: LazyListScope.() -> Unit = {
+                if (isSelectionMode) {
+                    item(key = "archive_selection_bar") {
+                        val visibleIds = remember(filtered) { filtered.map { it.id } }
+                        val allSelected = visibleIds.isNotEmpty() && visibleIds.all { it in selectedIds }
+                        SelectionActionBar(
+                            selectedCount = selectedIds.size,
+                            allSelected = allSelected,
+                            archiveLabel = if (scopeTab == 1) "활성 복원" else "보관",
+                            onToggleSelectAll = {
+                                if (allSelected) onSelectAll(emptyList()) else onSelectAll(visibleIds)
+                            },
+                            onArchiveSelected = onRestoreSelected,
+                            onDeleteSelected = onRequestDeleteSelected,
+                            onExitSelection = onClearSelection
+                        )
+                    }
+                }
+
+                item(key = "archive_title") {
+                    ToraSectionHeader(title = "조회 내역 (${filtered.size}건)")
+                }
+
+                if (filtered.isEmpty()) {
+                    item(key = "archive_empty") {
+                        EmptyDataBanner(
+                            icon = ToraCustomIcons.ArchiveBox,
+                            title = "표시할 배송 기록이 없습니다",
+                            subtitle = "물품명이나 보낸이, 송장번호로\n이전 배송 내역을 검색할 수 있습니다"
+                        )
+                    }
+                } else {
+                    items(filtered, key = { it.id }) { shipment ->
+                        ShipmentSummaryCard(
+                            shipment = shipment,
+                            isRefreshing = shipment.id in refreshingIds,
+                            selectionMode = isSelectionMode,
+                            isSelected = shipment.id in selectedIds,
+                            onClick = {
+                                if (isSelectionMode) onToggleSelect(shipment.id)
+                                else onOpenShipmentDetail(shipment.id)
+                            },
+                            onLongClick = {
+                                if (!isSelectionMode) onEnterSelectionMode(shipment.id)
+                                else onToggleSelect(shipment.id)
+                            },
+                            onRefresh = { onRefreshShipment(shipment.id) },
+                            modifier = Modifier.animateItem()
+                        )
+                    }
+                }
             }
 
-            if (filtered.isEmpty()) {
-                item(key = "archive_empty") {
-                    EmptyDataBanner(
-                        icon = MiuixIcons.Folder,
-                        title = "표시할 배송 기록이 없습니다",
-                        subtitle = "물품명이나 보낸이, 송장번호로 이전 배송 내역을 검색할 수 있습니다."
+            if (isDualColumn) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        content = summaryLeftContent
+                    )
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        content = archiveRightContent
                     )
                 }
             } else {
-                items(filtered, key = { it.id }) { shipment ->
-                    ShipmentSummaryCard(
-                        shipment = shipment,
-                        isRefreshing = shipment.id in refreshingIds,
-                        selectionMode = isSelectionMode,
-                        isSelected = shipment.id in selectedIds,
-                        onClick = {
-                            if (isSelectionMode) onToggleSelect(shipment.id)
-                            else onOpenShipmentDetail(shipment.id)
-                        },
-                        onLongClick = {
-                            if (!isSelectionMode) onEnterSelectionMode(shipment.id)
-                            else onToggleSelect(shipment.id)
-                        },
-                        onRefresh = { onRefreshShipment(shipment.id) },
-                        modifier = Modifier.animateItem()
-                    )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = singleSidePad,
+                        end = singleSidePad,
+                        top = 8.dp,
+                        bottom = 24.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    summaryLeftContent()
+                    archiveRightContent()
                 }
             }
-        }
-
-        if (isDualColumn) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(20.dp)
-            ) {
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .overScrollVertical()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
-                    contentPadding = PaddingValues(top = topInset + 8.dp, bottom = bottomPad),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    content = summaryLeftContent
-                )
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .overScrollVertical()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
-                    contentPadding = PaddingValues(top = topInset + 8.dp, bottom = bottomPad),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    content = archiveRightContent
-                )
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .overScrollVertical()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection),
-                contentPadding = PaddingValues(
-                    start = singleSidePad,
-                    end = singleSidePad,
-                    top = topInset + 8.dp,
-                    bottom = bottomPad
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                summaryLeftContent()
-                archiveRightContent()
-            }
-        }
         }
     }
 }
@@ -395,23 +366,24 @@ private fun StatBox(
     color: Color,
     modifier: Modifier = Modifier
 ) {
+    val colors = ToraTheme.colors
+    val typo = ToraTheme.typography
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Text(
+        BasicText(
             text = value,
-            style = MiuixTheme.textStyles.title3.copy(
+            style = typo.titleMedium.copy(
+                color = color,
                 fontWeight = FontWeight.Bold,
                 fontFeatureSettings = "tnum"
-            ),
-            color = color
+            )
         )
-        Text(
+        BasicText(
             text = label,
-            style = MiuixTheme.textStyles.footnote2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+            style = typo.caption.copy(color = colors.textSecondary)
         )
     }
 }
