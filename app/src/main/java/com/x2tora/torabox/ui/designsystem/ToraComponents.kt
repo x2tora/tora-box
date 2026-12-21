@@ -68,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -261,12 +262,13 @@ fun ToraBottomBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
-                .padding(horizontal = 8.dp),
+                .height(66.dp)
+                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEachIndexed { idx, item ->
                 val selected = idx == selectedIndex
+                val isCenterPrimary = items.size == 3 && idx == 1
                 val interactionSource = remember { MutableInteractionSource() }
                 val pressed by interactionSource.collectIsPressedAsState()
                 val scale by animateFloatAsState(
@@ -291,68 +293,105 @@ fun ToraBottomBar(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Box {
-                        if (selected) {
-                            ToraDuotoneIcon(
-                                icon = item.icon,
-                                contentDescription = item.label,
-                                size = 24.dp
-                            )
-                        } else {
+                    if (isCenterPrimary) {
+                        Row(
+                            modifier = Modifier
+                                .height(42.dp)
+                                .clip(CircleShape)
+                                .background(colors.brandPrimary)
+                                .padding(horizontal = 18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
                             ToraMonoIcon(
                                 icon = item.icon,
                                 contentDescription = item.label,
-                                tint = colors.textMuted,
-                                size = 24.dp,
-                                secondaryAlpha = 0.25f
+                                tint = colors.brandOnPrimary,
+                                size = 19.dp
+                            )
+                            BasicText(
+                                text = item.label,
+                                style = typo.labelMedium.copy(
+                                    color = colors.brandOnPrimary,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                maxLines = 1
                             )
                         }
-                        if (item.badgeCount > 0) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .offset(x = 8.dp, y = (-4).dp)
-                                    .height(16.dp)
-                                    .widthIn(min = 16.dp)
-                                    .background(colors.badgeAlert, CircleShape)
-                                    .padding(horizontal = 4.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (item.badgeCount > 99) {
-                                    BasicText(
-                                        text = "99+",
-                                        style = TextStyle(
-                                            fontFamily = WantedSansFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 10.sp,
-                                            color = Color.White,
-                                            fontFeatureSettings = "tnum"
-                                        ),
-                                        maxLines = 1
-                                    )
-                                } else {
-                                    ToraOdometerText(
-                                        count = item.badgeCount,
-                                        style = TextStyle(
-                                            fontFamily = WantedSansFamily,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 10.sp,
-                                            color = Color.White
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (selected) colors.brandSoft else Color.Transparent)
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (selected) {
+                                ToraDuotoneIcon(
+                                    icon = item.icon,
+                                    contentDescription = item.label,
+                                    size = 22.dp,
+                                    primaryColor = colors.brandTextOnSoft,
+                                    secondaryColor = colors.brandPrimary,
+                                    secondaryAlpha = 0.35f
+                                )
+                            } else {
+                                ToraMonoIcon(
+                                    icon = item.icon,
+                                    contentDescription = item.label,
+                                    tint = colors.textMuted,
+                                    size = 22.dp,
+                                    secondaryAlpha = 0.25f
+                                )
+                            }
+                            if (item.badgeCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = 12.dp, y = (-4).dp)
+                                        .height(17.dp)
+                                        .widthIn(min = 17.dp)
+                                        .background(colors.badgeAlert, CircleShape)
+                                        .padding(horizontal = 4.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (item.badgeCount > 99) {
+                                        BasicText(
+                                            text = "99+",
+                                            style = TextStyle(
+                                                fontFamily = WantedSansFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 10.sp,
+                                                color = Color.White,
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            maxLines = 1
                                         )
-                                    )
+                                    } else {
+                                        ToraOdometerText(
+                                            count = item.badgeCount,
+                                            style = TextStyle(
+                                                fontFamily = WantedSansFamily,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 10.sp,
+                                                color = Color.White
+                                            )
+                                        )
+                                    }
                                 }
                             }
                         }
+                        Spacer(modifier = Modifier.height(2.dp))
+                        BasicText(
+                            text = item.label,
+                            style = typo.caption.copy(
+                                fontSize = 11.5.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (selected) colors.textPrimary else colors.textMuted
+                            ),
+                            maxLines = 1
+                        )
                     }
-                    Spacer(modifier = Modifier.height(3.dp))
-                    BasicText(
-                        text = item.label,
-                        style = typo.caption.copy(
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (selected) colors.textPrimary else colors.textMuted
-                        ),
-                        maxLines = 1
-                    )
                 }
             }
         }
@@ -369,10 +408,11 @@ fun ToraCard(
     shape: Shape = ToraShapes.card,
     backgroundColor: Color = ToraTheme.colors.surface,
     borderColor: Color = ToraTheme.colors.border,
-    contentPadding: PaddingValues = PaddingValues(16.dp),
+    contentPadding: PaddingValues = PaddingValues(18.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val isDark = ToraTheme.isDark
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val clickModifier = if (onClick != null) {
@@ -382,13 +422,23 @@ fun ToraCard(
             onClick = onClick
         )
     } else Modifier
+    val elevationModifier = if (!isDark) {
+        Modifier.shadow(
+            elevation = 2.dp,
+            shape = shape,
+            clip = false,
+            ambientColor = Color(0x140F172A),
+            spotColor = Color(0x120F172A)
+        )
+    } else Modifier
 
     Column(
         modifier = modifier
-            .toraPressScale(pressed = onClick != null && pressed, pressedScale = 0.97f)
+            .toraPressScale(pressed = onClick != null && pressed, pressedScale = 0.975f)
+            .then(elevationModifier)
             .clip(shape)
             .background(backgroundColor, shape)
-            .border(1.dp, borderColor, shape)
+            .border(if (isDark) 1.dp else 0.75.dp, borderColor, shape)
             .then(clickModifier)
             .padding(contentPadding),
         content = content
@@ -426,6 +476,7 @@ fun ToraSectionHeader(
         BasicText(
             text = title,
             style = typo.labelMedium.copy(
+                fontSize = 13.5.sp,
                 color = colors.textSecondary,
                 fontWeight = FontWeight.SemiBold
             ),
@@ -750,7 +801,7 @@ fun ToraBadge(
         BasicText(
             text = text,
             style = typo.labelMedium.copy(
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = contentColor,
                 fontFeatureSettings = "tnum"

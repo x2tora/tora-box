@@ -47,62 +47,62 @@ data class ToraColors(
 )
 
 val ToraLightColors = ToraColors(
-    canvas = Color(0xFFF5F6F8),
+    canvas = Color(0xFFF2F4F6),
     surface = Color(0xFFFFFFFF),
-    surfaceMuted = Color(0xFFECEFF3),
-    border = Color(0x12000000),
-    textPrimary = Color(0xFF14161A),
-    textSecondary = Color(0xFF525866),
-    textMuted = Color(0xFF868E9E),
-    brandPrimary = Color(0xFF4625EB),
+    surfaceMuted = Color(0xFFF0F2F5),
+    border = Color(0x140F172A),
+    textPrimary = Color(0xFF111827),
+    textSecondary = Color(0xFF4B5563),
+    textMuted = Color(0xFF6B7280),
+    brandPrimary = Color(0xFF2563EB),
     brandOnPrimary = Color(0xFFFFFFFF),
-    brandSoft = Color(0xFFEFEBFD),
-    brandTextOnSoft = Color(0xFF4625EB),
-    iconPrimary = Color(0xFF281345),
-    iconSecondary = Color(0xFF4625EB),
-    iconSecondaryAlpha = 0.5f,
+    brandSoft = Color(0xFFEFF6FF),
+    brandTextOnSoft = Color(0xFF1D4ED8),
+    iconPrimary = Color(0xFF1E293B),
+    iconSecondary = Color(0xFF2563EB),
+    iconSecondaryAlpha = 0.42f,
     statusTransit = Color(0xFF2563EB),
     statusOutForDelivery = Color(0xFFD97706),
     statusDelivered = Color(0xFF059669),
     statusError = Color(0xFFDC2626),
-    snackbarBackground = Color(0xFF1C1F26),
+    snackbarBackground = Color(0xFF111827),
     snackbarContent = Color(0xFFFFFFFF),
-    snackbarAction = Color(0xFFE4DBFE),
+    snackbarAction = Color(0xFF93C5FD),
     badgeAlert = Color(0xFFDC2626),
     isDark = false
 )
 
 val ToraDarkColors = ToraColors(
-    canvas = Color(0xFF0F1014),
-    surface = Color(0xFF181A20),
-    surfaceMuted = Color(0xFF22252E),
-    border = Color(0x14FFFFFF),
-    textPrimary = Color(0xFFF3F4F6),
-    textSecondary = Color(0xFFA1A7B5),
-    textMuted = Color(0xFF6E7585),
-    brandPrimary = Color(0xFF6F57FF),
+    canvas = Color(0xFF0B0D11),
+    surface = Color(0xFF161922),
+    surfaceMuted = Color(0xFF202430),
+    border = Color(0x1CFFFFFF),
+    textPrimary = Color(0xFFF8FAFC),
+    textSecondary = Color(0xFFB4BCCB),
+    textMuted = Color(0xFF8892A4),
+    brandPrimary = Color(0xFF3B82F6),
     brandOnPrimary = Color(0xFFFFFFFF),
-    brandSoft = Color(0xFF231E3D),
-    brandTextOnSoft = Color(0xFFD5C9FF),
-    iconPrimary = Color(0xFFE4DBFE),
-    iconSecondary = Color(0xFF6F57FF),
-    iconSecondaryAlpha = 0.5f,
+    brandSoft = Color(0xFF172554),
+    brandTextOnSoft = Color(0xFF93C5FD),
+    iconPrimary = Color(0xFFE2E8F0),
+    iconSecondary = Color(0xFF60A5FA),
+    iconSecondaryAlpha = 0.45f,
     statusTransit = Color(0xFF60A5FA),
     statusOutForDelivery = Color(0xFFFBBF24),
     statusDelivered = Color(0xFF34D399),
     statusError = Color(0xFFF87171),
-    snackbarBackground = Color(0xFF272A35),
-    snackbarContent = Color(0xFFF3F4F6),
-    snackbarAction = Color(0xFFE4DBFE),
+    snackbarBackground = Color(0xFF242938),
+    snackbarContent = Color(0xFFF8FAFC),
+    snackbarAction = Color(0xFF93C5FD),
     badgeAlert = Color(0xFFEF4444),
     isDark = true
 )
 
 val ToraAmoledColors = ToraDarkColors.copy(
     canvas = Color(0xFF000000),
-    surface = Color(0xFF101216),
-    surfaceMuted = Color(0xFF1A1D24),
-    border = Color(0x1AFFFFFF)
+    surface = Color(0xFF11131A),
+    surfaceMuted = Color(0xFF1B1F2A),
+    border = Color(0x22FFFFFF)
 )
 
 val WantedSansFamily = FontFamily(
@@ -117,53 +117,54 @@ data class ToraTypography(
     val titleLarge: TextStyle = TextStyle(
         fontFamily = WantedSansFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.4).sp
+        fontSize = 28.sp,
+        lineHeight = 35.sp,
+        letterSpacing = (-0.5).sp
     ),
     val titleMedium: TextStyle = TextStyle(
         fontFamily = WantedSansFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp,
-        lineHeight = 26.sp,
-        letterSpacing = (-0.2).sp
+        fontWeight = FontWeight.Bold,
+        fontSize = 21.sp,
+        lineHeight = 28.sp,
+        letterSpacing = (-0.3).sp
     ),
     val titleSmall: TextStyle = TextStyle(
         fontFamily = WantedSansFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 17.sp,
-        lineHeight = 23.sp,
-        letterSpacing = (-0.1).sp
+        fontSize = 17.5.sp,
+        lineHeight = 24.sp,
+        letterSpacing = (-0.2).sp
     ),
     val bodyLarge: TextStyle = TextStyle(
         fontFamily = WantedSansFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 15.sp,
-        lineHeight = 21.sp
+        fontSize = 16.sp,
+        lineHeight = 23.sp,
+        letterSpacing = (-0.1).sp
     ),
     val bodyMedium: TextStyle = TextStyle(
         fontFamily = WantedSansFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp
+        fontSize = 14.5.sp,
+        lineHeight = 21.sp
     ),
     val labelLarge: TextStyle = TextStyle(
         fontFamily = WantedSansFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 18.sp
+        fontSize = 14.5.sp,
+        lineHeight = 20.sp
     ),
     val labelMedium: TextStyle = TextStyle(
         fontFamily = WantedSansFamily,
         fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
+        fontSize = 13.sp,
+        lineHeight = 18.sp
     ),
     val caption: TextStyle = TextStyle(
         fontFamily = WantedSansFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 11.sp,
-        lineHeight = 14.sp
+        fontSize = 12.sp,
+        lineHeight = 16.sp
     )
 )
 

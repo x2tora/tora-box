@@ -60,15 +60,15 @@ object ShipmentShareRenderer {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        val bgColor = if (isDark) Color.parseColor("#0F1014") else Color.parseColor("#F5F6F8")
-        val cardColor = if (isDark) Color.parseColor("#181A20") else Color.parseColor("#FFFFFF")
-        val borderColor = if (isDark) Color.parseColor("#24FFFFFF") else Color.parseColor("#1A000000")
-        val textPrimary = if (isDark) Color.parseColor("#F3F4F6") else Color.parseColor("#14161A")
-        val textSecondary = if (isDark) Color.parseColor("#A1A7B5") else Color.parseColor("#525866")
-        val textMuted = if (isDark) Color.parseColor("#6E7585") else Color.parseColor("#868E9E")
-        val brandColor = if (isDark) Color.parseColor("#6F57FF") else Color.parseColor("#4625EB")
-        val brandSoft = if (isDark) Color.parseColor("#231E3D") else Color.parseColor("#EFEBFD")
-        val brandOnSoft = if (isDark) Color.parseColor("#D5C9FF") else Color.parseColor("#4625EB")
+        val bgColor = if (isDark) Color.parseColor("#0B0D11") else Color.parseColor("#F2F4F6")
+        val cardColor = if (isDark) Color.parseColor("#161922") else Color.parseColor("#FFFFFF")
+        val borderColor = if (isDark) Color.parseColor("#24FFFFFF") else Color.parseColor("#180F172A")
+        val textPrimary = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#111827")
+        val textSecondary = if (isDark) Color.parseColor("#B4BCCB") else Color.parseColor("#4B5563")
+        val textMuted = if (isDark) Color.parseColor("#8892A4") else Color.parseColor("#6B7280")
+        val brandColor = if (isDark) Color.parseColor("#3B82F6") else Color.parseColor("#2563EB")
+        val brandSoft = if (isDark) Color.parseColor("#172554") else Color.parseColor("#EFF6FF")
+        val brandOnSoft = if (isDark) Color.parseColor("#93C5FD") else Color.parseColor("#1D4ED8")
 
         val accentColor = when (shipment.currentPhase) {
             StandardDeliveryPhase.DELIVERED -> if (isDark) Color.parseColor("#34D399") else Color.parseColor("#059669")
@@ -253,12 +253,12 @@ object ShipmentShareRenderer {
         )
         val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, sizePx, sizePx, hints)
         val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-        val darkIndigo = Color.parseColor("#281345")
+        val darkInk = Color.parseColor("#111827")
         val pixels = IntArray(sizePx * sizePx)
         for (y in 0 until sizePx) {
             val offset = y * sizePx
             for (x in 0 until sizePx) {
-                pixels[offset + x] = if (matrix.get(x, y)) darkIndigo else Color.WHITE
+                pixels[offset + x] = if (matrix.get(x, y)) darkInk else Color.WHITE
             }
         }
         bitmap.setPixels(pixels, 0, sizePx, 0, 0, sizePx, sizePx)
@@ -325,7 +325,7 @@ fun QrCodeShareDialog(
                     )
                 )
                 BasicText(
-                    text = "$carrierShort · ${shipment.waybillNumber}",
+                    text = "$carrierShort · ${formatReadableWaybill(shipment.waybillNumber)}",
                     style = typo.labelMedium.copy(
                         color = colors.textSecondary,
                         fontFeatureSettings = "tnum",

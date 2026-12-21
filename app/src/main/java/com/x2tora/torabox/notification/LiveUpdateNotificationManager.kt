@@ -108,7 +108,7 @@ object LiveUpdateNotificationManager {
             isDelivered -> 0xFF059669.toInt()
             record.currentPhase == StandardDeliveryPhase.EXCEPTION -> 0xFFDC2626.toInt()
             record.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY -> 0xFFD97706.toInt()
-            else -> 0xFF4625EB.toInt()
+            else -> 0xFF2563EB.toInt()
         }
         val inactiveColorInt = 0x448E99A8
 

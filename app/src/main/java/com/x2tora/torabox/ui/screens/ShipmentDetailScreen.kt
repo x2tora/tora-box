@@ -56,6 +56,7 @@ import com.x2tora.torabox.ui.components.ConfirmActionDialog
 import com.x2tora.torabox.ui.components.EmptyDataBanner
 import com.x2tora.torabox.ui.components.QrCodeShareDialog
 import com.x2tora.torabox.ui.components.ShipmentShareRenderer
+import com.x2tora.torabox.ui.components.formatReadableWaybill
 import com.x2tora.torabox.ui.components.phaseSemanticColor
 import com.x2tora.torabox.ui.designsystem.TimelineEventSkeleton
 import com.x2tora.torabox.ui.designsystem.ToraBadge
@@ -272,8 +273,57 @@ fun ShipmentDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     item(key = "hero_detail") {
-                        ToraCard(contentPadding = PaddingValues(18.dp)) {
+                        val carrierAccent = remember(carrier?.accentColorHex, shipment.colorHex, isDarkTheme) {
+                            androidx.compose.ui.graphics.Color(carrier?.accentColorHex ?: shipment.colorHex)
+                        }
+                        val formattedWaybill = remember(shipment.waybillNumber) {
+                            formatReadableWaybill(shipment.waybillNumber)
+                        }
+                        ToraCard(contentPadding = PaddingValues(20.dp)) {
                             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                // Boarding-pass status accent bar
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(4.dp)
+                                        .clip(CircleShape)
+                                        .background(semanticColor)
+                                )
+
+                                // Status-first headline
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(10.dp)
+                                                .clip(CircleShape)
+                                                .background(semanticColor)
+                                        )
+                                        BasicText(
+                                            text = shipment.currentStatusLabel.ifBlank { shipment.currentPhase.label },
+                                            style = typo.titleMedium.copy(
+                                                color = semanticColor,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        )
+                                    }
+                                    if (shipment.estimatedDeliveryLabel.isNotBlank()) {
+                                        ToraBadge(
+                                            text = shipment.estimatedDeliveryLabel,
+                                            backgroundColor = colors.brandSoft,
+                                            contentColor = colors.brandTextOnSoft
+                                        )
+                                    }
+                                }
+
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -283,22 +333,33 @@ fun ShipmentDetailScreen(
                                         modifier = Modifier
                                             .size(48.dp)
                                             .clip(ToraShapes.control)
-                                            .background(colors.brandSoft),
+                                            .background(carrierAccent.copy(alpha = if (isDarkTheme) 0.18f else 0.11f))
+                                            .border(
+                                                1.dp,
+                                                carrierAccent.copy(alpha = if (isDarkTheme) 0.28f else 0.18f),
+                                                ToraShapes.control
+                                            ),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         ToraDuotoneIcon(
                                             icon = ToraBoxIconCatalog.resolveIcon(shipment.iconKey),
                                             contentDescription = null,
-                                            size = 26.dp
+                                            size = 26.dp,
+                                            primaryColor = carrierAccent,
+                                            secondaryColor = carrierAccent,
+                                            secondaryAlpha = 0.35f
                                         )
                                     }
                                     Column(
                                         modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         BasicText(
                                             text = shipment.displayTitle(carrierShort),
-                                            style = typo.titleMedium.copy(color = colors.textPrimary)
+                                            style = typo.titleSmall.copy(
+                                                color = colors.textPrimary,
+                                                fontWeight = FontWeight.Bold
+                                            )
                                         )
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
@@ -312,7 +373,7 @@ fun ShipmentDetailScreen(
                                                 .padding(vertical = 2.dp)
                                         ) {
                                             BasicText(
-                                                text = "${carrier?.nameKo ?: shipment.carrierId} · ${shipment.waybillNumber}",
+                                                text = "${carrier?.nameKo ?: shipment.carrierId} · $formattedWaybill",
                                                 style = typo.labelMedium.copy(
                                                     color = colors.textSecondary,
                                                     fontFeatureSettings = "tnum"
@@ -328,38 +389,28 @@ fun ShipmentDetailScreen(
                                     }
                                 }
 
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    ToraBadge(
-                                        text = shipment.currentStatusLabel.ifBlank { shipment.currentPhase.label },
-                                        backgroundColor = semanticColor.copy(alpha = 0.12f),
-                                        contentColor = semanticColor
-                                    )
-                                    shipment.anomalyType?.let { anomaly ->
-                                        ToraBadge(
-                                            text = "${anomaly.badgeText} · ${anomaly.label}",
-                                            backgroundColor = colors.statusError.copy(alpha = 0.12f),
-                                            contentColor = colors.statusError
-                                        )
-                                    }
-                                    if (shipment.estimatedDeliveryLabel.isNotBlank()) {
-                                        ToraBadge(
-                                            text = shipment.estimatedDeliveryLabel,
-                                            backgroundColor = colors.brandSoft,
-                                            contentColor = colors.brandTextOnSoft
-                                        )
-                                    }
-                                    if (shipment.lastSyncSource.isNotBlank()) {
-                                        val diag = if (shipment.lastLatencyMs > 0L) {
-                                            "${shipment.lastSyncSource} · ${shipment.lastLatencyMs}ms"
-                                        } else shipment.lastSyncSource
-                                        ToraBadge(
-                                            text = diag,
-                                            backgroundColor = colors.surfaceMuted,
-                                            contentColor = colors.textSecondary
-                                        )
+                                if (shipment.anomalyType != null || shipment.lastSyncSource.isNotBlank()) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        shipment.anomalyType?.let { anomaly ->
+                                            ToraBadge(
+                                                text = "${anomaly.badgeText} · ${anomaly.label}",
+                                                backgroundColor = colors.statusError.copy(alpha = 0.12f),
+                                                contentColor = colors.statusError
+                                            )
+                                        }
+                                        if (shipment.lastSyncSource.isNotBlank()) {
+                                            val diag = if (shipment.lastLatencyMs > 0L) {
+                                                "${shipment.lastSyncSource} · ${shipment.lastLatencyMs}ms"
+                                            } else shipment.lastSyncSource
+                                            ToraBadge(
+                                                text = diag,
+                                                backgroundColor = colors.surfaceMuted,
+                                                contentColor = colors.textSecondary
+                                            )
+                                        }
                                     }
                                 }
 
@@ -841,19 +892,52 @@ fun ShipmentDetailScreen(
                         }
                     } else {
                         item(key = "timeline_card") {
-                            ToraCard(contentPadding = PaddingValues(16.dp)) {
+                            ToraCard(contentPadding = PaddingValues(18.dp)) {
                                 Column {
                                     shipment.events.forEachIndexed { idx, event ->
                                         val isLatest = idx == 0
                                         val isLast = idx == shipment.events.lastIndex
                                         val evColor = phaseSemanticColor(event.phase)
+                                        val timeParts = event.displayTime.trim().split(" ", limit = 2)
+                                        val datePart = timeParts.getOrNull(0).orEmpty().removePrefix("2026.").removePrefix("2025.")
+                                        val clockPart = timeParts.getOrNull(1).orEmpty()
 
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .height(IntrinsicSize.Min),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
+                                            // Scannable left time column
+                                            Column(
+                                                horizontalAlignment = Alignment.End,
+                                                modifier = Modifier
+                                                    .width(52.dp)
+                                                    .padding(top = 1.dp)
+                                            ) {
+                                                if (datePart.isNotBlank()) {
+                                                    BasicText(
+                                                        text = datePart,
+                                                        style = typo.caption.copy(
+                                                            color = if (isLatest) colors.textPrimary else colors.textSecondary,
+                                                            fontWeight = if (isLatest) FontWeight.SemiBold else FontWeight.Normal,
+                                                            fontFeatureSettings = "tnum"
+                                                        ),
+                                                        maxLines = 1
+                                                    )
+                                                }
+                                                if (clockPart.isNotBlank()) {
+                                                    BasicText(
+                                                        text = clockPart,
+                                                        style = typo.caption.copy(
+                                                            color = colors.textMuted,
+                                                            fontFeatureSettings = "tnum"
+                                                        ),
+                                                        maxLines = 1
+                                                    )
+                                                }
+                                            }
+
                                             // Vertical Route Track spine
                                             Column(
                                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -864,9 +948,9 @@ fun ShipmentDetailScreen(
                                                 Spacer(modifier = Modifier.height(4.dp))
                                                 Box(
                                                     modifier = Modifier
-                                                        .size(if (isLatest) 12.dp else 8.dp)
+                                                        .size(if (isLatest) 13.dp else 9.dp)
                                                         .clip(CircleShape)
-                                                        .background(if (isLatest) colors.surface else evColor.copy(alpha = 0.7f))
+                                                        .background(if (isLatest) colors.surface else evColor.copy(alpha = 0.8f))
                                                         .then(
                                                             if (isLatest) Modifier.border(3.dp, evColor, CircleShape)
                                                             else Modifier
@@ -886,12 +970,12 @@ fun ShipmentDetailScreen(
                                             Column(
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .padding(bottom = if (isLast) 0.dp else 18.dp),
+                                                    .padding(bottom = if (isLast) 0.dp else 20.dp),
                                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
                                                 Row(
                                                     modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                                                     verticalAlignment = Alignment.CenterVertically
                                                 ) {
                                                     ToraBadge(
@@ -899,26 +983,18 @@ fun ShipmentDetailScreen(
                                                         backgroundColor = if (isLatest) evColor.copy(alpha = 0.14f) else colors.surfaceMuted,
                                                         contentColor = if (isLatest) evColor else colors.textSecondary
                                                     )
-                                                    if (event.displayTime.isNotBlank()) {
+                                                    if (event.location.isNotBlank()) {
                                                         BasicText(
-                                                            text = event.displayTime,
-                                                            style = typo.caption.copy(
-                                                                color = colors.textMuted,
-                                                                fontFeatureSettings = "tnum"
-                                                            )
+                                                            text = event.location,
+                                                            style = typo.bodyLarge.copy(
+                                                                color = colors.textPrimary,
+                                                                fontWeight = if (isLatest) FontWeight.Bold else FontWeight.Medium
+                                                            ),
+                                                            modifier = Modifier.weight(1f)
                                                         )
                                                     }
                                                 }
-                                                if (event.location.isNotBlank()) {
-                                                    BasicText(
-                                                        text = event.location,
-                                                        style = typo.bodyLarge.copy(
-                                                            color = colors.textPrimary,
-                                                            fontWeight = if (isLatest) FontWeight.SemiBold else FontWeight.Medium
-                                                        )
-                                                    )
-                                                }
-                                                if (event.description.isNotBlank()) {
+                                                if (event.description.isNotBlank() && event.description != event.statusName) {
                                                     BasicText(
                                                         text = event.description,
                                                         style = typo.bodyMedium.copy(color = colors.textSecondary)

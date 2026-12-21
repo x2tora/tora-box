@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.domain.ShipmentCsvExporter
@@ -777,13 +778,18 @@ private fun StatBox(
             count = count,
             suffix = "건",
             style = typo.titleMedium.copy(
+                fontSize = 24.sp,
+                lineHeight = 30.sp,
                 color = color,
                 fontWeight = FontWeight.Bold
             )
         )
         BasicText(
             text = label,
-            style = typo.caption.copy(color = colors.textSecondary)
+            style = typo.labelMedium.copy(
+                color = colors.textSecondary,
+                fontWeight = FontWeight.Medium
+            )
         )
     }
 }

@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.model.CarrierInfo
@@ -76,6 +78,19 @@ import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+
+fun formatReadableWaybill(raw: String): String {
+    val clean = raw.trim()
+    if (!clean.all(Char::isDigit)) return clean
+    return when (clean.length) {
+        10 -> "${clean.substring(0, 3)}-${clean.substring(3, 6)}-${clean.substring(6)}"
+        11 -> "${clean.substring(0, 3)}-${clean.substring(3, 7)}-${clean.substring(7)}"
+        12 -> "${clean.substring(0, 4)}-${clean.substring(4, 8)}-${clean.substring(8)}"
+        13 -> "${clean.substring(0, 5)}-${clean.substring(5, 9)}-${clean.substring(9)}"
+        14 -> "${clean.substring(0, 4)}-${clean.substring(4, 8)}-${clean.substring(8, 12)}-${clean.substring(12)}"
+        else -> clean
+    }
+}
 
 @Composable
 fun phaseSemanticColor(phase: StandardDeliveryPhase): Color {
@@ -313,10 +328,17 @@ fun ShipmentSummaryCard(
     }
     val carrier: CarrierInfo? = KoreanCarrierCatalog.findById(shipment.carrierId)
     val carrierShort = carrier?.shortName ?: shipment.carrierId
+    val isDark = ToraTheme.isDark
+    val carrierAccent = remember(carrier?.accentColorHex, shipment.colorHex, isDark) {
+        val rawHex = carrier?.accentColorHex ?: shipment.colorHex
+        val base = Color(rawHex)
+        if (isDark) base.copy(alpha = 0.92f) else base
+    }
     val semanticColor = phaseSemanticColor(shipment.currentPhase)
     val latestEvent = shipment.events.firstOrNull()
     val pipeline = carrier?.stagePipeline.orEmpty()
     val titleText = shipment.displayTitle(carrierShort)
+    val formattedWaybill = remember(shipment.waybillNumber) { formatReadableWaybill(shipment.waybillNumber) }
     val liveAnomaly = remember(
         shipment.id,
         shipment.anomalyType,
@@ -344,6 +366,16 @@ fun ShipmentSummaryCard(
         }
     }
 
+    val cardShadowMod = if (!isDark) {
+        Modifier.shadow(
+            elevation = 2.dp,
+            shape = ToraShapes.card,
+            clip = false,
+            ambientColor = Color(0x140F172A),
+            spotColor = Color(0x120F172A)
+        )
+    } else Modifier
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -351,10 +383,11 @@ fun ShipmentSummaryCard(
                 contentDescription = cardAccessibilityLabel
             }
             .toraPressScale(pressed = cardPressed, pressedScale = 0.975f)
+            .then(cardShadowMod)
             .clip(ToraShapes.card)
             .background(colors.surface, ToraShapes.card)
             .border(
-                width = if (selectionMode && isSelected) 1.5.dp else 1.dp,
+                width = if (selectionMode && isSelected) 1.5.dp else if (isDark) 1.dp else 0.75.dp,
                 color = if (selectionMode && isSelected) colors.brandPrimary else colors.border,
                 shape = ToraShapes.card
             )
@@ -369,31 +402,40 @@ fun ShipmentSummaryCard(
                     }
                 }
             )
-            .padding(16.dp),
+            .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
+            // Carrier-branded color avatar
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(46.dp)
                     .clip(ToraShapes.control)
-                    .background(colors.brandSoft),
+                    .background(carrierAccent.copy(alpha = if (isDark) 0.18f else 0.11f))
+                    .border(
+                        width = 1.dp,
+                        color = carrierAccent.copy(alpha = if (isDark) 0.28f else 0.18f),
+                        shape = ToraShapes.control
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 ToraDuotoneIcon(
                     icon = ToraBoxIconCatalog.resolveIcon(shipment.iconKey),
                     contentDescription = titleText,
-                    size = 24.dp
+                    size = 24.dp,
+                    primaryColor = carrierAccent,
+                    secondaryColor = carrierAccent,
+                    secondaryAlpha = 0.35f
                 )
             }
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -410,10 +452,12 @@ fun ShipmentSummaryCard(
                     BasicText(
                         text = titleText,
                         style = typo.bodyLarge.copy(
-                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 16.5.sp,
+                            lineHeight = 22.sp,
+                            fontWeight = FontWeight.Bold,
                             color = colors.textPrimary
                         ),
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -421,7 +465,7 @@ fun ShipmentSummaryCard(
                 val subLine = buildString {
                     append(carrierShort)
                     append(" · ")
-                    append(shipment.waybillNumber)
+                    append(formattedWaybill)
                     if (shipment.senderName.isNotBlank()) {
                         append(" · ")
                         append(shipment.senderName)
@@ -430,7 +474,7 @@ fun ShipmentSummaryCard(
                 val copyCallback = if (!selectionMode) onCopyWaybill else null
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     BasicText(
                         text = subLine,
@@ -460,7 +504,7 @@ fun ShipmentSummaryCard(
                                 icon = if (copiedFeedback) SolarBoldDuotoneIcons.Check else SolarBoldDuotoneIcons.Copy,
                                 contentDescription = "송장번호 복사",
                                 tint = if (copiedFeedback) colors.statusDelivered else colors.textMuted,
-                                size = 12.dp
+                                size = 13.dp
                             )
                         }
                     }
@@ -536,11 +580,29 @@ fun ShipmentSummaryCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    ToraBadge(
-                        text = shipment.currentStatusLabel.ifBlank { shipment.currentPhase.label },
-                        backgroundColor = semanticColor.copy(alpha = 0.12f),
-                        contentColor = semanticColor
-                    )
+                    Row(
+                        modifier = Modifier
+                            .clip(ToraShapes.badge)
+                            .background(semanticColor.copy(alpha = if (isDark) 0.18f else 0.11f))
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(semanticColor)
+                        )
+                        BasicText(
+                            text = shipment.currentStatusLabel.ifBlank { shipment.currentPhase.label },
+                            style = typo.caption.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = semanticColor
+                            ),
+                            maxLines = 1
+                        )
+                    }
                     if (quickActions.isNotEmpty()) {
                         Box {
                             Box(
@@ -573,41 +635,70 @@ fun ShipmentSummaryCard(
             }
         }
 
+        // Recessed live scan & ETA highlight strip (puts key status front-and-center)
         val hasEta = shipment.estimatedDeliveryLabel.isNotBlank()
         val hasTag = shipment.groupTag.isNotBlank()
-        if (liveAnomaly != null || hasEta || hasTag || isRefreshing) {
-            Row(
+        val eventSummary = latestEvent?.let { ev ->
+            listOf(ev.location, ev.description)
+                .filter { it.isNotBlank() }
+                .joinToString(" · ")
+                .ifBlank { ev.statusName }
+        }.orEmpty()
+
+        if (eventSummary.isNotBlank() || liveAnomaly != null || hasEta || hasTag || isRefreshing) {
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (isRefreshing) Modifier.clip(ToraShapes.badge).toraShimmer() else Modifier),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .clip(ToraShapes.control)
+                    .background(
+                        if (liveAnomaly != null) colors.statusError.copy(alpha = if (isDark) 0.14f else 0.07f)
+                        else colors.surfaceMuted.copy(alpha = if (isDark) 0.75f else 0.72f)
+                    )
+                    .then(if (isRefreshing) Modifier.toraShimmer() else Modifier)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                if (isRefreshing) {
-                    ToraBadge(
-                        text = "업데이트 중",
-                        backgroundColor = colors.brandSoft,
-                        contentColor = colors.brandTextOnSoft
-                    )
-                } else if (liveAnomaly != null) {
-                    ToraBadge(
-                        text = liveAnomaly.badgeText,
-                        backgroundColor = colors.statusError.copy(alpha = 0.12f),
-                        contentColor = colors.statusError
-                    )
-                } else if (hasEta) {
-                    ToraBadge(
-                        text = shipment.estimatedDeliveryLabel,
-                        backgroundColor = colors.brandSoft,
-                        contentColor = colors.brandTextOnSoft
+                if (eventSummary.isNotBlank()) {
+                    BasicText(
+                        text = eventSummary,
+                        style = typo.bodyMedium.copy(
+                            color = colors.textPrimary,
+                            fontWeight = FontWeight.Medium
+                        ),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                if (hasTag) {
-                    ToraBadge(
-                        text = "#${shipment.groupTag}",
-                        backgroundColor = colors.surfaceMuted,
-                        contentColor = colors.textSecondary
-                    )
+                val metaParts = buildList {
+                    if (isRefreshing) add("업데이트 중" to colors.brandTextOnSoft)
+                    else if (liveAnomaly != null) add("${liveAnomaly.badgeText} · ${liveAnomaly.label}" to colors.statusError)
+                    else if (hasEta) add(shipment.estimatedDeliveryLabel to colors.brandTextOnSoft)
+                    if (hasTag) add("#${shipment.groupTag}" to colors.textSecondary)
+                }
+                if (metaParts.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        metaParts.forEachIndexed { idx, (text, tint) ->
+                            if (idx > 0) {
+                                BasicText(
+                                    text = "·",
+                                    style = typo.caption.copy(color = colors.textMuted)
+                                )
+                            }
+                            BasicText(
+                                text = text,
+                                style = typo.caption.copy(
+                                    color = tint,
+                                    fontWeight = if (idx == 0) FontWeight.SemiBold else FontWeight.Medium
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -622,22 +713,6 @@ fun ShipmentSummaryCard(
                 stageName = activeStepName,
                 timestamp = latestEvent?.displayTime.orEmpty(),
                 accentColor = semanticColor
-            )
-        }
-
-        if (latestEvent != null) {
-            val eventSummary = listOf(latestEvent.location, latestEvent.description)
-                .filter { it.isNotBlank() }
-                .joinToString(" · ")
-                .ifBlank { latestEvent.statusName }
-            BasicText(
-                text = eventSummary,
-                style = typo.bodyMedium.copy(
-                    color = colors.textSecondary
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth()
             )
         }
     }

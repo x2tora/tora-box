@@ -83,16 +83,16 @@ fun ToraCompactRouteTrack(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(12.dp)
+                .height(16.dp)
         ) {
             val y = size.height / 2f
-            val nodeOuter = 5.5.dp.toPx()
-            val nodeInner = 2.6.dp.toPx()
+            val nodeOuter = 6.2.dp.toPx()
+            val nodeInner = 2.8.dp.toPx()
             val startX = nodeOuter
             val endX = size.width - nodeOuter
             val span = (endX - startX).coerceAtLeast(1f)
             val currentX = startX + span * fraction
-            val dashEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()), 0f)
+            val dashEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()), 0f)
 
             // Remaining dashed line
             if (currentX < endX) {
@@ -100,7 +100,7 @@ fun ToraCompactRouteTrack(
                     color = trackRemaining,
                     start = Offset(currentX, y),
                     end = Offset(endX, y),
-                    strokeWidth = 2.5.dp.toPx(),
+                    strokeWidth = 3.dp.toPx(),
                     cap = StrokeCap.Round,
                     pathEffect = dashEffect
                 )
@@ -111,25 +111,25 @@ fun ToraCompactRouteTrack(
                     color = accentColor,
                     start = Offset(startX, y),
                     end = Offset(currentX, y),
-                    strokeWidth = 3.dp.toPx(),
+                    strokeWidth = 3.6.dp.toPx(),
                     cap = StrokeCap.Round
                 )
             }
-            // Start dot
-            drawCircle(
-                color = accentColor,
-                radius = 2.5.dp.toPx(),
-                center = Offset(startX, y)
-            )
-            // End dot (only if not yet reached)
-            if (fraction < 0.999f) {
-                drawCircle(
-                    color = trackRemaining,
-                    radius = 2.5.dp.toPx(),
-                    center = Offset(endX, y)
-                )
+            // Waypoint milestone dots
+            if (safeTotal in 2..6) {
+                for (stepIdx in 0 until safeTotal) {
+                    val stepFrac = stepIdx.toFloat() / (safeTotal - 1).toFloat()
+                    val sx = startX + span * stepFrac
+                    if (kotlin.math.abs(sx - currentX) < nodeOuter * 1.15f) continue
+                    val reached = stepIdx < clampedStep
+                    drawCircle(
+                        color = if (reached) accentColor else trackRemaining,
+                        radius = if (reached) 2.8.dp.toPx() else 2.4.dp.toPx(),
+                        center = Offset(sx, y)
+                    )
+                }
             }
-            // Active ringed node (no glow, pure crisp craft)
+            // Active ringed node
             drawCircle(
                 color = surfaceColor,
                 radius = nodeOuter,
@@ -139,7 +139,7 @@ fun ToraCompactRouteTrack(
                 color = accentColor,
                 radius = nodeOuter,
                 center = Offset(currentX, y),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx())
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.6.dp.toPx())
             )
             drawCircle(
                 color = accentColor,
@@ -170,8 +170,8 @@ fun ToraStageRouteStepper(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(22.dp)
-                .padding(horizontal = 14.dp)
+                .height(26.dp)
+                .padding(horizontal = 16.dp)
         ) {
             val y = size.height / 2f
             val count = stages.size
@@ -186,7 +186,7 @@ fun ToraStageRouteStepper(
                     color = if (completed) accentColor else trackRemaining,
                     start = Offset(x1, y),
                     end = Offset(x2, y),
-                    strokeWidth = if (completed) 3.dp.toPx() else 2.2.dp.toPx(),
+                    strokeWidth = if (completed) 3.5.dp.toPx() else 2.4.dp.toPx(),
                     cap = StrokeCap.Round,
                     pathEffect = if (completed) null else dashEffect
                 )
@@ -198,46 +198,46 @@ fun ToraStageRouteStepper(
                     i < safeActive -> {
                         drawCircle(
                             color = accentColor,
-                            radius = 4.2.dp.toPx(),
+                            radius = 4.6.dp.toPx(),
                             center = Offset(cx, y)
                         )
                     }
                     i == safeActive -> {
                         drawCircle(
                             color = surfaceColor,
-                            radius = 7.dp.toPx(),
+                            radius = 7.8.dp.toPx(),
                             center = Offset(cx, y)
                         )
                         drawCircle(
                             color = accentColor,
-                            radius = 7.dp.toPx(),
+                            radius = 7.8.dp.toPx(),
                             center = Offset(cx, y),
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.6.dp.toPx())
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.8.dp.toPx())
                         )
                         drawCircle(
                             color = accentColor,
-                            radius = 3.2.dp.toPx(),
+                            radius = 3.5.dp.toPx(),
                             center = Offset(cx, y)
                         )
                     }
                     else -> {
                         drawCircle(
                             color = surfaceColor,
-                            radius = 4.dp.toPx(),
+                            radius = 4.2.dp.toPx(),
                             center = Offset(cx, y)
                         )
                         drawCircle(
                             color = trackRemaining,
-                            radius = 4.dp.toPx(),
+                            radius = 4.2.dp.toPx(),
                             center = Offset(cx, y),
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8.dp.toPx())
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
                         )
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -252,13 +252,13 @@ fun ToraStageRouteStepper(
                         .clip(RoundedCornerShape(8.dp))
                         .background(if (isInspected) colors.brandSoft else Color.Transparent)
                         .clickable { onStageClick(idx) }
-                        .padding(vertical = 4.dp, horizontal = 2.dp)
+                        .padding(vertical = 5.dp, horizontal = 2.dp)
                 } else Modifier
                 BasicText(
                     text = label,
                     style = typo.caption.copy(
-                        fontSize = 10.sp,
-                        lineHeight = 12.sp,
+                        fontSize = 11.5.sp,
+                        lineHeight = 14.5.sp,
                         fontWeight = if (isCurrent || isInspected) FontWeight.Bold else if (isPast) FontWeight.Medium else FontWeight.Normal,
                         color = when {
                             isInspected -> colors.brandTextOnSoft

@@ -269,9 +269,9 @@ fun HomeScreen(
                     start = sidePad,
                     end = sidePad,
                     top = 8.dp,
-                    bottom = 24.dp
+                    bottom = 28.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (!clipboardCandidateWaybill.isNullOrBlank()) {
                     item(key = "clipboard_banner") {
@@ -986,7 +986,7 @@ fun HomeScreen(
                     }
                 } else {
                     item(key = "list_hint") {
-                        ToraSectionHeader(title = "배송 목록 (${filteredShipments.size}) · 길게 눌러 여러 건 선택")
+                        ToraSectionHeader(title = "배송 목록 ${filteredShipments.size}")
                     }
 
                     if (!isDualColumn && groupByStatus && activeFilterTab == 0) {

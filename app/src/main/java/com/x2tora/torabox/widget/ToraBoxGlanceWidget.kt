@@ -71,12 +71,12 @@ private fun ToraBoxWidgetContent(
     context: Context,
     activeShipments: List<ShipmentRecord>
 ) {
-    val bgSurface = ColorProvider(day = Color(0xFFF5F6F8), night = Color(0xFF0F1014))
-    val cardSurface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF181A20))
-    val textPrimary = ColorProvider(day = Color(0xFF14161A), night = Color(0xFFF3F4F6))
-    val textSecondary = ColorProvider(day = Color(0xFF525866), night = Color(0xFFA1A7B5))
-    val accentBlue = ColorProvider(day = Color(0xFF4625EB), night = Color(0xFF6F57FF))
-    val pillBg = ColorProvider(day = Color(0xFFEFEBFD), night = Color(0xFF231E3D))
+    val bgSurface = ColorProvider(day = Color(0xFFF2F4F6), night = Color(0xFF0B0D11))
+    val cardSurface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF161922))
+    val textPrimary = ColorProvider(day = Color(0xFF111827), night = Color(0xFFF8FAFC))
+    val textSecondary = ColorProvider(day = Color(0xFF4B5563), night = Color(0xFFB4BCCB))
+    val accentBlue = ColorProvider(day = Color(0xFF2563EB), night = Color(0xFF3B82F6))
+    val pillBg = ColorProvider(day = Color(0xFFEFF6FF), night = Color(0xFF172554))
 
     val inProgressCount = activeShipments.count { it.currentPhase != StandardDeliveryPhase.DELIVERED }
     val outForDeliveryCount = activeShipments.count { it.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY }
@@ -267,10 +267,10 @@ class ToraBoxCompactWidget : GlanceAppWidget() {
         val anomalyCount = active.count { it.anomalyType != null }
 
         provideContent {
-            val bgSurface = ColorProvider(day = Color(0xFFF5F6F8), night = Color(0xFF0F1014))
-            val textPrimary = ColorProvider(day = Color(0xFF14161A), night = Color(0xFFF3F4F6))
-            val textSecondary = ColorProvider(day = Color(0xFF525866), night = Color(0xFFA1A7B5))
-            val accentBlue = ColorProvider(day = Color(0xFF4625EB), night = Color(0xFF6F57FF))
+            val bgSurface = ColorProvider(day = Color(0xFFF2F4F6), night = Color(0xFF0B0D11))
+            val textPrimary = ColorProvider(day = Color(0xFF111827), night = Color(0xFFF8FAFC))
+            val textSecondary = ColorProvider(day = Color(0xFF4B5563), night = Color(0xFFB4BCCB))
+            val accentBlue = ColorProvider(day = Color(0xFF2563EB), night = Color(0xFF3B82F6))
             val warnRed = ColorProvider(day = Color(0xFFDC2626), night = Color(0xFFF87171))
             val launchIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -338,12 +338,12 @@ class ToraBoxFocusWidget : GlanceAppWidget() {
             .firstOrNull()
 
         provideContent {
-            val bgSurface = ColorProvider(day = Color(0xFFF5F6F8), night = Color(0xFF0F1014))
-            val cardSurface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF181A20))
-            val textPrimary = ColorProvider(day = Color(0xFF14161A), night = Color(0xFFF3F4F6))
-            val textSecondary = ColorProvider(day = Color(0xFF525866), night = Color(0xFFA1A7B5))
-            val accentBlue = ColorProvider(day = Color(0xFF4625EB), night = Color(0xFF6F57FF))
-            val pillBg = ColorProvider(day = Color(0xFFEFEBFD), night = Color(0xFF231E3D))
+            val bgSurface = ColorProvider(day = Color(0xFFF2F4F6), night = Color(0xFF0B0D11))
+            val cardSurface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF161922))
+            val textPrimary = ColorProvider(day = Color(0xFF111827), night = Color(0xFFF8FAFC))
+            val textSecondary = ColorProvider(day = Color(0xFF4B5563), night = Color(0xFFB4BCCB))
+            val accentBlue = ColorProvider(day = Color(0xFF2563EB), night = Color(0xFF3B82F6))
+            val pillBg = ColorProvider(day = Color(0xFFEFF6FF), night = Color(0xFF172554))
             val launchHomeIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             }
