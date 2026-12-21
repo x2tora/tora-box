@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -15,10 +16,19 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -30,10 +40,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -45,29 +59,37 @@ import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.ui.components.AppUpdateDialog
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
+import com.x2tora.torabox.ui.designsystem.ToraBadge
 import com.x2tora.torabox.ui.designsystem.ToraBottomBar
 import com.x2tora.torabox.ui.designsystem.ToraBottomBarItem
 import com.x2tora.torabox.ui.designsystem.ToraBottomSheet
+import com.x2tora.torabox.ui.designsystem.ToraButton
+import com.x2tora.torabox.ui.designsystem.ToraButtonVariant
 import com.x2tora.torabox.ui.designsystem.ToraCollapsingTopBar
 import com.x2tora.torabox.ui.designsystem.ToraCompactTopBar
 import com.x2tora.torabox.ui.designsystem.ToraDivider
+import com.x2tora.torabox.ui.designsystem.ToraFilterChip
 import com.x2tora.torabox.ui.designsystem.ToraFloatingSelectionBar
 import com.x2tora.torabox.ui.designsystem.ToraIconButton
 import com.x2tora.torabox.ui.designsystem.ToraMotion
 import com.x2tora.torabox.ui.designsystem.ToraNavDisplay
 import com.x2tora.torabox.ui.designsystem.ToraScaffold
 import com.x2tora.torabox.ui.designsystem.ToraSettingRow
+import com.x2tora.torabox.ui.designsystem.ToraShapes
 import com.x2tora.torabox.ui.designsystem.ToraSnackbarDuration
 import com.x2tora.torabox.ui.designsystem.ToraSnackbarHost
 import com.x2tora.torabox.ui.designsystem.ToraSnackbarHostState
 import com.x2tora.torabox.ui.designsystem.ToraSnackbarResult
+import com.x2tora.torabox.ui.designsystem.ToraTextField
 import com.x2tora.torabox.ui.designsystem.ToraTheme
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
+import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
 import com.x2tora.torabox.ui.designsystem.rememberToraBackStack
 import com.x2tora.torabox.ui.designsystem.rememberToraTopBarScrollState
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
+import com.x2tora.torabox.ui.theme.ToraBoxMotion
 import com.x2tora.torabox.viewmodel.ToraBoxViewModel
 import kotlinx.coroutines.launch
 
@@ -427,6 +449,7 @@ private fun MainTabsHost(
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0=배송, 1=보관함
     var showQuickAddSheet by remember { mutableStateOf(false) }
+    var isHomeSearchVisible by remember { mutableStateOf(false) }
     var lastBackPressedAtMs by remember { mutableLongStateOf(0L) }
     var clipboardCandidate by remember { mutableStateOf<String?>(null) }
     var dismissedClipWaybill by remember { mutableStateOf<String?>(null) }
@@ -496,7 +519,7 @@ private fun MainTabsHost(
         }
     }
 
-    val tabTitles = listOf("토라박스", "보관함 · 통계")
+    val tabTitles = listOf("토라박스", "보관함 · 리포트")
     val activeTopBarScrollState = if (selectedTab == 0) homeTopBarScrollState else archiveTopBarScrollState
     val outForDeliveryCount = remember(state.shipments) {
         state.shipments.count { !it.isArchived && it.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY }
@@ -509,6 +532,31 @@ private fun MainTabsHost(
                 title = tabTitles[selectedTab],
                 scrollState = activeTopBarScrollState,
                 actions = {
+                    if (selectedTab == 0) {
+                        ToraIconButton(
+                            onClick = { isHomeSearchVisible = !isHomeSearchVisible }
+                        ) {
+                            ToraMonoIcon(
+                                icon = SolarBoldDuotoneIcons.Search,
+                                contentDescription = "배송 검색",
+                                tint = if (isHomeSearchVisible) colors.brandPrimary else colors.textPrimary,
+                                size = 22.dp
+                            )
+                        }
+                        ToraIconButton(
+                            onClick = {
+                                showQuickAddSheet = false
+                                onOpenScanner()
+                            }
+                        ) {
+                            ToraMonoIcon(
+                                icon = ToraCustomIcons.BarcodeFrame,
+                                contentDescription = "바코드 스캔",
+                                tint = colors.textPrimary,
+                                size = 22.dp
+                            )
+                        }
+                    }
                     ToraIconButton(
                         onClick = {
                             showQuickAddSheet = false
@@ -519,7 +567,7 @@ private fun MainTabsHost(
                             icon = SolarBoldDuotoneIcons.Settings,
                             contentDescription = "설정 및 백업",
                             tint = colors.textPrimary,
-                            size = 24.dp
+                            size = 23.dp
                         )
                     }
                 }
@@ -654,6 +702,8 @@ private fun MainTabsHost(
                 0 -> HomeScreen(
                     listState = homeListState,
                     topBarScrollState = homeTopBarScrollState,
+                    isSearchVisible = isHomeSearchVisible,
+                    onCloseSearch = { isHomeSearchVisible = false },
                     state = state,
                     refreshingIds = refreshingIds,
                     isProbing = isProbing,
@@ -795,72 +845,219 @@ private fun MainTabsHost(
         }
     }
 
+    var quickSheetInput by remember(showQuickAddSheet) { mutableStateOf("") }
+    val sheetParsed = remember(quickSheetInput) { WaybillDetector.parseNotificationText(quickSheetInput) }
+    val sheetWaybill = sheetParsed.waybillNumber
+    val sheetRecs = remember(sheetWaybill, sheetParsed.carrierHintId) {
+        if (sheetWaybill.length >= 6) {
+            WaybillDetector.recommendCarriers(sheetWaybill, sheetParsed.carrierHintId)
+        } else emptyList()
+    }
+    var sheetSelectedCarrierId by remember(sheetWaybill, sheetRecs) { mutableStateOf<String?>(null) }
+    val sheetDuplicate = remember(sheetWaybill, state.shipments) {
+        if (sheetWaybill.length >= 6) {
+            state.shipments.firstOrNull { WaybillDetector.normalizeWaybill(it.waybillNumber) == sheetWaybill }
+        } else null
+    }
+    val typo = ToraTheme.typography
+
     ToraBottomSheet(
         show = showQuickAddSheet,
         title = "송장 빠른 등록",
         onDismissRequest = { showQuickAddSheet = false }
     ) {
-        ToraSettingRow(
-            title = "바코드 · QR 스캔",
-            summary = "택배 상자나 영수증 바코드를 카메라로 즉시 인식합니다",
-            leadingIcon = ToraCustomIcons.BarcodeFrame,
-            showChevron = true,
-            onClick = {
-                showQuickAddSheet = false
-                onOpenScanner()
-            }
-        )
-        ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))
-        ToraSettingRow(
-            title = "클립보드 송장 즉시 조회",
-            summary = "복사한 송장번호나 안내 문자에서 자동 추출·등록",
-            leadingIcon = SolarBoldDuotoneIcons.Paste,
-            showChevron = true,
-            onClick = {
-                showQuickAddSheet = false
-                val clip = clipboardManager.getText()?.text.orEmpty()
-                val parsed = WaybillDetector.parseNotificationText(clip)
-                if (parsed.waybillNumber.length < 6) {
-                    notify("클립보드에서 유효한 송장번호를 찾지 못했습니다")
-                } else {
-                    viewModel.trackAndAddShipment(
-                        rawWaybill = parsed.waybillNumber,
-                        preferredCarrierId = parsed.carrierHintId,
-                        itemNameHint = parsed.itemNameHint,
-                        senderNameHint = parsed.senderNameHint
-                    ) { res ->
-                        res.onSuccess { added ->
-                            notify("클립보드 송장을 조회·등록했습니다")
-                            onOpenDetail(added.id)
-                        }.onFailure {
-                            onOpenAdd(parsed.waybillNumber, parsed.carrierHintId)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ToraTextField(
+                    value = quickSheetInput,
+                    onValueChange = { quickSheetInput = it },
+                    placeholder = "운송장 번호 또는 안내 문자 붙여넣기",
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(
+                        onSearch = {
+                            if (sheetWaybill.length >= 6) {
+                                showQuickAddSheet = false
+                                viewModel.trackAndAddShipment(
+                                    rawWaybill = sheetWaybill,
+                                    preferredCarrierId = sheetSelectedCarrierId ?: sheetParsed.carrierHintId,
+                                    itemNameHint = sheetParsed.itemNameHint,
+                                    senderNameHint = sheetParsed.senderNameHint
+                                ) { res ->
+                                    res.onSuccess { added ->
+                                        notify("송장을 조회·등록했습니다")
+                                        onOpenDetail(added.id)
+                                    }.onFailure { err ->
+                                        notify(err.message ?: "조회 실패 · 직접 등록으로 이동합니다")
+                                        onOpenAdd(sheetWaybill, sheetSelectedCarrierId ?: sheetParsed.carrierHintId)
+                                    }
+                                }
+                            }
                         }
+                    ),
+                    trailingIcon = {
+                        if (quickSheetInput.isNotEmpty()) {
+                            ToraIconButton(onClick = { quickSheetInput = "" }, size = 28.dp) {
+                                ToraMonoIcon(
+                                    icon = SolarBoldDuotoneIcons.Clear,
+                                    contentDescription = "지우기",
+                                    tint = colors.textMuted,
+                                    size = 16.dp
+                                )
+                            }
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                ToraIconButton(
+                    onClick = {
+                        val clip = clipboardManager.getText()?.text.orEmpty()
+                        if (clip.isBlank()) {
+                            notify("클립보드가 비어 있습니다")
+                        } else {
+                            quickSheetInput = clip
+                        }
+                    },
+                    size = 48.dp,
+                    containerColor = colors.brandSoft
+                ) {
+                    ToraDuotoneIcon(
+                        icon = SolarBoldDuotoneIcons.Paste,
+                        contentDescription = "붙여넣기",
+                        size = 20.dp
+                    )
+                }
+            }
+
+            AnimatedVisibility(
+                visible = sheetRecs.isNotEmpty(),
+                enter = ToraBoxMotion.expandEnter(),
+                exit = ToraBoxMotion.shrinkExit()
+            ) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item {
+                        ToraFilterChip(
+                            label = "자동 탐지",
+                            selected = sheetSelectedCarrierId == null,
+                            onClick = { sheetSelectedCarrierId = null }
+                        )
+                    }
+                    items(sheetRecs, key = { it.carrier.id }) { rec ->
+                        ToraFilterChip(
+                            label = "${rec.carrier.shortName} ${rec.confidencePercent}%",
+                            selected = sheetSelectedCarrierId == rec.carrier.id,
+                            onClick = { sheetSelectedCarrierId = rec.carrier.id }
+                        )
                     }
                 }
             }
-        )
-        ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))
-        ToraSettingRow(
-            title = "운송장 직접 등록",
-            summary = "택배사 선택 · 물품명 조회 후 직접 저장",
-            leadingIcon = ToraCustomIcons.WaybillSlip,
-            showChevron = true,
-            onClick = {
-                showQuickAddSheet = false
-                onOpenAdd(null, null)
+
+            AnimatedVisibility(
+                visible = sheetDuplicate != null,
+                enter = ToraBoxMotion.expandEnter(),
+                exit = ToraBoxMotion.shrinkExit()
+            ) {
+                val dup = sheetDuplicate
+                if (dup != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(ToraShapes.control)
+                            .background(colors.statusOutForDelivery.copy(alpha = 0.12f))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        BasicText(
+                            text = "이미 등록된 송장입니다",
+                            style = typo.labelMedium.copy(
+                                color = colors.statusOutForDelivery,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                        ToraBadge(
+                            text = "상세 바로가기",
+                            backgroundColor = colors.surface,
+                            contentColor = colors.brandTextOnSoft,
+                            onClick = {
+                                showQuickAddSheet = false
+                                onOpenDetail(dup.id)
+                            }
+                        )
+                    }
+                }
             }
-        )
-        ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))
-        ToraSettingRow(
-            title = "문자 · 알림톡 분석기",
-            summary = "여러 줄 송장 일괄 등록 · 배송 안내 문자 분석",
-            leadingIcon = ToraCustomIcons.SmsParseBubble,
-            showChevron = true,
-            onClick = {
-                showQuickAddSheet = false
-                onOpenSmartDetect()
+
+            ToraButton(
+                text = if (isProbing) "조회 중..." else "조회 및 등록",
+                enabled = !isProbing && sheetWaybill.length >= 6,
+                onClick = {
+                    showQuickAddSheet = false
+                    viewModel.trackAndAddShipment(
+                        rawWaybill = sheetWaybill,
+                        preferredCarrierId = sheetSelectedCarrierId ?: sheetParsed.carrierHintId,
+                        itemNameHint = sheetParsed.itemNameHint,
+                        senderNameHint = sheetParsed.senderNameHint
+                    ) { res ->
+                        res.onSuccess { added ->
+                            notify("송장을 조회·등록했습니다")
+                            onOpenDetail(added.id)
+                        }.onFailure { err ->
+                            notify(err.message ?: "조회 실패 · 직접 등록으로 이동합니다")
+                            onOpenAdd(sheetWaybill, sheetSelectedCarrierId ?: sheetParsed.carrierHintId)
+                        }
+                    }
+                },
+                variant = ToraButtonVariant.Primary,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            ToraDivider()
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ToraButton(
+                    text = "바코드 스캔",
+                    leadingIcon = ToraCustomIcons.BarcodeFrame,
+                    onClick = {
+                        showQuickAddSheet = false
+                        onOpenScanner()
+                    },
+                    variant = ToraButtonVariant.Secondary,
+                    modifier = Modifier.weight(1f)
+                )
+                ToraButton(
+                    text = "문자 분석",
+                    leadingIcon = ToraCustomIcons.SmsParseBubble,
+                    onClick = {
+                        showQuickAddSheet = false
+                        onOpenSmartDetect()
+                    },
+                    variant = ToraButtonVariant.Secondary,
+                    modifier = Modifier.weight(1f)
+                )
+                ToraButton(
+                    text = "직접 입력",
+                    leadingIcon = ToraCustomIcons.WaybillSlip,
+                    onClick = {
+                        showQuickAddSheet = false
+                        onOpenAdd(sheetWaybill.ifBlank { null }, sheetSelectedCarrierId ?: sheetParsed.carrierHintId)
+                    },
+                    variant = ToraButtonVariant.Secondary,
+                    modifier = Modifier.weight(1f)
+                )
             }
-        )
+        }
     }
 
     AppUpdateDialog(

@@ -2,10 +2,12 @@ package com.x2tora.torabox.ui.screens
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,8 +26,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,19 +35,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
-import com.x2tora.torabox.domain.WaybillDetector
 import com.x2tora.torabox.model.HomeSortOption
 import com.x2tora.torabox.model.PendingCaptureItem
 import com.x2tora.torabox.model.ShipmentRecord
@@ -58,17 +60,17 @@ import com.x2tora.torabox.ui.components.QrCodeShareDialog
 import com.x2tora.torabox.ui.components.ShipmentShareRenderer
 import com.x2tora.torabox.ui.components.ShipmentSummaryCard
 import com.x2tora.torabox.ui.components.SwipeableShipmentCard
+import com.x2tora.torabox.ui.components.formatReadableWaybill
 import com.x2tora.torabox.ui.designsystem.ShipmentCardSkeleton
 import com.x2tora.torabox.ui.designsystem.ToraAnchoredMenu
 import com.x2tora.torabox.ui.designsystem.ToraBadge
-import com.x2tora.torabox.ui.designsystem.ToraButton
-import com.x2tora.torabox.ui.designsystem.ToraButtonVariant
 import com.x2tora.torabox.ui.designsystem.ToraCard
+import com.x2tora.torabox.ui.designsystem.ToraDivider
 import com.x2tora.torabox.ui.designsystem.ToraFilterChip
 import com.x2tora.torabox.ui.designsystem.ToraIconButton
+import com.x2tora.torabox.ui.designsystem.ToraOdometerText
 import com.x2tora.torabox.ui.designsystem.ToraPullToRefresh
 import com.x2tora.torabox.ui.designsystem.ToraSectionHeader
-import com.x2tora.torabox.ui.designsystem.ToraSegmentedTabs
 import com.x2tora.torabox.ui.designsystem.ToraShapes
 import com.x2tora.torabox.ui.designsystem.ToraTextField
 import com.x2tora.torabox.ui.designsystem.ToraTheme
@@ -97,6 +99,8 @@ fun HomeScreen(
     onNavigateToSmartDetect: () -> Unit,
     onNotify: (String) -> Unit,
     topBarScrollState: ToraTopBarScrollState? = null,
+    isSearchVisible: Boolean = false,
+    onCloseSearch: () -> Unit = {},
     isSelectionMode: Boolean = false,
     selectedIds: Set<String> = emptySet(),
     onEnterSelectionMode: (String) -> Unit = {},
@@ -117,43 +121,21 @@ fun HomeScreen(
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
-    val focusManager = LocalFocusManager.current
     val haptics = LocalHapticFeedback.current
     val wideDualEnabled = LocalWideDualLayoutEnabled.current
     val colors = ToraTheme.colors
     val typo = ToraTheme.typography
+    val isDarkTheme = ToraTheme.isDark
 
-    var quickInput by remember { mutableStateOf("") }
-    var isQuickInputExpanded by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
-    var isSearchExpanded by remember { mutableStateOf(false) }
     var selectedTag by remember { mutableStateOf<String?>(null) }
-    var activeFilterTab by remember { mutableIntStateOf(0) } // 0=전체, 1=이동중, 2=출발, 3=완료
+    var activeFilterTab by remember { mutableIntStateOf(0) } // 0=전체, 1=이동중, 2=오늘도착, 3=배송완료
     var pinnedOnly by remember { mutableStateOf(false) }
     var anomalyOnly by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
     var groupByStatus by remember { mutableStateOf(false) }
     var collapsedGroups by remember { mutableStateOf<Set<String>>(emptySet()) }
     var qrTargetShipment by remember { mutableStateOf<ShipmentRecord?>(null) }
-    val isDarkTheme = ToraTheme.isDark
-
-    val parsedInput = remember(quickInput) { WaybillDetector.parseNotificationText(quickInput) }
-    val normalizedWaybill = parsedInput.waybillNumber
-    val duplicateShipment = remember(normalizedWaybill, state.shipments) {
-        if (normalizedWaybill.length >= 6) {
-            state.shipments.firstOrNull {
-                WaybillDetector.normalizeWaybill(it.waybillNumber) == normalizedWaybill
-            }
-        } else null
-    }
-    val recommendations = remember(normalizedWaybill, parsedInput.carrierHintId) {
-        if (normalizedWaybill.length >= 6) {
-            WaybillDetector.recommendCarriers(normalizedWaybill, parsedInput.carrierHintId)
-        } else emptyList()
-    }
-    var selectedCarrierId by remember(normalizedWaybill, recommendations) {
-        mutableStateOf<String?>(null)
-    }
 
     val activeShipments = remember(state.shipments) {
         state.shipments.filter { !it.isArchived }
@@ -186,7 +168,15 @@ fun HomeScreen(
     }
     val sortOption = state.settings.homeSortOption
 
-    val filteredShipments = remember(activeShipments, activeFilterTab, pinnedOnly, anomalyOnly, searchQuery, selectedTag, sortOption) {
+    val filteredShipments = remember(
+        activeShipments,
+        activeFilterTab,
+        pinnedOnly,
+        anomalyOnly,
+        searchQuery,
+        selectedTag,
+        sortOption
+    ) {
         val q = searchQuery.trim().removePrefix("#")
         val baseList = activeShipments.filter { item ->
             val pinOk = !pinnedOnly || item.isPinned
@@ -268,11 +258,52 @@ fun HomeScreen(
                 contentPadding = PaddingValues(
                     start = sidePad,
                     end = sidePad,
-                    top = 8.dp,
+                    top = 6.dp,
                     bottom = 28.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                // Single unified search bar toggled from TopBar
+                item(key = "home_inline_search") {
+                    AnimatedVisibility(
+                        visible = isSearchVisible || searchQuery.isNotEmpty(),
+                        enter = ToraBoxMotion.expandEnter(),
+                        exit = ToraBoxMotion.shrinkExit()
+                    ) {
+                        ToraTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            placeholder = "물품명 · 보낸이 · 송장번호 · #태그 검색",
+                            backgroundColor = colors.surface,
+                            leadingIcon = {
+                                ToraMonoIcon(
+                                    icon = SolarBoldDuotoneIcons.Search,
+                                    contentDescription = null,
+                                    tint = colors.textMuted,
+                                    size = 18.dp
+                                )
+                            },
+                            trailingIcon = {
+                                ToraIconButton(
+                                    onClick = {
+                                        searchQuery = ""
+                                        onCloseSearch()
+                                    },
+                                    size = 30.dp
+                                ) {
+                                    ToraMonoIcon(
+                                        icon = SolarBoldDuotoneIcons.Close,
+                                        contentDescription = "검색 닫기",
+                                        tint = colors.textMuted,
+                                        size = 16.dp
+                                    )
+                                }
+                            }
+                        )
+                    }
+                }
+
+                // Zero-friction clipboard auto-detect banner
                 if (!clipboardCandidateWaybill.isNullOrBlank()) {
                     item(key = "clipboard_banner") {
                         ToraCard(
@@ -294,28 +325,29 @@ fun HomeScreen(
                                     ToraDuotoneIcon(
                                         icon = ToraCustomIcons.WaybillSlip,
                                         contentDescription = null,
-                                        size = 22.dp
+                                        size = 20.dp
                                     )
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     BasicText(
-                                        text = "클립보드 송장 감지됨",
+                                        text = "복사한 송장번호 감지됨",
                                         style = typo.caption.copy(
-                                            color = colors.brandPrimary,
+                                            color = colors.brandTextOnSoft,
                                             fontWeight = FontWeight.SemiBold
                                         )
                                     )
                                     BasicText(
-                                        text = clipboardCandidateWaybill,
+                                        text = formatReadableWaybill(clipboardCandidateWaybill),
                                         style = typo.bodyLarge.copy(
                                             color = colors.textPrimary,
                                             fontWeight = FontWeight.SemiBold,
                                             fontFeatureSettings = "tnum"
-                                        )
+                                        ),
+                                        maxLines = 1
                                     )
                                 }
                                 ToraBadge(
-                                    text = "조회",
+                                    text = "바로 조회",
                                     backgroundColor = colors.brandPrimary,
                                     contentColor = colors.brandOnPrimary,
                                     onClick = {
@@ -323,12 +355,12 @@ fun HomeScreen(
                                         onQuickTrackAndAdd(clipboardCandidateWaybill, null)
                                     }
                                 )
-                                ToraIconButton(onClick = onDismissClipboardBanner, size = 36.dp) {
+                                ToraIconButton(onClick = onDismissClipboardBanner, size = 34.dp) {
                                     ToraMonoIcon(
                                         icon = SolarBoldDuotoneIcons.Close,
                                         contentDescription = "닫기",
                                         tint = colors.textMuted,
-                                        size = 18.dp
+                                        size = 17.dp
                                     )
                                 }
                             }
@@ -358,7 +390,7 @@ fun HomeScreen(
                                     ToraDuotoneIcon(
                                         icon = ToraCustomIcons.SmsParseBubble,
                                         contentDescription = null,
-                                        size = 22.dp,
+                                        size = 20.dp,
                                         primaryColor = colors.statusDelivered,
                                         secondaryColor = colors.statusDelivered,
                                         secondaryAlpha = 0.35f
@@ -373,29 +405,30 @@ fun HomeScreen(
                                         )
                                     )
                                     BasicText(
-                                        text = listOf(latestPending.itemNameHint, latestPending.waybillNumber)
+                                        text = listOf(latestPending.itemNameHint, formatReadableWaybill(latestPending.waybillNumber))
                                             .filter { it.isNotBlank() }
                                             .joinToString(" · "),
-                                        style = typo.bodyLarge.copy(
+                                        style = typo.bodyMedium.copy(
                                             color = colors.textPrimary,
                                             fontWeight = FontWeight.SemiBold,
                                             fontFeatureSettings = "tnum"
                                         ),
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                                 ToraBadge(
                                     text = "등록",
                                     backgroundColor = colors.statusDelivered,
-                                    contentColor = androidx.compose.ui.graphics.Color.White,
+                                    contentColor = Color.White,
                                     onClick = { onAcceptPendingCapture(latestPending) }
                                 )
-                                ToraIconButton(onClick = { onDismissPendingCapture(latestPending.id) }, size = 36.dp) {
+                                ToraIconButton(onClick = { onDismissPendingCapture(latestPending.id) }, size = 34.dp) {
                                     ToraMonoIcon(
                                         icon = SolarBoldDuotoneIcons.Close,
                                         contentDescription = "무시",
                                         tint = colors.textMuted,
-                                        size = 18.dp
+                                        size = 17.dp
                                     )
                                 }
                             }
@@ -403,281 +436,47 @@ fun HomeScreen(
                     }
                 }
 
-                // Delivery-first top bar: 1-row compact bar when active shipments exist
-                val showExpandedQuickTrack = activeShipments.isEmpty() || isQuickInputExpanded || quickInput.isNotBlank()
-                item(key = "quick_track_hero") {
-                    ToraCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(
-                            horizontal = if (showExpandedQuickTrack) 16.dp else 14.dp,
-                            vertical = if (showExpandedQuickTrack) 16.dp else 8.dp
-                        )
-                    ) {
-                        if (!showExpandedQuickTrack) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { isQuickInputExpanded = true },
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                ToraMonoIcon(
-                                    icon = SolarBoldDuotoneIcons.Search,
-                                    contentDescription = null,
-                                    tint = colors.textMuted,
-                                    size = 20.dp
-                                )
-                                BasicText(
-                                    text = "송장번호 입력 · 택배사 자동 추천",
-                                    style = typo.bodyMedium.copy(color = colors.textSecondary),
-                                    modifier = Modifier.weight(1f)
-                                )
-                                ToraIconButton(
-                                    onClick = {
-                                        focusManager.clearFocus()
-                                        onOpenScanner()
-                                    },
-                                    size = 40.dp,
-                                    containerColor = colors.brandSoft
-                                ) {
-                                    ToraDuotoneIcon(
-                                        icon = ToraCustomIcons.BarcodeFrame,
-                                        contentDescription = "바코드 스캔",
-                                        size = 20.dp
-                                    )
-                                }
-                                ToraIconButton(
-                                    onClick = {
-                                        val clipText = clipboardManager.getText()?.text.orEmpty()
-                                        if (clipText.isBlank()) {
-                                            onNotify("클립보드가 비어 있습니다")
-                                        } else {
-                                            quickInput = clipText
-                                            isQuickInputExpanded = true
-                                        }
-                                    },
-                                    size = 40.dp,
-                                    containerColor = colors.brandSoft
-                                ) {
-                                    ToraDuotoneIcon(
-                                        icon = SolarBoldDuotoneIcons.Paste,
-                                        contentDescription = "붙여넣기",
-                                        size = 20.dp
-                                    )
-                                }
-                            }
-                        } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    BasicText(
-                                        text = "빠른 송장 조회",
-                                        style = typo.titleSmall.copy(color = colors.textPrimary)
-                                    )
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        ToraBadge(
-                                            text = "문자 분석기",
-                                            backgroundColor = colors.brandSoft,
-                                            contentColor = colors.brandTextOnSoft,
-                                            leadingIcon = ToraCustomIcons.SmsParseBubble,
-                                            onClick = onNavigateToSmartDetect
-                                        )
-                                        if (activeShipments.isNotEmpty() && quickInput.isBlank()) {
-                                            ToraIconButton(
-                                                onClick = { isQuickInputExpanded = false },
-                                                size = 36.dp
-                                            ) {
-                                                ToraMonoIcon(
-                                                    icon = SolarBoldDuotoneIcons.Close,
-                                                    contentDescription = "접기",
-                                                    tint = colors.textMuted,
-                                                    size = 18.dp
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    ToraTextField(
-                                        value = quickInput,
-                                        onValueChange = { quickInput = it },
-                                        placeholder = "운송장 번호 입력",
-                                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                        keyboardActions = KeyboardActions(
-                                            onSearch = {
-                                                focusManager.clearFocus()
-                                                if (normalizedWaybill.isNotBlank()) {
-                                                    onQuickTrackAndAdd(normalizedWaybill, selectedCarrierId)
-                                                }
-                                            }
-                                        ),
-                                        trailingIcon = {
-                                            if (quickInput.isNotEmpty()) {
-                                                ToraIconButton(onClick = { quickInput = "" }, size = 28.dp) {
-                                                    ToraMonoIcon(
-                                                        icon = SolarBoldDuotoneIcons.Clear,
-                                                        contentDescription = "지우기",
-                                                        tint = colors.textMuted,
-                                                        size = 16.dp
-                                                    )
-                                                }
-                                            }
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    ToraIconButton(
-                                        onClick = {
-                                            focusManager.clearFocus()
-                                            onOpenScanner()
-                                        },
-                                        size = 48.dp,
-                                        containerColor = colors.brandSoft
-                                    ) {
-                                        ToraDuotoneIcon(
-                                            icon = ToraCustomIcons.BarcodeFrame,
-                                            contentDescription = "바코드 스캔",
-                                            size = 22.dp
-                                        )
-                                    }
-                                    ToraIconButton(
-                                        onClick = {
-                                            val clipText = clipboardManager.getText()?.text.orEmpty()
-                                            if (clipText.isBlank()) {
-                                                onNotify("클립보드가 비어 있습니다")
-                                            } else {
-                                                quickInput = clipText
-                                            }
-                                        },
-                                        size = 48.dp,
-                                        containerColor = colors.brandSoft
-                                    ) {
-                                        ToraDuotoneIcon(
-                                            icon = SolarBoldDuotoneIcons.Paste,
-                                            contentDescription = "붙여넣기",
-                                            size = 22.dp
-                                        )
-                                    }
-                                }
-
-                                AnimatedVisibility(
-                                    visible = recommendations.isNotEmpty(),
-                                    enter = ToraBoxMotion.expandEnter(),
-                                    exit = ToraBoxMotion.shrinkExit()
-                                ) {
-                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        item {
-                                            ToraFilterChip(
-                                                label = "자동 탐지",
-                                                selected = selectedCarrierId == null,
-                                                onClick = { selectedCarrierId = null }
-                                            )
-                                        }
-                                        items(recommendations, key = { it.carrier.id }) { rec ->
-                                            val label = if (rec.isChecksumVerified) {
-                                                "${rec.carrier.shortName} ${rec.confidencePercent}% · 검증"
-                                            } else {
-                                                "${rec.carrier.shortName} ${rec.confidencePercent}%"
-                                            }
-                                            ToraFilterChip(
-                                                label = label,
-                                                selected = selectedCarrierId == rec.carrier.id,
-                                                onClick = { selectedCarrierId = rec.carrier.id }
-                                            )
-                                        }
-                                    }
-                                }
-
-                                AnimatedVisibility(
-                                    visible = duplicateShipment != null,
-                                    enter = ToraBoxMotion.expandEnter(),
-                                    exit = ToraBoxMotion.shrinkExit()
-                                ) {
-                                    val dup = duplicateShipment
-                                    if (dup != null) {
-                                        val dupCarrier = KoreanCarrierCatalog.findById(dup.carrierId)?.shortName ?: dup.carrierId
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clip(ToraShapes.control)
-                                                .background(colors.statusOutForDelivery.copy(alpha = 0.12f))
-                                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                BasicText(
-                                                    text = "이미 등록된 송장입니다",
-                                                    style = typo.labelMedium.copy(
-                                                        color = colors.statusOutForDelivery,
-                                                        fontWeight = FontWeight.Bold
-                                                    )
-                                                )
-                                                BasicText(
-                                                    text = dup.displayTitle(dupCarrier),
-                                                    style = typo.caption.copy(color = colors.textSecondary)
-                                                )
-                                            }
-                                            ToraBadge(
-                                                text = "상세 바로가기",
-                                                backgroundColor = colors.surface,
-                                                contentColor = colors.brandTextOnSoft,
-                                                onClick = {
-                                                    focusManager.clearFocus()
-                                                    onOpenShipmentDetail(dup.id)
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    ToraButton(
-                                        text = "직접 등록",
-                                        onClick = {
-                                            focusManager.clearFocus()
-                                            onOpenAddWithPrefill(
-                                                normalizedWaybill.ifBlank { null },
-                                                selectedCarrierId ?: recommendations.firstOrNull()?.carrier?.id
-                                            )
-                                        },
-                                        variant = ToraButtonVariant.Secondary,
-                                        modifier = Modifier.weight(0.9f)
-                                    )
-                                    ToraButton(
-                                        text = if (isProbing) "조회 중..." else "조회 및 추가",
-                                        enabled = !isProbing && normalizedWaybill.length >= 6,
-                                        onClick = {
-                                            focusManager.clearFocus()
-                                            onQuickTrackAndAdd(normalizedWaybill, selectedCarrierId)
-                                        },
-                                        variant = ToraButtonVariant.Primary,
-                                        modifier = Modifier.weight(1.4f)
-                                    )
-                                }
-                            }
+                // Parcel / SmartTracker benchmarked 3-KPI interactive status summary strip
+                if (activeShipments.isNotEmpty()) {
+                    item(key = "status_kpi_strip") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            StatusKpiTile(
+                                label = "이동중",
+                                count = inTransitCount,
+                                accentColor = colors.statusTransit,
+                                selected = activeFilterTab == 1,
+                                onClick = { activeFilterTab = if (activeFilterTab == 1) 0 else 1 },
+                                modifier = Modifier.weight(1f)
+                            )
+                            StatusKpiTile(
+                                label = "오늘 도착",
+                                count = outForDeliveryCount,
+                                accentColor = colors.statusOutForDelivery,
+                                selected = activeFilterTab == 2,
+                                onClick = { activeFilterTab = if (activeFilterTab == 2) 0 else 2 },
+                                modifier = Modifier.weight(1f)
+                            )
+                            StatusKpiTile(
+                                label = "배송완료",
+                                count = deliveredCount,
+                                accentColor = colors.statusDelivered,
+                                selected = activeFilterTab == 3,
+                                onClick = { activeFilterTab = if (activeFilterTab == 3) 0 else 3 },
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                     }
                 }
 
-                if (outForDeliveryShipments.isNotEmpty() && !isSelectionMode) {
+                // Compact Today Arrival hero banner (only when out for delivery & viewing All or Today)
+                if (outForDeliveryShipments.isNotEmpty() && !isSelectionMode && activeFilterTab in setOf(0, 2)) {
                     item(key = "today_delivery_briefing") {
                         ToraCard(
                             modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(14.dp)
+                            contentPadding = PaddingValues(16.dp)
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(
@@ -691,34 +490,18 @@ fun HomeScreen(
                                     ) {
                                         Box(
                                             modifier = Modifier
-                                                .size(32.dp)
-                                                .clip(ToraShapes.control)
-                                                .background(colors.statusOutForDelivery.copy(alpha = 0.14f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            ToraDuotoneIcon(
-                                                icon = ToraCustomIcons.DeliveryTruck,
-                                                contentDescription = null,
-                                                size = 18.dp,
-                                                primaryColor = colors.statusOutForDelivery,
-                                                secondaryColor = colors.statusOutForDelivery,
-                                                secondaryAlpha = 0.35f
+                                                .size(8.dp)
+                                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                                .background(colors.statusOutForDelivery)
+                                        )
+                                        BasicText(
+                                            text = "오늘 도착 예정 ${outForDeliveryCount}건",
+                                            style = typo.labelLarge.copy(
+                                                color = colors.textPrimary,
+                                                fontWeight = FontWeight.Bold,
+                                                fontFeatureSettings = "tnum"
                                             )
-                                        }
-                                        Column {
-                                            BasicText(
-                                                text = "오늘 도착 예정 ${outForDeliveryCount}건",
-                                                style = typo.labelMedium.copy(
-                                                    color = colors.statusOutForDelivery,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontFeatureSettings = "tnum"
-                                                )
-                                            )
-                                            BasicText(
-                                                text = "배송 기사님이 출발했습니다",
-                                                style = typo.caption.copy(color = colors.textSecondary)
-                                            )
-                                        }
+                                        )
                                     }
                                     ToraBadge(
                                         text = "부재 문구 복사",
@@ -733,22 +516,21 @@ fun HomeScreen(
                                                     append(" (출입 안내: ").append(doorHint).append(")")
                                                 }
                                             }
-                                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(msg))
+                                            clipboardManager.setText(AnnotatedString(msg))
                                             onNotify("부재 요청 문구를 복사했습니다")
                                         }
                                     )
                                 }
 
-                                outForDeliveryShipments.take(3).forEach { item ->
+                                outForDeliveryShipments.take(3).forEachIndexed { idx, item ->
+                                    if (idx > 0) ToraDivider()
                                     val cShort = KoreanCarrierCatalog.findById(item.carrierId)?.shortName ?: item.carrierId
                                     val driverEv = item.events.firstOrNull { it.driverPhone.isNotBlank() }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(ToraShapes.control)
-                                            .background(colors.surfaceMuted.copy(alpha = 0.65f))
                                             .clickable { onOpenShipmentDetail(item.id) }
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            .padding(vertical = 4.dp),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
@@ -759,7 +541,8 @@ fun HomeScreen(
                                                     color = colors.textPrimary,
                                                     fontWeight = FontWeight.SemiBold
                                                 ),
-                                                maxLines = 1
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                             val sub = buildString {
                                                 append(cShort)
@@ -772,19 +555,20 @@ fun HomeScreen(
                                             BasicText(
                                                 text = sub,
                                                 style = typo.caption.copy(color = colors.textSecondary),
-                                                maxLines = 1
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                         if (driverEv != null) {
                                             ToraBadge(
                                                 text = "전화",
-                                                backgroundColor = colors.surface,
+                                                backgroundColor = colors.surfaceMuted,
                                                 contentColor = colors.brandTextOnSoft,
                                                 leadingIcon = SolarBoldDuotoneIcons.Phone,
                                                 onClick = {
                                                     runCatching {
                                                         context.startActivity(
-                                                            Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:${driverEv.driverPhone}"))
+                                                            Intent(Intent.ACTION_DIAL, Uri.parse("tel:${driverEv.driverPhone}"))
                                                         )
                                                     }.onFailure {
                                                         onNotify("전화 앱을 열 수 없습니다")
@@ -799,150 +583,94 @@ fun HomeScreen(
                     }
                 }
 
-                if (activeShipments.isNotEmpty()) {
-                    item(key = "status_tab_row") {
-                        ToraSegmentedTabs(
-                            tabs = listOf(
-                                "전체 ${activeShipments.size}",
-                                "이동중 $inTransitCount",
-                                "출발 $outForDeliveryCount",
-                                "완료 $deliveredCount"
-                            ),
-                            selectedIndex = activeFilterTab,
-                            onTabSelected = { activeFilterTab = it }
-                        )
-                    }
-                }
-
+                // Single quiet filter & sort chip bar
                 if (activeShipments.isNotEmpty() && !isSelectionMode) {
-                    val hasActiveFilters = searchQuery.isNotBlank() || selectedTag != null || pinnedOnly || anomalyOnly
-                    item(key = "home_search_and_tags") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AnimatedVisibility(
-                                visible = isSearchExpanded || searchQuery.isNotEmpty() || activeShipments.size >= 4,
-                                enter = ToraBoxMotion.expandEnter(),
-                                exit = ToraBoxMotion.shrinkExit()
-                            ) {
-                                ToraTextField(
-                                    value = searchQuery,
-                                    onValueChange = { searchQuery = it },
-                                    placeholder = "내 배송 검색 (물품명·송장·보낸이·#태그)",
-                                    backgroundColor = colors.surface,
-                                    leadingIcon = {
-                                        ToraMonoIcon(
-                                            icon = SolarBoldDuotoneIcons.Search,
-                                            contentDescription = null,
-                                            tint = colors.textMuted,
-                                            size = 18.dp
-                                        )
-                                    },
-                                    trailingIcon = {
-                                        if (searchQuery.isNotEmpty()) {
-                                            ToraIconButton(onClick = { searchQuery = "" }, size = 28.dp) {
-                                                ToraMonoIcon(
-                                                    icon = SolarBoldDuotoneIcons.Clear,
-                                                    contentDescription = "지우기",
-                                                    tint = colors.textMuted,
-                                                    size = 16.dp
-                                                )
-                                            }
-                                        }
-                                    }
-                                )
-                            }
-                            LazyRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                item(key = "sort_cycle") {
-                                    val sortOptions = HomeSortOption.entries
-                                    Box {
-                                        ToraBadge(
-                                            text = "${sortOption.label} ▾",
-                                            backgroundColor = colors.surface,
-                                            contentColor = colors.textSecondary,
-                                            onClick = { showSortMenu = true }
-                                        )
-                                        ToraAnchoredMenu(
-                                            expanded = showSortMenu,
-                                            items = sortOptions.map { it.label },
-                                            selectedIndex = sortOptions.indexOf(sortOption).coerceAtLeast(0),
-                                            onDismissRequest = { showSortMenu = false },
-                                            onSelect = { idx -> onChangeSortOption(sortOptions[idx]) },
-                                            alignment = Alignment.TopStart,
-                                            offsetYDp = 42f
-                                        )
-                                    }
-                                }
-                                if (activeShipments.size < 4) {
-                                    item(key = "filter_search_toggle") {
-                                        ToraFilterChip(
-                                            label = "검색",
-                                            selected = isSearchExpanded || searchQuery.isNotBlank(),
-                                            onClick = { isSearchExpanded = !isSearchExpanded }
-                                        )
-                                    }
-                                }
-                                if (activeFilterTab == 0 && activeShipments.size >= 2) {
-                                    item(key = "filter_group_toggle") {
-                                        ToraFilterChip(
-                                            label = "그룹 보기",
-                                            selected = groupByStatus,
-                                            onClick = { groupByStatus = !groupByStatus }
-                                        )
-                                    }
-                                }
-                                if (stalledCount > 0) {
-                                    item(key = "filter_anomaly") {
-                                        ToraBadge(
-                                            text = "주의 ${stalledCount}건",
-                                            backgroundColor = if (anomalyOnly) colors.statusError else colors.statusError.copy(alpha = 0.12f),
-                                            contentColor = if (anomalyOnly) colors.brandOnPrimary else colors.statusError,
-                                            onClick = { anomalyOnly = !anomalyOnly }
-                                        )
-                                    }
-                                }
-                                if (pinnedCount > 0) {
-                                    item(key = "filter_pinned") {
-                                        ToraFilterChip(
-                                            label = "고정됨 $pinnedCount",
-                                            selected = pinnedOnly,
-                                            onClick = { pinnedOnly = !pinnedOnly }
-                                        )
-                                    }
-                                }
-                                items(availableTags, key = { "tag_$it" }) { tag ->
-                                    val tagSelected = selectedTag == tag
-                                    ToraFilterChip(
-                                        label = "#$tag",
-                                        selected = tagSelected,
-                                        onClick = { selectedTag = if (tagSelected) null else tag }
+                    val hasActiveFilters = searchQuery.isNotBlank() || selectedTag != null || pinnedOnly || anomalyOnly || activeFilterTab != 0
+                    item(key = "home_filter_bar") {
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            item(key = "sort_cycle") {
+                                val sortOptions = HomeSortOption.entries
+                                Box {
+                                    ToraBadge(
+                                        text = "${sortOption.label} ▾",
+                                        backgroundColor = colors.surface,
+                                        contentColor = colors.textSecondary,
+                                        onClick = { showSortMenu = true }
+                                    )
+                                    ToraAnchoredMenu(
+                                        expanded = showSortMenu,
+                                        items = sortOptions.map { it.label },
+                                        selectedIndex = sortOptions.indexOf(sortOption).coerceAtLeast(0),
+                                        onDismissRequest = { showSortMenu = false },
+                                        onSelect = { idx -> onChangeSortOption(sortOptions[idx]) },
+                                        alignment = Alignment.TopStart,
+                                        offsetYDp = 42f
                                     )
                                 }
-                                if (hasActiveFilters) {
-                                    item(key = "filter_reset") {
-                                        ToraBadge(
-                                            text = "초기화",
-                                            backgroundColor = colors.surfaceMuted,
-                                            contentColor = colors.textSecondary,
-                                            onClick = {
-                                                searchQuery = ""
-                                                selectedTag = null
-                                                pinnedOnly = false
-                                                anomalyOnly = false
-                                            }
-                                        )
-                                    }
+                            }
+                            if (activeFilterTab == 0 && activeShipments.size >= 2) {
+                                item(key = "filter_group_toggle") {
+                                    ToraFilterChip(
+                                        label = "상태별 묶기",
+                                        selected = groupByStatus,
+                                        onClick = { groupByStatus = !groupByStatus }
+                                    )
                                 }
-                                if (deliveredCount > 0) {
-                                    item(key = "archive_all_delivered") {
-                                        ToraBadge(
-                                            text = "완료 ${deliveredCount}건 보관",
-                                            backgroundColor = colors.statusDelivered.copy(alpha = 0.12f),
-                                            contentColor = colors.statusDelivered,
-                                            onClick = onArchiveAllDelivered
-                                        )
-                                    }
+                            }
+                            if (stalledCount > 0) {
+                                item(key = "filter_anomaly") {
+                                    ToraBadge(
+                                        text = "주의 ${stalledCount}건",
+                                        backgroundColor = if (anomalyOnly) colors.statusError else colors.statusError.copy(alpha = 0.12f),
+                                        contentColor = if (anomalyOnly) colors.brandOnPrimary else colors.statusError,
+                                        onClick = { anomalyOnly = !anomalyOnly }
+                                    )
+                                }
+                            }
+                            if (pinnedCount > 0) {
+                                item(key = "filter_pinned") {
+                                    ToraFilterChip(
+                                        label = "고정됨 $pinnedCount",
+                                        selected = pinnedOnly,
+                                        onClick = { pinnedOnly = !pinnedOnly }
+                                    )
+                                }
+                            }
+                            items(availableTags, key = { "tag_$it" }) { tag ->
+                                val tagSelected = selectedTag == tag
+                                ToraFilterChip(
+                                    label = "#$tag",
+                                    selected = tagSelected,
+                                    onClick = { selectedTag = if (tagSelected) null else tag }
+                                )
+                            }
+                            if (deliveredCount > 0) {
+                                item(key = "archive_all_delivered") {
+                                    ToraBadge(
+                                        text = "완료 ${deliveredCount}건 보관",
+                                        backgroundColor = colors.statusDelivered.copy(alpha = 0.12f),
+                                        contentColor = colors.statusDelivered,
+                                        onClick = onArchiveAllDelivered
+                                    )
+                                }
+                            }
+                            if (hasActiveFilters) {
+                                item(key = "filter_reset") {
+                                    ToraBadge(
+                                        text = "전체 보기",
+                                        backgroundColor = colors.surfaceMuted,
+                                        contentColor = colors.textSecondary,
+                                        onClick = {
+                                            activeFilterTab = 0
+                                            searchQuery = ""
+                                            selectedTag = null
+                                            pinnedOnly = false
+                                            anomalyOnly = false
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -959,11 +687,11 @@ fun HomeScreen(
                     item(key = "empty_home") {
                         EmptyDataBanner(
                             icon = ToraCustomIcons.ParcelBox,
-                            title = "등록된 배송이 없습니다",
-                            subtitle = "송장번호를 입력하거나 하단 '등록' 버튼을 누르면\n택배사와 물품명을 자동으로 불러옵니다",
-                            actionLabel = "송장 직접 등록하기",
+                            title = "추적 중인 택배가 없습니다",
+                            subtitle = "하단 '등록' 버튼을 누르거나 바코드를 스캔해\n택배사와 배송 현황을 자동으로 불러오세요",
+                            actionLabel = "송장 등록하기",
                             onAction = { onOpenAddWithPrefill(null, null) },
-                            secondaryActionLabel = "샘플 배송 3건 체험하기",
+                            secondaryActionLabel = "샘플 배송 3건으로 둘러보기",
                             onSecondaryAction = onLoadSampleShipments
                         )
                     }
@@ -971,8 +699,8 @@ fun HomeScreen(
                     item(key = "empty_filter") {
                         EmptyDataBanner(
                             icon = ToraCustomIcons.ParcelBox,
-                            title = "해당 조건의 배송이 없습니다",
-                            subtitle = "다른 탭이나 검색어를 선택해 확인해 보세요",
+                            title = "조건에 맞는 배송이 없습니다",
+                            subtitle = "다른 상태나 검색어를 선택해 확인해 보세요",
                             actionLabel = "전체 보기",
                             onAction = {
                                 activeFilterTab = 0
@@ -980,20 +708,15 @@ fun HomeScreen(
                                 anomalyOnly = false
                                 selectedTag = null
                                 searchQuery = ""
-                                isSearchExpanded = false
                             }
                         )
                     }
                 } else {
-                    item(key = "list_hint") {
-                        ToraSectionHeader(title = "배송 목록 ${filteredShipments.size}")
-                    }
-
                     if (!isDualColumn && groupByStatus && activeFilterTab == 0) {
                         val groupedSections = listOf(
                             Triple(
                                 "out",
-                                "배달출발",
+                                "오늘 도착 · 배달출발",
                                 filteredShipments.filter { it.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY }
                             ),
                             Triple(
@@ -1034,57 +757,24 @@ fun HomeScreen(
                             }
                             if (!isCollapsed) {
                                 items(groupItems, key = { it.id }) { shipment ->
-                                    val rightOpt = state.settings.swipeRightAction
-                                    val leftOpt = state.settings.swipeLeftAction
-                                    SwipeableShipmentCard(
-                                        enabled = !isSelectionMode,
-                                        rightActionLabel = rightOpt.label,
-                                        leftActionLabel = leftOpt.label,
-                                        rightActionIcon = swipeActionIcon(rightOpt),
-                                        leftActionIcon = swipeActionIcon(leftOpt),
-                                        onSwipeRight = {
-                                            when (rightOpt) {
-                                                SwipeActionOption.ARCHIVE -> onSwipeArchive(shipment.id)
-                                                SwipeActionOption.PIN -> onTogglePin(shipment.id)
-                                                SwipeActionOption.DELETE -> onRequestDeleteSingle(shipment)
-                                            }
-                                        },
-                                        onSwipeLeft = {
-                                            when (leftOpt) {
-                                                SwipeActionOption.ARCHIVE -> onSwipeArchive(shipment.id)
-                                                SwipeActionOption.PIN -> onTogglePin(shipment.id)
-                                                SwipeActionOption.DELETE -> onRequestDeleteSingle(shipment)
-                                            }
-                                        },
+                                    HomeShipmentCardRow(
+                                        shipment = shipment,
+                                        state = state,
+                                        isRefreshing = shipment.id in refreshingIds,
+                                        isSelectionMode = isSelectionMode,
+                                        isSelected = shipment.id in selectedIds,
+                                        isDarkTheme = isDarkTheme,
+                                        context = context,
+                                        onToggleSelect = onToggleSelect,
+                                        onOpenShipmentDetail = onOpenShipmentDetail,
+                                        onEnterSelectionMode = onEnterSelectionMode,
+                                        onSwipeArchive = onSwipeArchive,
+                                        onTogglePin = onTogglePin,
+                                        onRequestDeleteSingle = onRequestDeleteSingle,
+                                        onShowQr = { qrTargetShipment = shipment },
+                                        onNotify = onNotify,
                                         modifier = Modifier.animateItem()
-                                    ) {
-                                        ShipmentSummaryCard(
-                                            shipment = shipment,
-                                            isRefreshing = shipment.id in refreshingIds,
-                                            selectionMode = isSelectionMode,
-                                            isSelected = shipment.id in selectedIds,
-                                            onClick = {
-                                                if (isSelectionMode) onToggleSelect(shipment.id)
-                                                else onOpenShipmentDetail(shipment.id)
-                                            },
-                                            onLongClick = {
-                                                if (!isSelectionMode) onEnterSelectionMode(shipment.id)
-                                                else onToggleSelect(shipment.id)
-                                            },
-                                            onCopyWaybill = { onNotify("송장번호를 복사했습니다") },
-                                            onTogglePin = { onTogglePin(shipment.id) },
-                                            onToggleArchive = { onSwipeArchive(shipment.id) },
-                                            archiveActionLabel = "보관함 이동",
-                                            onShare = { shareShipmentSummary(context, shipment) },
-                                            onShareImage = {
-                                                ShipmentShareRenderer.shareShipmentCardImage(context, shipment, isDarkTheme)
-                                                    .onFailure { onNotify("이미지 카드를 생성하지 못했습니다") }
-                                            },
-                                            onShowQr = { qrTargetShipment = shipment },
-                                            onDelete = { onRequestDeleteSingle(shipment) },
-                                            onRefresh = {}
-                                        )
-                                    }
+                                    )
                                 }
                             }
                         }
@@ -1098,114 +788,48 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 pair.forEach { item ->
-                                    val rightOpt = state.settings.swipeRightAction
-                                    val leftOpt = state.settings.swipeLeftAction
-                                    SwipeableShipmentCard(
-                                        enabled = !isSelectionMode,
-                                        rightActionLabel = rightOpt.label,
-                                        leftActionLabel = leftOpt.label,
-                                        rightActionIcon = swipeActionIcon(rightOpt),
-                                        leftActionIcon = swipeActionIcon(leftOpt),
-                                        onSwipeRight = {
-                                            when (rightOpt) {
-                                                SwipeActionOption.ARCHIVE -> onSwipeArchive(item.id)
-                                                SwipeActionOption.PIN -> onTogglePin(item.id)
-                                                SwipeActionOption.DELETE -> onRequestDeleteSingle(item)
-                                            }
-                                        },
-                                        onSwipeLeft = {
-                                            when (leftOpt) {
-                                                SwipeActionOption.ARCHIVE -> onSwipeArchive(item.id)
-                                                SwipeActionOption.PIN -> onTogglePin(item.id)
-                                                SwipeActionOption.DELETE -> onRequestDeleteSingle(item)
-                                            }
-                                        },
+                                    HomeShipmentCardRow(
+                                        shipment = item,
+                                        state = state,
+                                        isRefreshing = item.id in refreshingIds,
+                                        isSelectionMode = isSelectionMode,
+                                        isSelected = item.id in selectedIds,
+                                        isDarkTheme = isDarkTheme,
+                                        context = context,
+                                        onToggleSelect = onToggleSelect,
+                                        onOpenShipmentDetail = onOpenShipmentDetail,
+                                        onEnterSelectionMode = onEnterSelectionMode,
+                                        onSwipeArchive = onSwipeArchive,
+                                        onTogglePin = onTogglePin,
+                                        onRequestDeleteSingle = onRequestDeleteSingle,
+                                        onShowQr = { qrTargetShipment = item },
+                                        onNotify = onNotify,
                                         modifier = Modifier.weight(1f)
-                                    ) {
-                                        ShipmentSummaryCard(
-                                            shipment = item,
-                                            isRefreshing = item.id in refreshingIds,
-                                            selectionMode = isSelectionMode,
-                                            isSelected = item.id in selectedIds,
-                                            onClick = {
-                                                if (isSelectionMode) onToggleSelect(item.id)
-                                                else onOpenShipmentDetail(item.id)
-                                            },
-                                            onLongClick = {
-                                                if (!isSelectionMode) onEnterSelectionMode(item.id)
-                                                else onToggleSelect(item.id)
-                                            },
-                                            onCopyWaybill = { onNotify("송장번호를 복사했습니다") },
-                                            onTogglePin = { onTogglePin(item.id) },
-                                            onToggleArchive = { onSwipeArchive(item.id) },
-                                            archiveActionLabel = "보관함 이동",
-                                            onShare = { shareShipmentSummary(context, item) },
-                                            onShareImage = {
-                                                ShipmentShareRenderer.shareShipmentCardImage(context, item, isDarkTheme)
-                                                    .onFailure { onNotify("이미지 카드를 생성하지 못했습니다") }
-                                            },
-                                            onShowQr = { qrTargetShipment = item },
-                                            onDelete = { onRequestDeleteSingle(item) },
-                                            onRefresh = {}
-                                        )
-                                    }
+                                    )
                                 }
                                 if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     } else {
                         items(filteredShipments, key = { it.id }) { shipment ->
-                            val rightOpt = state.settings.swipeRightAction
-                            val leftOpt = state.settings.swipeLeftAction
-                            SwipeableShipmentCard(
-                                enabled = !isSelectionMode,
-                                rightActionLabel = rightOpt.label,
-                                leftActionLabel = leftOpt.label,
-                                rightActionIcon = swipeActionIcon(rightOpt),
-                                leftActionIcon = swipeActionIcon(leftOpt),
-                                onSwipeRight = {
-                                    when (rightOpt) {
-                                        SwipeActionOption.ARCHIVE -> onSwipeArchive(shipment.id)
-                                        SwipeActionOption.PIN -> onTogglePin(shipment.id)
-                                        SwipeActionOption.DELETE -> onRequestDeleteSingle(shipment)
-                                    }
-                                },
-                                onSwipeLeft = {
-                                    when (leftOpt) {
-                                        SwipeActionOption.ARCHIVE -> onSwipeArchive(shipment.id)
-                                        SwipeActionOption.PIN -> onTogglePin(shipment.id)
-                                        SwipeActionOption.DELETE -> onRequestDeleteSingle(shipment)
-                                    }
-                                },
+                            HomeShipmentCardRow(
+                                shipment = shipment,
+                                state = state,
+                                isRefreshing = shipment.id in refreshingIds,
+                                isSelectionMode = isSelectionMode,
+                                isSelected = shipment.id in selectedIds,
+                                isDarkTheme = isDarkTheme,
+                                context = context,
+                                onToggleSelect = onToggleSelect,
+                                onOpenShipmentDetail = onOpenShipmentDetail,
+                                onEnterSelectionMode = onEnterSelectionMode,
+                                onSwipeArchive = onSwipeArchive,
+                                onTogglePin = onTogglePin,
+                                onRequestDeleteSingle = onRequestDeleteSingle,
+                                onShowQr = { qrTargetShipment = shipment },
+                                onNotify = onNotify,
                                 modifier = Modifier.animateItem()
-                            ) {
-                                ShipmentSummaryCard(
-                                    shipment = shipment,
-                                    isRefreshing = shipment.id in refreshingIds,
-                                    selectionMode = isSelectionMode,
-                                    isSelected = shipment.id in selectedIds,
-                                    onClick = {
-                                        if (isSelectionMode) onToggleSelect(shipment.id)
-                                        else onOpenShipmentDetail(shipment.id)
-                                    },
-                                    onLongClick = {
-                                        if (!isSelectionMode) onEnterSelectionMode(shipment.id)
-                                        else onToggleSelect(shipment.id)
-                                    },
-                                    onCopyWaybill = { onNotify("송장번호를 복사했습니다") },
-                                    onTogglePin = { onTogglePin(shipment.id) },
-                                    onToggleArchive = { onSwipeArchive(shipment.id) },
-                                    archiveActionLabel = "보관함 이동",
-                                    onShare = { shareShipmentSummary(context, shipment) },
-                                    onShareImage = {
-                                        ShipmentShareRenderer.shareShipmentCardImage(context, shipment, isDarkTheme)
-                                            .onFailure { onNotify("이미지 카드를 생성하지 못했습니다") }
-                                    },
-                                    onShowQr = { qrTargetShipment = shipment },
-                                    onDelete = { onRequestDeleteSingle(shipment) },
-                                    onRefresh = {}
-                                )
-                            }
+                            )
                         }
                     }
                 }
@@ -1218,6 +842,126 @@ fun HomeScreen(
         onDismiss = { qrTargetShipment = null },
         onCopied = { onNotify("송장번호를 복사했습니다") }
     )
+}
+
+@Composable
+private fun StatusKpiTile(
+    label: String,
+    count: Int,
+    accentColor: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = ToraTheme.colors
+    val typo = ToraTheme.typography
+    val isDark = ToraTheme.isDark
+    val bg = when {
+        selected -> accentColor.copy(alpha = if (isDark) 0.22f else 0.11f)
+        else -> colors.surface
+    }
+    val borderColor = if (selected) accentColor else colors.border
+
+    Column(
+        modifier = modifier
+            .clip(ToraShapes.control)
+            .background(bg, ToraShapes.control)
+            .border(if (selected) 1.5.dp else 0.75.dp, borderColor, ToraShapes.control)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        BasicText(
+            text = label,
+            style = typo.caption.copy(
+                color = if (selected) accentColor else colors.textSecondary,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            ),
+            maxLines = 1
+        )
+        ToraOdometerText(
+            count = count,
+            suffix = "건",
+            style = typo.titleMedium.copy(
+                fontSize = 20.sp,
+                lineHeight = 26.sp,
+                color = if (count > 0 || selected) accentColor else colors.textMuted,
+                fontWeight = FontWeight.Bold
+            )
+        )
+    }
+}
+
+@Composable
+private fun HomeShipmentCardRow(
+    shipment: ShipmentRecord,
+    state: ToraBoxDataState,
+    isRefreshing: Boolean,
+    isSelectionMode: Boolean,
+    isSelected: Boolean,
+    isDarkTheme: Boolean,
+    context: Context,
+    onToggleSelect: (String) -> Unit,
+    onOpenShipmentDetail: (String) -> Unit,
+    onEnterSelectionMode: (String) -> Unit,
+    onSwipeArchive: (String) -> Unit,
+    onTogglePin: (String) -> Unit,
+    onRequestDeleteSingle: (ShipmentRecord) -> Unit,
+    onShowQr: () -> Unit,
+    onNotify: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val rightOpt = state.settings.swipeRightAction
+    val leftOpt = state.settings.swipeLeftAction
+    SwipeableShipmentCard(
+        enabled = !isSelectionMode,
+        rightActionLabel = rightOpt.label,
+        leftActionLabel = leftOpt.label,
+        rightActionIcon = swipeActionIcon(rightOpt),
+        leftActionIcon = swipeActionIcon(leftOpt),
+        onSwipeRight = {
+            when (rightOpt) {
+                SwipeActionOption.ARCHIVE -> onSwipeArchive(shipment.id)
+                SwipeActionOption.PIN -> onTogglePin(shipment.id)
+                SwipeActionOption.DELETE -> onRequestDeleteSingle(shipment)
+            }
+        },
+        onSwipeLeft = {
+            when (leftOpt) {
+                SwipeActionOption.ARCHIVE -> onSwipeArchive(shipment.id)
+                SwipeActionOption.PIN -> onTogglePin(shipment.id)
+                SwipeActionOption.DELETE -> onRequestDeleteSingle(shipment)
+            }
+        },
+        modifier = modifier
+    ) {
+        ShipmentSummaryCard(
+            shipment = shipment,
+            isRefreshing = isRefreshing,
+            selectionMode = isSelectionMode,
+            isSelected = isSelected,
+            onClick = {
+                if (isSelectionMode) onToggleSelect(shipment.id)
+                else onOpenShipmentDetail(shipment.id)
+            },
+            onLongClick = {
+                if (!isSelectionMode) onEnterSelectionMode(shipment.id)
+                else onToggleSelect(shipment.id)
+            },
+            onCopyWaybill = { onNotify("송장번호를 복사했습니다") },
+            onTogglePin = { onTogglePin(shipment.id) },
+            onToggleArchive = { onSwipeArchive(shipment.id) },
+            archiveActionLabel = "보관함 이동",
+            onShare = { shareShipmentSummary(context, shipment) },
+            onShareImage = {
+                ShipmentShareRenderer.shareShipmentCardImage(context, shipment, isDarkTheme)
+                    .onFailure { onNotify("이미지 카드를 생성하지 못했습니다") }
+            },
+            onShowQr = onShowQr,
+            onDelete = { onRequestDeleteSingle(shipment) },
+            onRefresh = {}
+        )
+    }
 }
 
 @Composable

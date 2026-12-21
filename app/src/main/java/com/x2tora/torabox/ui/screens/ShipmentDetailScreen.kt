@@ -414,34 +414,6 @@ fun ShipmentDetailScreen(
                                     }
                                 }
 
-                                val presetAndCustomTags = remember(allShipments, shipment.groupTag) {
-                                    (listOf("개인", "가족", "직구", "반품") +
-                                        allShipments.map { it.groupTag.trim() } +
-                                        listOf(shipment.groupTag.trim()))
-                                        .filter { it.isNotEmpty() }
-                                        .distinct()
-                                }
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    presetAndCustomTags.forEach { tag ->
-                                        ToraFilterChip(
-                                            label = "#$tag",
-                                            selected = shipment.groupTag == tag,
-                                            onClick = {
-                                                onUpdateGroupTag(shipment.id, if (shipment.groupTag == tag) "" else tag)
-                                            }
-                                        )
-                                    }
-                                    ToraBadge(
-                                        text = "+ 태그 입력",
-                                        backgroundColor = colors.surfaceMuted,
-                                        contentColor = colors.textSecondary,
-                                        onClick = { showCustomTagDialog = true }
-                                    )
-                                }
-
                                 if (pipeline.isNotEmpty()) {
                                     val clampedIdx = shipment.currentCarrierStageIndex.coerceIn(0, pipeline.lastIndex)
                                     val activeStage = pipeline.getOrNull(clampedIdx)
@@ -767,103 +739,7 @@ fun ShipmentDetailScreen(
                         }
                     }
 
-                    item(key = "metadata_section") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ToraSectionHeader(title = "송장 추출 상세 정보")
-                            ToraCard(contentPadding = PaddingValues(16.dp)) {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    MetadataRow("물품명", shipment.itemName.ifBlank { "정보 없음" })
-                                    if (shipment.itemQuantity.isNotBlank()) {
-                                        MetadataRow("수량", shipment.itemQuantity)
-                                    }
-                                    ToraDivider()
-                                    MetadataRow("보낸이", shipment.senderName.ifBlank { "정보 없음" })
-                                    if (shipment.senderPhone.isNotBlank()) {
-                                        MetadataRow("보낸이 연락처", shipment.senderPhone)
-                                    }
-                                    if (shipment.senderAddress.isNotBlank()) {
-                                        MetadataRow("보낸곳", shipment.senderAddress)
-                                    }
-                                    ToraDivider()
-                                    MetadataRow("받는이", shipment.recipientName.ifBlank { "정보 없음" })
-                                    if (shipment.recipientAddress.isNotBlank()) {
-                                        MetadataRow("받는곳", shipment.recipientAddress)
-                                    }
-                                    if (shipment.accepterName.isNotBlank()) {
-                                        MetadataRow("인수자·수령", shipment.accepterName)
-                                    }
-                                    if (shipment.serviceType.isNotBlank()) {
-                                        MetadataRow("서비스 구분", shipment.serviceType)
-                                    }
-                                    if (shipment.originWaybill.isNotBlank()) {
-                                        MetadataRow("원운송장", shipment.originWaybill)
-                                    }
-                                    if (shipment.returnWaybill.isNotBlank()) {
-                                        MetadataRow("반품운송장", shipment.returnWaybill)
-                                    }
-                                    if (shipment.memo.isNotBlank()) {
-                                        ToraDivider()
-                                        MetadataRow("내 메모", shipment.memo)
-                                    }
-                                    if (shipment.photoUris.isNotEmpty()) {
-                                        ToraDivider()
-                                        BasicText(
-                                            text = "첨부 사진 (${shipment.photoUris.size})",
-                                            style = typo.labelMedium.copy(
-                                                color = colors.textSecondary,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        )
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            shipment.photoUris.forEachIndexed { idx, uriStr ->
-                                                ToraBadge(
-                                                    text = "사진 ${idx + 1} 보기",
-                                                    backgroundColor = colors.surfaceMuted,
-                                                    contentColor = colors.textPrimary,
-                                                    onClick = {
-                                                        runCatching {
-                                                            context.startActivity(
-                                                                Intent(Intent.ACTION_VIEW).apply {
-                                                                    setDataAndType(Uri.parse(uriStr), "image/*")
-                                                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                                                }
-                                                            )
-                                                        }.onFailure {
-                                                            onNotify("사진을 열 수 없어 목록에서 제거했습니다")
-                                                            onRemovePhotoUri(shipment.id, uriStr)
-                                                        }
-                                                    }
-                                                )
-                                                ToraBadge(
-                                                    text = "제거",
-                                                    backgroundColor = colors.statusError.copy(alpha = 0.12f),
-                                                    contentColor = colors.statusError,
-                                                    onClick = {
-                                                        onRemovePhotoUri(shipment.id, uriStr)
-                                                        onNotify("첨부 사진을 제거했습니다")
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    }
-                                    if (shipment.lastUpdatedEpochMs > 0L) {
-                                        val syncTime = remember(shipment.lastUpdatedEpochMs) {
-                                            SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.KOREA)
-                                                .format(Date(shipment.lastUpdatedEpochMs))
-                                        }
-                                        val sourceText = listOf(shipment.lastSyncSource, syncTime)
-                                            .filter { it.isNotBlank() }
-                                            .joinToString(" · ")
-                                        MetadataRow("최근 동기화", sourceText)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
+                    // Timeline FIRST (benchmarked Parcel / Shop / SmartTracker hierarchy)
                     item(key = "timeline_header") {
                         ToraSectionHeader(title = "배송 이동 이력 (${shipment.events.size}건)")
                     }
@@ -908,7 +784,6 @@ fun ShipmentDetailScreen(
                                                 .height(IntrinsicSize.Min),
                                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
-                                            // Scannable left time column
                                             Column(
                                                 horizontalAlignment = Alignment.End,
                                                 modifier = Modifier
@@ -938,7 +813,6 @@ fun ShipmentDetailScreen(
                                                 }
                                             }
 
-                                            // Vertical Route Track spine
                                             Column(
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                                 modifier = Modifier
@@ -1028,6 +902,132 @@ fun ShipmentDetailScreen(
                                                 }
                                             }
                                         }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Secondary details, custom tags & photos cleanly below timeline
+                    item(key = "metadata_section") {
+                        val presetAndCustomTags = remember(allShipments, shipment.groupTag) {
+                            (listOf("개인", "가족", "직구", "반품") +
+                                allShipments.map { it.groupTag.trim() } +
+                                listOf(shipment.groupTag.trim()))
+                                .filter { it.isNotEmpty() }
+                                .distinct()
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ToraSectionHeader(title = "송장 정보 · 분류 태그")
+                            ToraCard(contentPadding = PaddingValues(18.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        presetAndCustomTags.forEach { tag ->
+                                            ToraFilterChip(
+                                                label = "#$tag",
+                                                selected = shipment.groupTag == tag,
+                                                onClick = {
+                                                    onUpdateGroupTag(shipment.id, if (shipment.groupTag == tag) "" else tag)
+                                                }
+                                            )
+                                        }
+                                        ToraBadge(
+                                            text = "+ 태그 입력",
+                                            backgroundColor = colors.surfaceMuted,
+                                            contentColor = colors.textSecondary,
+                                            onClick = { showCustomTagDialog = true }
+                                        )
+                                    }
+                                    ToraDivider()
+                                    MetadataRow("물품명", shipment.itemName.ifBlank { "정보 없음" })
+                                    if (shipment.itemQuantity.isNotBlank()) {
+                                        MetadataRow("수량", shipment.itemQuantity)
+                                    }
+                                    ToraDivider()
+                                    MetadataRow("보낸이", shipment.senderName.ifBlank { "정보 없음" })
+                                    if (shipment.senderPhone.isNotBlank()) {
+                                        MetadataRow("보낸이 연락처", shipment.senderPhone)
+                                    }
+                                    if (shipment.senderAddress.isNotBlank()) {
+                                        MetadataRow("보낸곳", shipment.senderAddress)
+                                    }
+                                    ToraDivider()
+                                    MetadataRow("받는이", shipment.recipientName.ifBlank { "정보 없음" })
+                                    if (shipment.recipientAddress.isNotBlank()) {
+                                        MetadataRow("받는곳", shipment.recipientAddress)
+                                    }
+                                    if (shipment.accepterName.isNotBlank()) {
+                                        MetadataRow("인수자·수령", shipment.accepterName)
+                                    }
+                                    if (shipment.serviceType.isNotBlank()) {
+                                        MetadataRow("서비스 구분", shipment.serviceType)
+                                    }
+                                    if (shipment.originWaybill.isNotBlank()) {
+                                        MetadataRow("원운송장", shipment.originWaybill)
+                                    }
+                                    if (shipment.returnWaybill.isNotBlank()) {
+                                        MetadataRow("반품운송장", shipment.returnWaybill)
+                                    }
+                                    if (shipment.memo.isNotBlank()) {
+                                        ToraDivider()
+                                        MetadataRow("내 메모", shipment.memo)
+                                    }
+                                    if (shipment.photoUris.isNotEmpty()) {
+                                        ToraDivider()
+                                        BasicText(
+                                            text = "첨부 사진 (${shipment.photoUris.size})",
+                                            style = typo.labelMedium.copy(
+                                                color = colors.textSecondary,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        )
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            shipment.photoUris.forEachIndexed { idx, uriStr ->
+                                                ToraBadge(
+                                                    text = "사진 ${idx + 1} 보기",
+                                                    backgroundColor = colors.surfaceMuted,
+                                                    contentColor = colors.textPrimary,
+                                                    onClick = {
+                                                        runCatching {
+                                                            context.startActivity(
+                                                                Intent(Intent.ACTION_VIEW).apply {
+                                                                    setDataAndType(Uri.parse(uriStr), "image/*")
+                                                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                                }
+                                                            )
+                                                        }.onFailure {
+                                                            onNotify("사진을 열 수 없어 목록에서 제거했습니다")
+                                                            onRemovePhotoUri(shipment.id, uriStr)
+                                                        }
+                                                    }
+                                                )
+                                                ToraBadge(
+                                                    text = "제거",
+                                                    backgroundColor = colors.statusError.copy(alpha = 0.12f),
+                                                    contentColor = colors.statusError,
+                                                    onClick = {
+                                                        onRemovePhotoUri(shipment.id, uriStr)
+                                                        onNotify("첨부 사진을 제거했습니다")
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (shipment.lastUpdatedEpochMs > 0L) {
+                                        val syncTime = remember(shipment.lastUpdatedEpochMs) {
+                                            SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.KOREA)
+                                                .format(Date(shipment.lastUpdatedEpochMs))
+                                        }
+                                        val sourceText = listOf(shipment.lastSyncSource, syncTime)
+                                            .filter { it.isNotBlank() }
+                                            .joinToString(" · ")
+                                        MetadataRow("최근 동기화", sourceText)
                                     }
                                 }
                             }
