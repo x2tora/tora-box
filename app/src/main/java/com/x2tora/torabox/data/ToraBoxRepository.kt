@@ -18,12 +18,14 @@ import kotlin.concurrent.withLock
 class ToraBoxRepository(context: Context) {
 
     private val appContext = context.applicationContext
-    private val dataFile = File(appContext.filesDir, "torabox_data.json")
+    private val legacyJsonFile = File(appContext.filesDir, "torabox_data.json")
+    private val snapshotManager = LocalSnapshotBackupManager(File(appContext.filesDir, "auto_backups"))
     private val json = Json {
         prettyPrint = true
         ignoreUnknownKeys = true
         encodeDefaults = true
     }
+    private val sqliteStore by lazy { ToraBoxSqliteStore(appContext, json) }
 
     fun load(): ToraBoxDataState = storeLock.withLock {
         loadUnlocked()
@@ -47,14 +49,41 @@ class ToraBoxRepository(context: Context) {
             next
         }
 
+    fun listLocalSnapshots(): List<LocalBackupSnapshot> = storeLock.withLock {
+        snapshotManager.listSnapshots()
+    }
+
+    fun createManualLocalSnapshot(state: ToraBoxDataState): LocalBackupSnapshot? = storeLock.withLock {
+        snapshotManager.createSnapshot(state)
+    }
+
+    fun readLocalSnapshot(fileName: String): Result<ToraBoxDataState> = storeLock.withLock {
+        snapshotManager.readSnapshot(fileName)
+    }
+
     private fun loadUnlocked(): ToraBoxDataState {
-        val base = if (!dataFile.exists()) {
-            ToraBoxDataState()
+        val base = if (sqliteStore.isInitialized()) {
+            runCatching { sqliteStore.readState() }.getOrDefault(ToraBoxDataState())
         } else {
+            // One-time lossless migration from legacy torabox_data.json -> SQLite
+            val legacy = if (legacyJsonFile.exists()) {
+                runCatching {
+                    json.decodeFromString<ToraBoxDataState>(legacyJsonFile.readText(Charsets.UTF_8))
+                }.getOrDefault(ToraBoxDataState())
+            } else {
+                ToraBoxDataState()
+            }
             runCatching {
-                val raw = dataFile.readText(Charsets.UTF_8)
-                json.decodeFromString<ToraBoxDataState>(raw)
-            }.getOrDefault(ToraBoxDataState())
+                sqliteStore.writeState(
+                    legacy.copy(
+                        settings = legacy.settings.copy(
+                            sweetTrackerApiKey = "",
+                            personalCustomsCode = ""
+                        )
+                    )
+                )
+            }
+            legacy
         }
         // Hydrate encrypted secrets from Android Keystore; migrate if legacy plaintext exists
         val vaultKey = SecureVault.loadSweetTrackerApiKey(appContext)
@@ -87,13 +116,21 @@ class ToraBoxRepository(context: Context) {
             )
         )
         runCatching {
-            val encoded = json.encodeToString(sanitized)
-            val tmp = File(dataFile.parentFile, "torabox_data.json.tmp")
-            tmp.writeText(encoded, Charsets.UTF_8)
-            if (!tmp.renameTo(dataFile)) {
-                dataFile.writeText(encoded, Charsets.UTF_8)
-                tmp.delete()
+            sqliteStore.writeState(sanitized)
+        }.onFailure {
+            // Emergency fallback to atomic JSON file if SQLite write ever fails
+            runCatching {
+                val encoded = json.encodeToString(sanitized)
+                val tmp = File(legacyJsonFile.parentFile, "torabox_data.json.tmp")
+                tmp.writeText(encoded, Charsets.UTF_8)
+                if (!tmp.renameTo(legacyJsonFile)) {
+                    legacyJsonFile.writeText(encoded, Charsets.UTF_8)
+                    tmp.delete()
+                }
             }
+        }
+        if (state.settings.autoLocalBackupEnabled && sanitized.shipments.isNotEmpty()) {
+            snapshotManager.saveSnapshotIfDue(sanitized)
         }
     }
 

@@ -41,6 +41,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -325,9 +327,29 @@ fun ShipmentSummaryCard(
         shipment.anomalyType ?: DeliveryIntelligence.detectAnomaly(shipment)
     }
 
+    val cardAccessibilityLabel = buildString {
+        append(titleText)
+        append(", ")
+        append(carrierShort)
+        append(", ")
+        append(shipment.currentStatusLabel.ifBlank { shipment.currentPhase.label })
+        if (shipment.estimatedDeliveryLabel.isNotBlank()) {
+            append(", ").append(shipment.estimatedDeliveryLabel)
+        }
+        if (liveAnomaly != null) {
+            append(", ").append(liveAnomaly.badgeText)
+        }
+        if (selectionMode) {
+            append(if (isSelected) ", 선택됨" else ", 선택 안 됨")
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                contentDescription = cardAccessibilityLabel
+            }
             .toraPressScale(pressed = cardPressed, pressedScale = 0.975f)
             .clip(ToraShapes.card)
             .background(colors.surface, ToraShapes.card)

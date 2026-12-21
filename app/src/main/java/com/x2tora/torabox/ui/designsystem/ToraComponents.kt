@@ -84,6 +84,11 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -671,6 +676,10 @@ fun ToraSegmentedTabs(
                         .weight(1f)
                         .height(38.dp)
                         .clip(ToraShapes.badge)
+                        .semantics {
+                            role = Role.Tab
+                            this.selected = selected
+                        }
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -765,7 +774,11 @@ fun ToraFilterChip(
         backgroundColor = if (selected) colors.brandSoft else colors.surfaceMuted,
         contentColor = if (selected) colors.brandTextOnSoft else colors.textSecondary,
         onClick = onClick,
-        modifier = modifier
+        modifier = modifier.semantics {
+            role = Role.Checkbox
+            this.selected = selected
+            stateDescription = if (selected) "선택됨" else "선택 안 됨"
+        }
     )
 }
 

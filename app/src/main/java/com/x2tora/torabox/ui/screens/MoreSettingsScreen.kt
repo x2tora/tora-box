@@ -30,6 +30,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.x2tora.torabox.BuildConfig
+import com.x2tora.torabox.data.LocalBackupSnapshot
 import com.x2tora.torabox.domain.NotificationMessageParser
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.SwipeActionOption
@@ -83,6 +84,10 @@ fun MoreSettingsScreen(
     onUpdateBiometricLock: (Boolean) -> Unit = {},
     onUpdateSwipeActions: (SwipeActionOption, SwipeActionOption) -> Unit = { _, _ -> },
     onUpdateDoorLockHint: (String) -> Unit = {},
+    onUpdateAutoLocalBackup: (Boolean) -> Unit = {},
+    onListLocalSnapshots: () -> List<LocalBackupSnapshot> = { emptyList() },
+    onCreateLocalSnapshot: () -> LocalBackupSnapshot? = { null },
+    onRestoreLocalSnapshot: (String) -> Result<Int> = { Result.failure(IllegalStateException()) },
     onUpdateSweetTrackerApiKey: (String) -> Unit,
     onUpdateCustomTrackerEndpoint: (String) -> Unit,
     onLoadSampleShipments: () -> Unit,
@@ -110,6 +115,9 @@ fun MoreSettingsScreen(
     var showCaptureAppsDialog by remember { mutableStateOf(false) }
     var showNotifyPhasesDialog by remember { mutableStateOf(false) }
     var showQuietHoursDialog by remember { mutableStateOf(false) }
+    var showSnapshotsDialog by remember { mutableStateOf(false) }
+    var snapshotsList by remember { mutableStateOf<List<LocalBackupSnapshot>>(emptyList()) }
+    var pendingRestoreSnapshot by remember { mutableStateOf<LocalBackupSnapshot?>(null) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -550,6 +558,25 @@ fun MoreSettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ToraSectionHeader(title = "백업 및 데이터")
                     ToraCard(contentPadding = PaddingValues(0.dp)) {
+                        ToraSwitchRow(
+                            title = "자동 로컬 스냅샷 백업",
+                            summary = "변경 시 최근 7개 시점 스냅샷을 기기 내부에 자동 보관",
+                            checked = state.settings.autoLocalBackupEnabled,
+                            onCheckedChange = onUpdateAutoLocalBackup,
+                            leadingIcon = SolarBoldDuotoneIcons.Backup
+                        )
+                        ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                        ToraSettingRow(
+                            title = "로컬 스냅샷 관리 · 시점 복원",
+                            summary = "SQLite DB 저장소 보호 · 최근 스냅샷에서 즉시 복원",
+                            leadingIcon = SolarBoldDuotoneIcons.Timer,
+                            showChevron = true,
+                            onClick = {
+                                snapshotsList = onListLocalSnapshots()
+                                showSnapshotsDialog = true
+                            }
+                        )
+                        ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         ToraSettingRow(
                             title = "JSON 백업 내보내기",
                             leadingIcon = SolarBoldDuotoneIcons.Backup,
@@ -931,6 +958,80 @@ fun MoreSettingsScreen(
                 )
             }
         }
+    }
+
+    ToraDialog(
+        show = showSnapshotsDialog,
+        title = "로컬 자동 스냅샷 백업",
+        summary = "기기 내부에 보관된 최근 시점 스냅샷(최대 7개)에서 즉시 복원할 수 있습니다",
+        onDismissRequest = { showSnapshotsDialog = false }
+    ) {
+        ToraButton(
+            text = "지금 스냅샷 만들기",
+            onClick = {
+                val created = onCreateLocalSnapshot()
+                snapshotsList = onListLocalSnapshots()
+                onNotify(if (created != null) "현재 시점 스냅샷을 저장했습니다" else "스냅샷 생성에 실패했습니다")
+            },
+            variant = ToraButtonVariant.Secondary,
+            modifier = Modifier.fillMaxWidth()
+        )
+        ToraDivider()
+        if (snapshotsList.isEmpty()) {
+            BasicText(
+                text = "아직 저장된 로컬 스냅샷이 없습니다. 위 버튼으로 첫 스냅샷을 만들어 보세요.",
+                style = typo.caption.copy(color = colors.textSecondary)
+            )
+        } else {
+            val fmt = remember { SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.KOREA) }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 280.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                snapshotsList.forEachIndexed { idx, snap ->
+                    if (idx > 0) ToraDivider()
+                    val kb = ((snap.sizeBytes + 1023L) / 1024L).coerceAtLeast(1L)
+                    ToraSettingRow(
+                        title = fmt.format(Date(snap.createdAtEpochMs)),
+                        summary = "송장 ${snap.shipmentCount}건 · ${kb}KB",
+                        showChevron = true,
+                        onClick = {
+                            showSnapshotsDialog = false
+                            pendingRestoreSnapshot = snap
+                        }
+                    )
+                }
+            }
+        }
+        ToraButton(
+            text = "닫기",
+            onClick = { showSnapshotsDialog = false },
+            variant = ToraButtonVariant.Primary,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+
+    val snapToRestore = pendingRestoreSnapshot
+    if (snapToRestore != null) {
+        val snapDate = remember(snapToRestore.createdAtEpochMs) {
+            SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.KOREA).format(Date(snapToRestore.createdAtEpochMs))
+        }
+        ConfirmActionDialog(
+            show = true,
+            title = "로컬 스냅샷 복원",
+            summary = "$snapDate 시점 스냅샷(송장 ${snapToRestore.shipmentCount}건)으로 복원할까요?\n암호화된 API 키와 개인통관고유부호는 유지됩니다.",
+            confirmText = "시점 복원",
+            isDestructive = true,
+            onDismiss = { pendingRestoreSnapshot = null },
+            onConfirm = {
+                pendingRestoreSnapshot = null
+                onRestoreLocalSnapshot(snapToRestore.fileName)
+                    .onSuccess { count -> onNotify("스냅샷에서 송장 ${count}건을 복원했습니다") }
+                    .onFailure { onNotify("스냅샷 복원에 실패했습니다") }
+            }
+        )
     }
 
     ToraDialog(

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.x2tora.torabox.BuildConfig
+import com.x2tora.torabox.data.LocalBackupSnapshot
 import com.x2tora.torabox.data.ToraBoxRepository
 import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
@@ -800,12 +801,32 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
         it.copy(swipeRightAction = right, swipeLeftAction = left)
     }
     fun updateDoorLockHint(hint: String) = updateSettings { it.copy(doorLockHint = hint.trim()) }
+    fun updateAutoLocalBackupEnabled(enabled: Boolean) = updateSettings {
+        it.copy(autoLocalBackupEnabled = enabled)
+    }
 
     private fun updateSettings(transform: (AppSettings) -> AppSettings) {
         updateAndSave { prev -> prev.copy(settings = transform(prev.settings)) }
     }
 
     fun exportBackupJson(includeSecrets: Boolean = false): String = repo.exportJson(_state.value, includeSecrets)
+
+    fun listLocalSnapshots(): List<LocalBackupSnapshot> = repo.listLocalSnapshots()
+
+    fun createManualLocalSnapshot(): LocalBackupSnapshot? = repo.createManualLocalSnapshot(_state.value)
+
+    fun restoreLocalSnapshot(fileName: String): Result<Int> = runCatching {
+        val parsed = repo.readLocalSnapshot(fileName).getOrThrow()
+        updateAndSave { prev ->
+            parsed.copy(
+                settings = parsed.settings.copy(
+                    sweetTrackerApiKey = prev.settings.sweetTrackerApiKey,
+                    personalCustomsCode = prev.settings.personalCustomsCode
+                )
+            )
+        }
+        parsed.shipments.size
+    }
 
     fun previewBackupJson(raw: String): Result<ToraBoxDataState> = repo.parseBackupJson(raw)
 

@@ -181,6 +181,7 @@ data class AppSettings(
     val swipeRightAction: SwipeActionOption = SwipeActionOption.ARCHIVE,
     val swipeLeftAction: SwipeActionOption = SwipeActionOption.DELETE,
     val doorLockHint: String = "",
+    val autoLocalBackupEnabled: Boolean = true,
     val sweetTrackerApiKey: String = "",
     val customTrackerEndpoint: String = "https://apis.tracker.delivery"
 ) {
