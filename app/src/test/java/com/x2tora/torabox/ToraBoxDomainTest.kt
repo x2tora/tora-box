@@ -241,4 +241,87 @@ class ToraBoxDomainTest {
         assertEquals("kr.epost", items[1].carrierHintId)
         assertEquals("토라기어", items[1].senderNameHint)
     }
+
+    @Test
+    fun `tracking failure classifier prioritizes captcha then timeout then network then not registered`() {
+        val captcha = ParcelTrackingEngine.classifyTrackingFailure(
+            carrierShortName = "CJ대한통운",
+            waybill = "566820864724",
+            sawCaptcha = true,
+            sawTimeout = true,
+            sawNetworkError = true
+        )
+        assertEquals(com.x2tora.torabox.domain.TrackingFailureKind.CAPTCHA_OR_LOGIN_REQUIRED, captcha.kind)
+
+        val timeout = ParcelTrackingEngine.classifyTrackingFailure(
+            carrierShortName = "CJ대한통운",
+            waybill = "566820864724",
+            sawCaptcha = false,
+            sawTimeout = true,
+            sawNetworkError = true
+        )
+        assertEquals(com.x2tora.torabox.domain.TrackingFailureKind.TIMEOUT, timeout.kind)
+
+        val netErr = ParcelTrackingEngine.classifyTrackingFailure(
+            carrierShortName = "CJ대한통운",
+            waybill = "566820864724",
+            sawCaptcha = false,
+            sawTimeout = false,
+            sawNetworkError = true
+        )
+        assertEquals(com.x2tora.torabox.domain.TrackingFailureKind.NETWORK_ERROR, netErr.kind)
+
+        val notReg = ParcelTrackingEngine.classifyTrackingFailure(
+            carrierShortName = "CJ대한통운",
+            waybill = "566820864724",
+            sawCaptcha = false,
+            sawTimeout = false,
+            sawNetworkError = false
+        )
+        assertEquals(com.x2tora.torabox.domain.TrackingFailureKind.NOT_REGISTERED, notReg.kind)
+    }
+
+    @Test
+    fun `hanjin coupang and daesin html parsers extract tracking timelines accurately`() {
+        val hanjin = KoreanCarrierCatalog.findById("kr.hanjin")!!
+        val hanjinHtml = """
+            <table><tr><th>상품명</th><td>무선 마우스</td><th>보내는분</th><td>토라스토어</td><th>받는분</th><td>김*우</td></tr></table>
+            <table>
+              <tr><td>2026-11-16</td><td>18:00</td><td>용인집배점</td><td>집하 완료</td><td>010-1111-2222</td></tr>
+              <tr><td>2026-11-17</td><td>09:10</td><td>강남영업소</td><td>배송출발 담당자 최기사 010-3333-4444</td><td></td></tr>
+            </table>
+        """.trimIndent()
+        val hjRes = ParcelTrackingEngine.parseHanjinHtml(hanjin, "401234567890", hanjinHtml)!!
+        assertEquals("무선 마우스", hjRes.itemName)
+        assertEquals("토라스토어", hjRes.senderName)
+        assertEquals(StandardDeliveryPhase.OUT_FOR_DELIVERY, hjRes.currentPhase)
+        assertEquals("최기사", hjRes.events.first().driverName)
+
+        val cls = KoreanCarrierCatalog.findById("kr.coupangls")!!
+        val clsHtml = """
+            <div class="recipient"><div>홍*동님</div></div>
+            <div class="tracking-detail"><table>
+              <tr><td>2026-11-16 23:00</td><td>동탄캠프</td><td>캠프도착</td></tr>
+              <tr><td>2026-11-17 05:15</td><td>강남캠프</td><td>배송출발</td></tr>
+            </table></div>
+        """.trimIndent()
+        val clsRes = ParcelTrackingEngine.parseCoupangClsHtml(cls, "10123456789012", clsHtml)!!
+        assertEquals("홍*동", clsRes.recipientName)
+        assertEquals(StandardDeliveryPhase.OUT_FOR_DELIVERY, clsRes.currentPhase)
+        assertEquals(2, clsRes.events.size)
+
+        val daesin = KoreanCarrierCatalog.findById("kr.daesin")!!
+        val daesinHtml = """
+            <table><tr><th>보내는분</th><td>대신상사</td><th>받는분</th><td>박*라</td><th>품명</th><td>공구세트</td><th>수량</th><td>2</td></tr></table>
+            <table>
+              <tr><th>구분</th><th>영업소</th><th>연락처</th><th>도착</th><th>출발</th><th>상태</th></tr>
+              <tr><td>발송취급점</td><td>시흥점</td><td>031-111-2222</td><td>2026-11-16 14:00</td><td>2026-11-16 17:00</td><td>발송</td></tr>
+              <tr><td>도착취급점</td><td>강남점</td><td>02-333-4444</td><td>2026-11-17 08:00</td><td></td><td>배송완료</td></tr>
+            </table>
+        """.trimIndent()
+        val dsRes = ParcelTrackingEngine.parseDaesinHtml(daesin, "6012345678901", daesinHtml)!!
+        assertEquals("공구세트", dsRes.itemName)
+        assertEquals("2", dsRes.itemQuantity)
+        assertEquals(StandardDeliveryPhase.DELIVERED, dsRes.currentPhase)
+    }
 }

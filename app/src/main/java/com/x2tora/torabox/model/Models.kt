@@ -142,7 +142,8 @@ data class ShipmentRecord(
     val photoUris: List<String> = emptyList(),
     val anomalyType: DeliveryAnomalyType? = null,
     val estimatedDeliveryLabel: String = "",
-    val lastLatencyMs: Long = 0L
+    val lastLatencyMs: Long = 0L,
+    val lastSyncError: String = ""
 ) {
     fun displayTitle(carrierShortName: String): String =
         customTitle.trim().ifBlank {
@@ -194,7 +195,15 @@ data class AppSettings(
             "com.alibaba.aliexpresshd",
             "com.einnovation.temu",
             "com.oliveyoung",
-            "com.kurly.android"
+            "com.kurly.android",
+            "com.croquis.zigzag",
+            "com.aibly.ably",
+            "kr.co.ssg.app",
+            "com.ebay.kr.gmarket",
+            "com.elevenst",
+            "kr.co.quicket.bunjang",
+            "com.towneers.www",
+            "net.bucketplace"
         )
     }
 }

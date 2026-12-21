@@ -2,6 +2,7 @@ package com.x2tora.torabox
 
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.domain.NotificationMessageParser
+import com.x2tora.torabox.model.AppSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -11,14 +12,48 @@ import org.junit.Test
 class NotificationMessageParserTest {
 
     @Test
-    fun `all default carrier hints in notification parser exist in KoreanCarrierCatalog`() {
+    fun `all default capture packages and carrier hints are valid`() {
+        val supportedPkgs = NotificationMessageParser.supportedCaptureApps.map { it.first }.toSet()
+        AppSettings.DEFAULT_CAPTURE_PACKAGES.forEach { pkg ->
+            assertTrue("Default capture package '$pkg' missing from supportedCaptureApps", pkg in supportedPkgs)
+        }
         NotificationMessageParser.packageLabels.forEach { (pkg, pair) ->
             val carrierId = pair.second
             if (carrierId != null) {
                 assertNotNull("Unknown carrierId '$carrierId' for $pkg", KoreanCarrierCatalog.findById(carrierId))
             }
         }
-        assertTrue(NotificationMessageParser.supportedCaptureApps.isNotEmpty())
+        assertTrue(NotificationMessageParser.supportedCaptureApps.size >= 18)
+    }
+
+    @Test
+    fun `parses expanded korean commerce apps notifications`() {
+        val zigzag = NotificationMessageParser.parse(
+            packageName = "com.croquis.zigzag",
+            title = "지그재그 배송 시작",
+            text = "주문하신 의류가 출고되었습니다. 한진택배 운송장번호 401234567890"
+        )
+        assertNotNull(zigzag)
+        assertEquals("지그재그", zigzag!!.sourceAppLabel)
+        assertEquals("kr.hanjin", zigzag.notice.carrierHintId)
+
+        val bunjang = NotificationMessageParser.parse(
+            packageName = "kr.co.quicket.bunjang",
+            title = "번개장터 택배 발송",
+            text = "판매자가 GS25 반값택배 송장을 등록했습니다. 송장번호: 390481920144"
+        )
+        assertNotNull(bunjang)
+        assertEquals("번개장터", bunjang!!.sourceAppLabel)
+        assertEquals("kr.cvsnet", bunjang.notice.carrierHintId)
+
+        val ohouse = NotificationMessageParser.parse(
+            packageName = "net.bucketplace",
+            title = "오늘의집 배송 알림",
+            text = "상품이 발송되었습니다. 운송장 90123456789 로젠택배"
+        )
+        assertNotNull(ohouse)
+        assertEquals("오늘의집", ohouse!!.sourceAppLabel)
+        assertEquals("kr.logen", ohouse.notice.carrierHintId)
     }
 
     @Test

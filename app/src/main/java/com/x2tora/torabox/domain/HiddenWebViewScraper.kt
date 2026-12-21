@@ -17,7 +17,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 import kotlin.coroutines.resume
+
+sealed interface WebViewScrapeOutcome {
+    data class Success(val result: TrackingResult) : WebViewScrapeOutcome
+    data object BlockedByCaptcha : WebViewScrapeOutcome
+    data object Empty : WebViewScrapeOutcome
+}
 
 /**
  * Offscreen WebView fallback for JS-rendered carrier tracking pages when HTTP endpoints fail.
@@ -25,27 +32,36 @@ import kotlin.coroutines.resume
  */
 object HiddenWebViewScraper {
 
+    private const val MAX_SPA_POLL_ATTEMPTS = 4
+    private const val SPA_POLL_DELAY_MS = 650L
+
     private val blockedMarkers = listOf(
         "recaptcha", "hcaptcha", "turnstile", "보안문자", "자동입력방지", "captcha", "로그인 후"
     )
 
-    @SuppressLint("SetJavaScriptEnabled")
     suspend fun fetchTracking(
         context: Context,
         carrier: CarrierInfo,
         waybill: String
-    ): TrackingResult? {
+    ): TrackingResult? = (fetchTrackingOutcome(context, carrier, waybill) as? WebViewScrapeOutcome.Success)?.result
+
+    @SuppressLint("SetJavaScriptEnabled")
+    suspend fun fetchTrackingOutcome(
+        context: Context,
+        carrier: CarrierInfo,
+        waybill: String
+    ): WebViewScrapeOutcome {
         val template = carrier.trackingUrlTemplate
-        if (template.isBlank() || !template.contains("{waybill}")) return null
+        if (template.isBlank() || !template.contains("{waybill}")) return WebViewScrapeOutcome.Empty
         val targetUrl = template.replace("{waybill}", waybill)
 
-        val extractedJson = withTimeoutOrNull(12_000L) {
+        val outcome = withTimeoutOrNull(14_000L) {
             withContext(Dispatchers.Main) {
-                suspendCancellableCoroutine<String?> { cont ->
+                suspendCancellableCoroutine<WebViewScrapeOutcome> { cont ->
                     val webView = WebView(context.applicationContext)
                     var finished = false
 
-                    fun complete(result: String?) {
+                    fun complete(result: WebViewScrapeOutcome) {
                         if (!finished) {
                             finished = true
                             runCatching {
@@ -53,6 +69,33 @@ object HiddenWebViewScraper {
                                 webView.destroy()
                             }
                             if (cont.isActive) cont.resume(result)
+                        }
+                    }
+
+                    val extractJs = """
+                        (function() {
+                            var text = document.body ? document.body.innerText : '';
+                            var rows = [];
+                            var trs = document.querySelectorAll('table tbody tr, .tracking-list li, .delivery-step li, [class*="track"] tr, [class*="history"] li');
+                            for (var i = 0; i < trs.length && i < 40; i++) {
+                                var rowText = trs[i].innerText.replace(/\s+/g, ' ').trim();
+                                if (rowText.length > 4) rows.push(rowText);
+                            }
+                            return JSON.stringify({ body: text.slice(0, 2500), rows: rows });
+                        })();
+                    """.trimIndent()
+
+                    fun pollDom(view: WebView, attempt: Int) {
+                        if (finished) return
+                        view.evaluateJavascript(extractJs) { raw ->
+                            if (finished) return@evaluateJavascript
+                            val parsed = parseEvaluatedOutcome(raw.orEmpty(), carrier, waybill)
+                            when {
+                                parsed is WebViewScrapeOutcome.Success ||
+                                    parsed is WebViewScrapeOutcome.BlockedByCaptcha ||
+                                    attempt >= MAX_SPA_POLL_ATTEMPTS -> complete(parsed)
+                                else -> view.postDelayed({ pollDom(view, attempt + 1) }, SPA_POLL_DELAY_MS)
+                            }
                         }
                     }
 
@@ -66,21 +109,8 @@ object HiddenWebViewScraper {
 
                     webView.webViewClient = object : WebViewClient() {
                         override fun onPageFinished(view: WebView?, url: String?) {
-                            val js = """
-                                (function() {
-                                    var text = document.body ? document.body.innerText : '';
-                                    var rows = [];
-                                    var trs = document.querySelectorAll('table tbody tr, .tracking-list li, .delivery-step li');
-                                    for (var i = 0; i < trs.length && i < 30; i++) {
-                                        var rowText = trs[i].innerText.replace(/\s+/g, ' ').trim();
-                                        if (rowText.length > 4) rows.push(rowText);
-                                    }
-                                    return JSON.stringify({ body: text.slice(0, 2000), rows: rows });
-                                })();
-                            """.trimIndent()
-                            view?.evaluateJavascript(js) { raw ->
-                                complete(raw)
-                            }
+                            if (view == null || finished) return
+                            pollDom(view, attempt = 1)
                         }
 
                         override fun onReceivedError(
@@ -89,7 +119,7 @@ object HiddenWebViewScraper {
                             error: WebResourceError?
                         ) {
                             if (request?.isForMainFrame == true) {
-                                complete(null)
+                                complete(WebViewScrapeOutcome.Empty)
                             }
                         }
                     }
@@ -103,26 +133,43 @@ object HiddenWebViewScraper {
                     webView.loadUrl(targetUrl)
                 }
             }
-        } ?: return null
-
-        return parseEvaluatedPayload(extractedJson, carrier, waybill)
+        }
+        return outcome ?: WebViewScrapeOutcome.Empty
     }
 
     internal fun parseEvaluatedPayload(
         rawEvalResult: String,
         carrier: CarrierInfo,
         waybill: String
-    ): TrackingResult? {
-        val unescaped = rawEvalResult.trim()
-            .removeSurrounding("\"")
-            .replace("\\\"", "\"")
-            .replace("\\\\", "\\")
-            .replace("\\n", "\n")
+    ): TrackingResult? = (parseEvaluatedOutcome(rawEvalResult, carrier, waybill) as? WebViewScrapeOutcome.Success)?.result
 
-        val json = runCatching { JSONObject(unescaped) }.getOrNull() ?: return null
+    internal fun parseEvaluatedOutcome(
+        rawEvalResult: String,
+        carrier: CarrierInfo,
+        waybill: String
+    ): WebViewScrapeOutcome {
+        val trimmed = rawEvalResult.trim()
+        if (trimmed.isEmpty() || trimmed == "null") return WebViewScrapeOutcome.Empty
+
+        val decodedJsonText = runCatching {
+            val token = JSONTokener(trimmed).nextValue()
+            when (token) {
+                is String -> token
+                is JSONObject -> token.toString()
+                else -> trimmed
+            }
+        }.getOrElse {
+            trimmed
+                .removeSurrounding("\"")
+                .replace("\\\"", "\"")
+                .replace("\\\\", "\\")
+                .replace("\\n", "\n")
+        }
+
+        val json = runCatching { JSONObject(decodedJsonText) }.getOrNull() ?: return WebViewScrapeOutcome.Empty
         val body = json.optString("body")
         if (blockedMarkers.any { body.contains(it, ignoreCase = true) }) {
-            return null
+            return WebViewScrapeOutcome.BlockedByCaptcha
         }
 
         val rowsArray = json.optJSONArray("rows") ?: JSONArray()
@@ -134,39 +181,35 @@ object HiddenWebViewScraper {
             if (row.length < 6) continue
             val timeMatch = timeRegex.find(row)?.groupValues?.getOrNull(1).orEmpty()
             if (timeMatch.isEmpty()) continue
-            val remainder = row.replace(timeMatch, "").trim()
+            val remainder = row.replace(timeMatch, "").replace(Regex("\\s+"), " ").trim()
             if (remainder.isBlank()) continue
-            val phase = inferPhaseFromText(remainder)
+            val normalizedTime = timeMatch.replace("-", ".").replace("/", ".")
+            val phase = KoreanCarrierCatalog.inferPhaseFromText(remainder)
+            val stageIdx = KoreanCarrierCatalog.resolveStageForStatus(carrier, remainder, phase)
             events += TrackingEvent(
-                timeIso = timeMatch,
-                displayTime = timeMatch,
+                timeIso = normalizedTime,
+                displayTime = normalizedTime.take(16),
                 statusName = remainder.take(28),
                 phase = phase,
-                carrierStageIndex = phase.stepIndex,
+                carrierStageIndex = stageIdx,
                 location = "",
                 description = remainder
             )
         }
 
-        if (events.isEmpty()) return null
-        val latest = events.first()
-        return TrackingResult(
-            carrierId = carrier.id,
-            waybillNumber = waybill,
-            currentStatusLabel = latest.statusName,
-            currentPhase = latest.phase,
-            currentCarrierStageIndex = latest.carrierStageIndex,
-            events = events,
-            syncSource = "WebView 자동조회"
+        if (events.isEmpty()) return WebViewScrapeOutcome.Empty
+        val sorted = events.sortedByDescending { it.displayTime }
+        val latest = sorted.first()
+        return WebViewScrapeOutcome.Success(
+            TrackingResult(
+                carrierId = carrier.id,
+                waybillNumber = waybill,
+                currentStatusLabel = latest.statusName,
+                currentPhase = latest.phase,
+                currentCarrierStageIndex = latest.carrierStageIndex,
+                events = sorted,
+                syncSource = "WebView 자동조회"
+            )
         )
-    }
-
-    private fun inferPhaseFromText(text: String): StandardDeliveryPhase = when {
-        text.contains("완료") || text.contains("전달") || text.contains("수령") -> StandardDeliveryPhase.DELIVERED
-        text.contains("출발") || text.contains("배달중") || text.contains("배송중") -> StandardDeliveryPhase.OUT_FOR_DELIVERY
-        text.contains("도착") || text.contains("하차") -> StandardDeliveryPhase.ARRIVED_AT_BRANCH
-        text.contains("집하") || text.contains("접수") -> StandardDeliveryPhase.PICKED_UP
-        text.contains("반송") || text.contains("미배달") || text.contains("예외") -> StandardDeliveryPhase.EXCEPTION
-        else -> StandardDeliveryPhase.IN_TRANSIT
     }
 }

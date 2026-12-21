@@ -372,7 +372,15 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
                     }.joinToString()
                     onComplete(true, "${carrier.shortName} 조회 완료 ($metaInfo)")
                 }.onFailure { err ->
-                    onComplete(false, err.message ?: "배송 정보를 불러오지 못했습니다")
+                    val msg = err.message ?: "배송 정보를 불러오지 못했습니다"
+                    updateAndSave { prev ->
+                        prev.copy(
+                            shipments = prev.shipments.map {
+                                if (it.id == shipmentId) it.copy(lastSyncError = msg) else it
+                            }
+                        )
+                    }
+                    onComplete(false, msg)
                 }
             } finally {
                 _refreshingIds.update { it - shipmentId }

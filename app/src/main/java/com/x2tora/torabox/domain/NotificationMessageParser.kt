@@ -34,7 +34,15 @@ object NotificationMessageParser {
         "com.alibaba.aliexpresshd" to ("알리익스프레스" to "cn.cainiao.global"),
         "com.einnovation.temu" to ("테무" to null),
         "com.oliveyoung" to ("올리브영" to null),
-        "com.kurly.android" to ("컬리" to "kr.kurly")
+        "com.kurly.android" to ("컬리" to "kr.kurly"),
+        "com.croquis.zigzag" to ("지그재그" to null),
+        "com.aibly.ably" to ("에이블리" to null),
+        "kr.co.ssg.app" to ("SSG닷컴" to null),
+        "com.ebay.kr.gmarket" to ("G마켓" to null),
+        "com.elevenst" to ("11번가" to null),
+        "kr.co.quicket.bunjang" to ("번개장터" to null),
+        "com.towneers.www" to ("당근" to null),
+        "net.bucketplace" to ("오늘의집" to null)
     )
 
     val supportedCaptureApps: List<Pair<String, String>>

@@ -13,10 +13,25 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.URLEncoder
 import java.nio.charset.Charset
+
+enum class TrackingFailureKind {
+    INVALID_WAYBILL,
+    NOT_REGISTERED,
+    NETWORK_ERROR,
+    TIMEOUT,
+    CAPTCHA_OR_LOGIN_REQUIRED
+}
+
+class TrackingFailureException(
+    val kind: TrackingFailureKind,
+    override val message: String
+) : IllegalStateException(message)
 
 object ParcelTrackingEngine {
 
@@ -40,23 +55,40 @@ object ParcelTrackingEngine {
         val startedMs = System.currentTimeMillis()
         val waybill = WaybillDetector.normalizeWaybill(rawWaybill)
         if (waybill.isBlank()) {
-            return@withContext Result.failure(IllegalArgumentException("송장번호를 입력해 주세요"))
+            return@withContext Result.failure(
+                TrackingFailureException(TrackingFailureKind.INVALID_WAYBILL, "송장번호를 입력해 주세요")
+            )
         }
 
         fun withLatency(res: TrackingResult): TrackingResult =
             res.copy(latencyMs = (System.currentTimeMillis() - startedMs).coerceAtLeast(1L))
 
+        var sawTimeout = false
+        var sawNetworkError = false
+        var sawCaptcha = false
+
+        fun recordFailure(err: Throwable) {
+            when (err) {
+                is SocketTimeoutException -> sawTimeout = true
+                is IOException -> sawNetworkError = true
+            }
+        }
+
         // 1. Optional SweetTracker API (covers all 73+ domestic carriers with item/sender metadata)
         val trimmedKey = sweetTrackerApiKey.trim()
         if (trimmedKey.isNotEmpty() && carrier.sweetTrackerCode.all(Char::isDigit)) {
-            val stResult = runCatching { querySweetTracker(carrier, waybill, trimmedKey) }.getOrNull()
+            val stAttempt = runCatching { querySweetTracker(carrier, waybill, trimmedKey) }
+            stAttempt.exceptionOrNull()?.let(::recordFailure)
+            val stResult = stAttempt.getOrNull()
             if (stResult != null && (stResult.events.isNotEmpty() || stResult.itemName.isNotBlank())) {
                 return@withContext Result.success(withLatency(stResult))
             }
         }
 
         // 2. Direct Korean Carrier Endpoint / Scraper (no API key needed)
-        val directResult = runCatching { queryDirectCarrier(carrier, waybill) }.getOrNull()
+        val directAttempt = runCatching { queryDirectCarrier(carrier, waybill) }
+        directAttempt.exceptionOrNull()?.let(::recordFailure)
+        val directResult = directAttempt.getOrNull()
         if (directResult != null && (directResult.events.isNotEmpty() || directResult.itemName.isNotBlank() || directResult.senderName.isNotBlank())) {
             return@withContext Result.success(withLatency(directResult))
         }
@@ -67,6 +99,7 @@ object ParcelTrackingEngine {
             val fallback = runCatching {
                 queryTrackerDeliveryRest(carrier, waybill, customTrackerEndpoint)
             }
+            fallback.exceptionOrNull()?.let(::recordFailure)
             val res = fallback.getOrNull()
             if (res != null && res.events.isNotEmpty()) {
                 return@withContext Result.success(withLatency(res))
@@ -77,7 +110,9 @@ object ParcelTrackingEngine {
         if (carrier.id == "kr.cvsnet" || carrier.id == "kr.cupost") {
             val cjCarrier = KoreanCarrierCatalog.findById("kr.cjlogistics")
             if (cjCarrier != null) {
-                val cjRes = runCatching { queryCjLogistics(cjCarrier, waybill) }.getOrNull()
+                val cjAttempt = runCatching { queryCjLogistics(cjCarrier, waybill) }
+                cjAttempt.exceptionOrNull()?.let(::recordFailure)
+                val cjRes = cjAttempt.getOrNull()
                 if (cjRes != null && (cjRes.events.isNotEmpty() || cjRes.itemName.isNotBlank())) {
                     return@withContext Result.success(
                         withLatency(
@@ -93,9 +128,11 @@ object ParcelTrackingEngine {
 
         // 5. UNI-PASS Korea Customs lookup for international shipments
         if (carrier.category == CarrierCategory.INTERNATIONAL || carrier.id == "kr.epost.ems") {
-            val customsRes = runCatching {
+            val customsAttempt = runCatching {
                 UniPassCustomsClient.queryCustomsProgress(carrier, waybill, personalCustomsCode)
-            }.getOrNull()
+            }
+            customsAttempt.exceptionOrNull()?.let(::recordFailure)
+            val customsRes = customsAttempt.getOrNull()
             if (customsRes != null && customsRes.events.isNotEmpty()) {
                 return@withContext Result.success(withLatency(customsRes))
             }
@@ -103,18 +140,50 @@ object ParcelTrackingEngine {
 
         // 6. Offscreen WebView JS-rendered fallback when HTTP endpoints returned empty
         if (appContext != null) {
-            val webRes = runCatching {
-                HiddenWebViewScraper.fetchTracking(appContext, carrier, waybill)
-            }.getOrNull()
-            if (webRes != null && webRes.events.isNotEmpty()) {
-                return@withContext Result.success(withLatency(webRes))
+            val webOutcome = runCatching {
+                HiddenWebViewScraper.fetchTrackingOutcome(appContext, carrier, waybill)
+            }.getOrDefault(WebViewScrapeOutcome.Empty)
+            when (webOutcome) {
+                is WebViewScrapeOutcome.Success ->
+                    return@withContext Result.success(withLatency(webOutcome.result))
+                WebViewScrapeOutcome.BlockedByCaptcha -> sawCaptcha = true
+                WebViewScrapeOutcome.Empty -> Unit
             }
         }
 
         Result.failure(
-            IllegalStateException(
-                "${carrier.shortName}에서 송장번호(${waybill})의 배송 정보를 찾지 못했습니다. 송장번호를 확인하거나 공식 조회 페이지를 열어보세요."
+            classifyTrackingFailure(
+                carrierShortName = carrier.shortName,
+                waybill = waybill,
+                sawCaptcha = sawCaptcha,
+                sawTimeout = sawTimeout,
+                sawNetworkError = sawNetworkError
             )
+        )
+    }
+
+    internal fun classifyTrackingFailure(
+        carrierShortName: String,
+        waybill: String,
+        sawCaptcha: Boolean,
+        sawTimeout: Boolean,
+        sawNetworkError: Boolean
+    ): TrackingFailureException = when {
+        sawCaptcha -> TrackingFailureException(
+            TrackingFailureKind.CAPTCHA_OR_LOGIN_REQUIRED,
+            "${carrierShortName} 조회 페이지에 보안문자(CAPTCHA) 또는 로그인 확인이 필요합니다. 공식 웹 조회에서 직접 확인해 주세요."
+        )
+        sawTimeout -> TrackingFailureException(
+            TrackingFailureKind.TIMEOUT,
+            "${carrierShortName} 서버 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요."
+        )
+        sawNetworkError -> TrackingFailureException(
+            TrackingFailureKind.NETWORK_ERROR,
+            "네트워크 연결이 불안정해 ${carrierShortName} 조회에 실패했습니다. 연결 상태를 확인해 주세요."
+        )
+        else -> TrackingFailureException(
+            TrackingFailureKind.NOT_REGISTERED,
+            "${carrierShortName}에 송장번호(${waybill})가 아직 전산 등록되지 않았거나 번호가 일치하지 않습니다."
         )
     }
 
@@ -1577,11 +1646,26 @@ object ParcelTrackingEngine {
     }
 
     // ==================== HTTP & HTML/Text Helpers ====================
+    private fun <T> withTransientRetry(block: () -> T): T {
+        var lastErr: IOException? = null
+        for (attempt in 0..1) {
+            try {
+                return block()
+            } catch (e: IOException) {
+                lastErr = e
+                if (attempt == 0) {
+                    runCatching { Thread.sleep(350L) }
+                }
+            }
+        }
+        throw lastErr!!
+    }
+
     private fun httpGet(
         urlStr: String,
         cookies: String = "",
         responseCharset: Charset = Charsets.UTF_8
-    ): HttpReply {
+    ): HttpReply = withTransientRetry {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 9000
@@ -1591,7 +1675,7 @@ object ParcelTrackingEngine {
             setRequestProperty("Accept", "text/html,application/json,*/*")
             if (cookies.isNotBlank()) setRequestProperty("Cookie", cookies)
         }
-        return try {
+        try {
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val body = stream?.bufferedReader(responseCharset)?.use { it.readText() }.orEmpty()
@@ -1609,7 +1693,7 @@ object ParcelTrackingEngine {
         formBody: String,
         cookies: String = "",
         responseCharset: Charset = Charsets.UTF_8
-    ): HttpReply {
+    ): HttpReply = withTransientRetry {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 9000
@@ -1621,7 +1705,7 @@ object ParcelTrackingEngine {
             setRequestProperty("Accept", "application/json,text/html,*/*")
             if (cookies.isNotBlank()) setRequestProperty("Cookie", cookies)
         }
-        return try {
+        try {
             conn.outputStream.use { it.write(formBody.toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream

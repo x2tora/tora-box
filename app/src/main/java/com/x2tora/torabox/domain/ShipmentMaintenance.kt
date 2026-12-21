@@ -39,7 +39,8 @@ object ShipmentMaintenance {
             events = if (tr.events.isNotEmpty()) tr.events else base.events,
             lastUpdatedEpochMs = nowEpochMs,
             lastSyncSource = tr.syncSource,
-            lastLatencyMs = if (tr.latencyMs > 0L) tr.latencyMs else base.lastLatencyMs
+            lastLatencyMs = if (tr.latencyMs > 0L) tr.latencyMs else base.lastLatencyMs,
+            lastSyncError = ""
         )
         return updated.copy(
             anomalyType = DeliveryIntelligence.detectAnomaly(updated, nowEpochMs),

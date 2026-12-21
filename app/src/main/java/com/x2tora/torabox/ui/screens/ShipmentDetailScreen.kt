@@ -569,6 +569,80 @@ fun ShipmentDetailScreen(
                         }
                     }
 
+                    if (shipment.lastSyncError.isNotBlank()) {
+                        item(key = "sync_error_diagnostic_card") {
+                            ToraCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(16.dp)
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .clip(ToraShapes.control)
+                                                .background(colors.statusOutForDelivery.copy(alpha = 0.14f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            ToraMonoIcon(
+                                                icon = SolarBoldDuotoneIcons.Info,
+                                                contentDescription = null,
+                                                tint = colors.statusOutForDelivery,
+                                                size = 20.dp
+                                            )
+                                        }
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                        ) {
+                                            BasicText(
+                                                text = "최근 조회 안내",
+                                                style = typo.labelMedium.copy(
+                                                    color = colors.statusOutForDelivery,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            )
+                                            BasicText(
+                                                text = shipment.lastSyncError,
+                                                style = typo.caption.copy(color = colors.textSecondary)
+                                            )
+                                        }
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        ToraButton(
+                                            text = if (isRefreshing) "조회 중..." else "다시 조회",
+                                            enabled = !isRefreshing,
+                                            onClick = { onRefresh(shipment.id) },
+                                            variant = ToraButtonVariant.Secondary,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        if (carrier != null) {
+                                            ToraButton(
+                                                text = "공식 웹 조회",
+                                                onClick = {
+                                                    val url = KoreanCarrierCatalog.buildTrackingUrl(carrier, shipment.waybillNumber)
+                                                    runCatching {
+                                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                                    }.onFailure {
+                                                        onNotify("브라우저를 열 수 없습니다")
+                                                    }
+                                                },
+                                                variant = ToraButtonVariant.Primary,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     if (relatedEntries.isNotEmpty()) {
                         item(key = "linked_waybills_card") {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
