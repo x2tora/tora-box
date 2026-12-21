@@ -168,9 +168,10 @@ fun HomeScreen(
             )
         }
     }
-    val outForDeliveryCount = remember(activeShipments) {
-        activeShipments.count { it.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY }
+    val outForDeliveryShipments = remember(activeShipments) {
+        activeShipments.filter { it.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY }
     }
+    val outForDeliveryCount = outForDeliveryShipments.size
     val deliveredCount = remember(activeShipments) {
         activeShipments.count { it.currentPhase == StandardDeliveryPhase.DELIVERED }
     }
@@ -666,6 +667,132 @@ fun HomeScreen(
                                         variant = ToraButtonVariant.Primary,
                                         modifier = Modifier.weight(1.4f)
                                     )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (outForDeliveryShipments.isNotEmpty() && !isSelectionMode) {
+                    item(key = "today_delivery_briefing") {
+                        ToraCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(14.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .clip(ToraShapes.control)
+                                                .background(colors.statusOutForDelivery.copy(alpha = 0.14f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            ToraDuotoneIcon(
+                                                icon = ToraCustomIcons.DeliveryTruck,
+                                                contentDescription = null,
+                                                size = 18.dp,
+                                                primaryColor = colors.statusOutForDelivery,
+                                                secondaryColor = colors.statusOutForDelivery,
+                                                secondaryAlpha = 0.35f
+                                            )
+                                        }
+                                        Column {
+                                            BasicText(
+                                                text = "오늘 도착 예정 ${outForDeliveryCount}건",
+                                                style = typo.labelMedium.copy(
+                                                    color = colors.statusOutForDelivery,
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFeatureSettings = "tnum"
+                                                )
+                                            )
+                                            BasicText(
+                                                text = "배송 기사님이 출발했습니다",
+                                                style = typo.caption.copy(color = colors.textSecondary)
+                                            )
+                                        }
+                                    }
+                                    ToraBadge(
+                                        text = "부재 문구 복사",
+                                        backgroundColor = colors.brandSoft,
+                                        contentColor = colors.brandTextOnSoft,
+                                        leadingIcon = SolarBoldDuotoneIcons.Copy,
+                                        onClick = {
+                                            val doorHint = state.settings.doorLockHint
+                                            val msg = buildString {
+                                                append("안녕하세요, 택배 기사님. 부재 중이니 문 앞에 안전하게 놓아주세요. 감사합니다.")
+                                                if (doorHint.isNotBlank()) {
+                                                    append(" (출입 안내: ").append(doorHint).append(")")
+                                                }
+                                            }
+                                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(msg))
+                                            onNotify("부재 요청 문구를 복사했습니다")
+                                        }
+                                    )
+                                }
+
+                                outForDeliveryShipments.take(3).forEach { item ->
+                                    val cShort = KoreanCarrierCatalog.findById(item.carrierId)?.shortName ?: item.carrierId
+                                    val driverEv = item.events.firstOrNull { it.driverPhone.isNotBlank() }
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(ToraShapes.control)
+                                            .background(colors.surfaceMuted.copy(alpha = 0.65f))
+                                            .clickable { onOpenShipmentDetail(item.id) }
+                                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            BasicText(
+                                                text = item.displayTitle(cShort),
+                                                style = typo.bodyMedium.copy(
+                                                    color = colors.textPrimary,
+                                                    fontWeight = FontWeight.SemiBold
+                                                ),
+                                                maxLines = 1
+                                            )
+                                            val sub = buildString {
+                                                append(cShort)
+                                                val loc = item.events.firstOrNull()?.location.orEmpty()
+                                                if (loc.isNotBlank()) append(" · ").append(loc)
+                                                if (driverEv?.driverName?.isNotBlank() == true) {
+                                                    append(" · ").append(driverEv.driverName).append(" 기사님")
+                                                }
+                                            }
+                                            BasicText(
+                                                text = sub,
+                                                style = typo.caption.copy(color = colors.textSecondary),
+                                                maxLines = 1
+                                            )
+                                        }
+                                        if (driverEv != null) {
+                                            ToraBadge(
+                                                text = "전화",
+                                                backgroundColor = colors.surface,
+                                                contentColor = colors.brandTextOnSoft,
+                                                leadingIcon = SolarBoldDuotoneIcons.Phone,
+                                                onClick = {
+                                                    runCatching {
+                                                        context.startActivity(
+                                                            Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:${driverEv.driverPhone}"))
+                                                        )
+                                                    }.onFailure {
+                                                        onNotify("전화 앱을 열 수 없습니다")
+                                                    }
+                                                }
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }

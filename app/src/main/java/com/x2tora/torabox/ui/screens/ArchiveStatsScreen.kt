@@ -96,6 +96,7 @@ fun ArchiveStatsScreen(
     var query by remember { mutableStateOf("") }
     var scopeTab by remember { mutableIntStateOf(0) } // 0=전체, 1=보관함, 2=배송완료
     var selectedMonthKey by remember { mutableStateOf<String?>(null) }
+    var selectedDateKey by remember { mutableStateOf<String?>(null) }
     var qrTargetShipment by remember { mutableStateOf<ShipmentRecord?>(null) }
     val haptics = LocalHapticFeedback.current
 
@@ -121,7 +122,7 @@ fun ArchiveStatsScreen(
             .ifBlank { "기록 없음" }
     }
 
-    val filtered = remember(allShipments, query, scopeTab, selectedMonthKey) {
+    val filtered = remember(allShipments, query, scopeTab, selectedMonthKey, selectedDateKey) {
         val q = query.trim()
         val cal = Calendar.getInstance(Locale.KOREA)
         allShipments.filter { s ->
@@ -130,14 +131,27 @@ fun ArchiveStatsScreen(
                 2 -> s.currentPhase == StandardDeliveryPhase.DELIVERED
                 else -> true
             }
+            val epoch = s.createdAtEpochMs.takeIf { it > 0L }
+                ?: s.lastUpdatedEpochMs.takeIf { it > 0L }
+                ?: 0L
             val monthOk = if (selectedMonthKey == null) true else {
-                val epoch = s.createdAtEpochMs.takeIf { it > 0L }
-                    ?: s.lastUpdatedEpochMs.takeIf { it > 0L }
-                    ?: 0L
                 if (epoch <= 0L) false else {
                     cal.timeInMillis = epoch
                     val key = String.format(Locale.US, "%04d-%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1)
                     key == selectedMonthKey
+                }
+            }
+            val dateOk = if (selectedDateKey == null) true else {
+                if (epoch <= 0L) false else {
+                    cal.timeInMillis = epoch
+                    val dKey = String.format(
+                        Locale.US,
+                        "%04d-%02d-%02d",
+                        cal.get(Calendar.YEAR),
+                        cal.get(Calendar.MONTH) + 1,
+                        cal.get(Calendar.DAY_OF_MONTH)
+                    )
+                    dKey == selectedDateKey
                 }
             }
             val carrierName = KoreanCarrierCatalog.findById(s.carrierId)?.nameKo.orEmpty()
@@ -148,7 +162,7 @@ fun ArchiveStatsScreen(
                 s.recipientName.contains(q, ignoreCase = true) ||
                 s.waybillNumber.contains(q, ignoreCase = true) ||
                 carrierName.contains(q, ignoreCase = true)
-            scopeOk && monthOk && qOk
+            scopeOk && monthOk && dateOk && qOk
         }.sortedByDescending { maxOf(it.lastUpdatedEpochMs, it.createdAtEpochMs) }
     }
 
@@ -275,6 +289,7 @@ fun ArchiveStatsScreen(
                                                 )
                                                 .clickable {
                                                     selectedMonthKey = if (isSelectedMonth) null else bucket.yearMonthKey
+                                                    selectedDateKey = null
                                                 }
                                                 .padding(vertical = 4.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -338,6 +353,172 @@ fun ArchiveStatsScreen(
                                                     color = colors.brandTextOnSoft,
                                                     fontWeight = FontWeight.SemiBold
                                                 )
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    item(key = "delivery_calendar_card") {
+                        val nowCal = remember { Calendar.getInstance(Locale.KOREA) }
+                        val targetYear = remember(selectedMonthKey) {
+                            selectedMonthKey?.substringBefore('-')?.toIntOrNull() ?: nowCal.get(Calendar.YEAR)
+                        }
+                        val targetMonth = remember(selectedMonthKey) {
+                            selectedMonthKey?.substringAfter('-')?.toIntOrNull() ?: (nowCal.get(Calendar.MONTH) + 1)
+                        }
+                        val calGrid = remember(state.shipments, targetYear, targetMonth) {
+                            DeliveryIntelligence.computeMonthCalendarGrid(state.shipments, targetYear, targetMonth)
+                        }
+                        val weekHeaders = listOf("일", "월", "화", "수", "목", "금", "토")
+
+                        ToraCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(18.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    BasicText(
+                                        text = "${calGrid.year}년 ${calGrid.month}월 배송 캘린더",
+                                        style = typo.titleSmall.copy(
+                                            color = colors.textPrimary,
+                                            fontFeatureSettings = "tnum"
+                                        )
+                                    )
+                                    val totalInMonth = calGrid.days.sumOf { it.count }
+                                    BasicText(
+                                        text = "${totalInMonth}건 · 날짜 탭 필터",
+                                        style = typo.caption.copy(
+                                            color = colors.textMuted,
+                                            fontFeatureSettings = "tnum"
+                                        )
+                                    )
+                                }
+
+                                Row(modifier = Modifier.fillMaxWidth()) {
+                                    weekHeaders.forEach { dayLabel ->
+                                        Box(
+                                            modifier = Modifier.weight(1f),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            BasicText(
+                                                text = dayLabel,
+                                                style = typo.caption.copy(color = colors.textMuted)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                val paddedCells: List<com.x2tora.torabox.domain.CalendarDayActivity?> =
+                                    List(calGrid.firstDayOfWeekOffset) { null } + calGrid.days
+                                val rows = paddedCells.chunked(7)
+                                rows.forEach { week ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        for (col in 0 until 7) {
+                                            val cell = week.getOrNull(col)
+                                            if (cell == null) {
+                                                Box(modifier = Modifier.weight(1f).height(34.dp))
+                                            } else {
+                                                val isPicked = selectedDateKey == cell.dateKey
+                                                val hasItems = cell.count > 0
+                                                Column(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .height(36.dp)
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .then(
+                                                            when {
+                                                                isPicked -> Modifier.background(colors.brandPrimary)
+                                                                hasItems -> Modifier.background(colors.brandSoft.copy(alpha = 0.65f))
+                                                                else -> Modifier
+                                                            }
+                                                        )
+                                                        .clickable(enabled = hasItems || isPicked) {
+                                                            selectedDateKey = if (isPicked) null else cell.dateKey
+                                                        },
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.Center
+                                                ) {
+                                                    BasicText(
+                                                        text = "${cell.dayOfMonth}",
+                                                        style = typo.caption.copy(
+                                                            color = when {
+                                                                isPicked -> colors.brandOnPrimary
+                                                                hasItems -> colors.brandTextOnSoft
+                                                                else -> colors.textSecondary
+                                                            },
+                                                            fontWeight = if (hasItems || isPicked) FontWeight.SemiBold else FontWeight.Normal,
+                                                            fontFeatureSettings = "tnum"
+                                                        )
+                                                    )
+                                                    if (hasItems) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .padding(top = 2.dp)
+                                                                .height(4.dp)
+                                                                .fillMaxWidth(0.32f)
+                                                                .clip(CircleShape)
+                                                                .background(
+                                                                    when {
+                                                                        isPicked -> colors.brandOnPrimary
+                                                                        cell.hasDelivered -> colors.statusDelivered
+                                                                        else -> colors.brandPrimary
+                                                                    }
+                                                                )
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    val topSenders = DeliveryIntelligence.computeTopSenders(state.shipments, limit = 5)
+                    if (topSenders.isNotEmpty()) {
+                        item(key = "top_senders_card") {
+                            ToraCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(18.dp)
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    BasicText(
+                                        text = "자주 이용하는 발송처 Top ${topSenders.size}",
+                                        style = typo.titleSmall.copy(color = colors.textPrimary)
+                                    )
+                                    topSenders.forEachIndexed { idx, stat ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .clickable { query = stat.senderName }
+                                                .padding(vertical = 4.dp, horizontal = 4.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            BasicText(
+                                                text = "${idx + 1}. ${stat.senderName}",
+                                                style = typo.bodyMedium.copy(
+                                                    color = colors.textPrimary,
+                                                    fontWeight = if (idx == 0) FontWeight.SemiBold else FontWeight.Normal
+                                                ),
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            ToraBadge(
+                                                text = "${stat.count}건",
+                                                backgroundColor = if (idx == 0) colors.brandSoft else colors.surfaceMuted,
+                                                contentColor = if (idx == 0) colors.brandTextOnSoft else colors.textSecondary
                                             )
                                         }
                                     }
@@ -465,8 +646,16 @@ fun ArchiveStatsScreen(
                             title = "조회 내역 (${filtered.size}건)",
                             modifier = Modifier.weight(1f)
                         )
+                        val activeDate = selectedDateKey
                         val activeMonth = selectedMonthKey
-                        if (activeMonth != null) {
+                        if (activeDate != null) {
+                            ToraBadge(
+                                text = "${activeDate.replace('-', '.')} ×",
+                                backgroundColor = colors.brandSoft,
+                                contentColor = colors.brandTextOnSoft,
+                                onClick = { selectedDateKey = null }
+                            )
+                        } else if (activeMonth != null) {
                             val monthNum = activeMonth.substringAfter('-').toIntOrNull()
                             ToraBadge(
                                 text = "${monthNum ?: activeMonth}월 필터 ×",

@@ -131,6 +131,7 @@ fun ShipmentDetailScreen(
     var showEditDialog by remember { mutableStateOf(false) }
     var showMoreSheet by remember { mutableStateOf(false) }
     var showQrDialog by remember { mutableStateOf(false) }
+    var showCustomTagDialog by remember { mutableStateOf(false) }
     var didNavigateBack by remember { mutableStateOf(false) }
     var selectedStageIndex by remember(shipment.id) { mutableStateOf<Int?>(null) }
     val isDarkTheme = ToraTheme.isDark
@@ -362,11 +363,18 @@ fun ShipmentDetailScreen(
                                     }
                                 }
 
+                                val presetAndCustomTags = remember(allShipments, shipment.groupTag) {
+                                    (listOf("개인", "가족", "직구", "반품") +
+                                        allShipments.map { it.groupTag.trim() } +
+                                        listOf(shipment.groupTag.trim()))
+                                        .filter { it.isNotEmpty() }
+                                        .distinct()
+                                }
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    listOf("개인", "가족", "직구", "반품").forEach { tag ->
+                                    presetAndCustomTags.forEach { tag ->
                                         ToraFilterChip(
                                             label = "#$tag",
                                             selected = shipment.groupTag == tag,
@@ -375,6 +383,12 @@ fun ShipmentDetailScreen(
                                             }
                                         )
                                     }
+                                    ToraBadge(
+                                        text = "+ 태그 입력",
+                                        backgroundColor = colors.surfaceMuted,
+                                        contentColor = colors.textSecondary,
+                                        onClick = { showCustomTagDialog = true }
+                                    )
                                 }
 
                                 if (pipeline.isNotEmpty()) {
@@ -1078,6 +1092,48 @@ fun ShipmentDetailScreen(
             safeBack()
         }
     )
+
+    if (showCustomTagDialog) {
+        var customTagText by remember(shipment.id) { mutableStateOf(shipment.groupTag) }
+        ToraDialog(
+            show = true,
+            title = "사용자 정의 태그",
+            summary = "원하는 분류 태그를 입력하면 홈 화면 필터에도 자동으로 표시됩니다",
+            onDismissRequest = { showCustomTagDialog = false }
+        ) {
+            ToraTextField(
+                value = customTagText,
+                onValueChange = { customTagText = it.take(16) },
+                placeholder = "예: 회사, 선물, 중고거래"
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ToraButton(
+                    text = "태그 해제",
+                    onClick = {
+                        onUpdateGroupTag(shipment.id, "")
+                        showCustomTagDialog = false
+                        onNotify("태그를 해제했습니다")
+                    },
+                    variant = ToraButtonVariant.Secondary,
+                    modifier = Modifier.weight(1f)
+                )
+                ToraButton(
+                    text = "적용",
+                    onClick = {
+                        val cleaned = customTagText.trim().removePrefix("#").trim()
+                        onUpdateGroupTag(shipment.id, cleaned)
+                        showCustomTagDialog = false
+                        onNotify(if (cleaned.isNotBlank()) "#$cleaned 태그를 적용했습니다" else "태그를 해제했습니다")
+                    },
+                    variant = ToraButtonVariant.Primary,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
 
     if (showEditDialog) {
         var aliasText by remember(shipment.id) { mutableStateOf(shipment.customTitle) }

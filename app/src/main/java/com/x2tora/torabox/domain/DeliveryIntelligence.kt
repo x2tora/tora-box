@@ -14,6 +14,25 @@ data class MonthlyShipmentCount(
     val count: Int
 )
 
+data class SenderShipmentCount(
+    val senderName: String,
+    val count: Int
+)
+
+data class CalendarDayActivity(
+    val dayOfMonth: Int,
+    val dateKey: String,
+    val count: Int,
+    val hasDelivered: Boolean
+)
+
+data class MonthCalendarGrid(
+    val year: Int,
+    val month: Int,
+    val firstDayOfWeekOffset: Int, // 0 = Sun .. 6 = Sat
+    val days: List<CalendarDayActivity>
+)
+
 object DeliveryIntelligence {
     private const val STALLED_THRESHOLD_MS = 48L * 3_600_000L
 
@@ -166,6 +185,74 @@ object DeliveryIntelligence {
                 count = countsByKey[key] ?: 0
             )
         }
+    }
+
+    fun computeTopSenders(
+        shipments: List<ShipmentRecord>,
+        limit: Int = 5
+    ): List<SenderShipmentCount> {
+        if (limit <= 0) return emptyList()
+        return shipments
+            .map { it.senderName.trim() }
+            .filter { it.isNotEmpty() && it != "정보 없음" && it != "-" }
+            .groupingBy { it }
+            .eachCount()
+            .entries
+            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+            .take(limit)
+            .map { SenderShipmentCount(it.key, it.value) }
+    }
+
+    fun computeMonthCalendarGrid(
+        shipments: List<ShipmentRecord>,
+        year: Int,
+        month1Based: Int
+    ): MonthCalendarGrid {
+        val safeMonth = month1Based.coerceIn(1, 12)
+        val cal = Calendar.getInstance(Locale.KOREA).apply {
+            clear()
+            set(Calendar.YEAR, year)
+            set(Calendar.MONTH, safeMonth - 1)
+            set(Calendar.DAY_OF_MONTH, 1)
+        }
+        val firstOffset = (cal.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY).coerceIn(0, 6)
+        val daysInMonth = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+
+        val countsByDay = IntArray(daysInMonth + 1)
+        val deliveredByDay = BooleanArray(daysInMonth + 1)
+        val itemCal = Calendar.getInstance(Locale.KOREA)
+
+        for (record in shipments) {
+            val epoch = record.createdAtEpochMs.takeIf { it > 0L }
+                ?: record.lastUpdatedEpochMs.takeIf { it > 0L }
+                ?: record.events.lastOrNull()?.let(::parseEventEpochMs)
+                ?: continue
+            itemCal.timeInMillis = epoch
+            if (itemCal.get(Calendar.YEAR) == year && (itemCal.get(Calendar.MONTH) + 1) == safeMonth) {
+                val d = itemCal.get(Calendar.DAY_OF_MONTH)
+                if (d in 1..daysInMonth) {
+                    countsByDay[d]++
+                    if (record.currentPhase == StandardDeliveryPhase.DELIVERED) {
+                        deliveredByDay[d] = true
+                    }
+                }
+            }
+        }
+
+        val days = (1..daysInMonth).map { day ->
+            CalendarDayActivity(
+                dayOfMonth = day,
+                dateKey = String.format(Locale.US, "%04d-%02d-%02d", year, safeMonth, day),
+                count = countsByDay[day],
+                hasDelivered = deliveredByDay[day]
+            )
+        }
+        return MonthCalendarGrid(
+            year = year,
+            month = safeMonth,
+            firstDayOfWeekOffset = firstOffset,
+            days = days
+        )
     }
 
     internal fun parseEventEpochMs(event: TrackingEvent): Long? {

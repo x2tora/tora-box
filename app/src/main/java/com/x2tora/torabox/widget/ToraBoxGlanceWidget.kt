@@ -83,6 +83,10 @@ private fun ToraBoxWidgetContent(
     val launchHomeIntent = Intent(context, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
     }
+    val launchAddIntent = Intent(context, MainActivity::class.java).apply {
+        action = "com.x2tora.torabox.ACTION_ADD_SHIPMENT"
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+    }
 
     Column(
         modifier = GlanceModifier
@@ -123,6 +127,24 @@ private fun ToraBoxWidgetContent(
                 )
             }
 
+            Box(
+                modifier = GlanceModifier
+                    .background(cardSurface)
+                    .cornerRadius(12.dp)
+                    .clickable(actionStartActivity(launchAddIntent))
+                    .padding(horizontal = 9.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "+ 등록",
+                    style = TextStyle(
+                        color = textPrimary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
+            Spacer(modifier = GlanceModifier.width(6.dp))
             Box(
                 modifier = GlanceModifier
                     .background(pillBg)
@@ -419,11 +441,20 @@ class ToraBoxFocusWidget : GlanceAppWidget() {
                         Text(
                             text = buildString {
                                 append(focusRecord.currentPhase.label)
-                                if (focusRecord.estimatedDeliveryLabel.isNotBlank()) {
+                                val anomaly = focusRecord.anomalyType
+                                if (anomaly != null) {
+                                    append(" · ").append(anomaly.badgeText)
+                                } else if (focusRecord.estimatedDeliveryLabel.isNotBlank()) {
                                     append(" · ").append(focusRecord.estimatedDeliveryLabel)
                                 }
                             },
-                            style = TextStyle(color = accentBlue, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            style = TextStyle(
+                                color = if (focusRecord.anomalyType != null) {
+                                    ColorProvider(Color(0xFFDC2626), Color(0xFFF87171))
+                                } else accentBlue,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         )
                         Spacer(modifier = GlanceModifier.height(4.dp))
                         Text(

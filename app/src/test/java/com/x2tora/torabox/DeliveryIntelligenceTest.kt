@@ -142,4 +142,64 @@ class DeliveryIntelligenceTest {
         assertEquals(true, lines[0].startsWith("\uFEFF택배사,송장번호,물품명"))
         assertEquals(true, lines[1].contains("\"필터, \"\"2개입\"\"\""))
     }
+
+    @Test
+    fun `computes top senders and monthly calendar grid accurately`() {
+        val cal = java.util.Calendar.getInstance(java.util.Locale.KOREA).apply {
+            clear()
+            set(2026, java.util.Calendar.DECEMBER, 15, 10, 0, 0)
+        }
+        val dec15 = cal.timeInMillis
+        cal.set(2026, java.util.Calendar.DECEMBER, 20, 14, 0, 0)
+        val dec20 = cal.timeInMillis
+
+        val shipments = listOf(
+            ShipmentRecord(
+                id = "1",
+                waybillNumber = "111111111111",
+                carrierId = "kr.cjlogistics",
+                senderName = "쿠팡",
+                currentPhase = StandardDeliveryPhase.DELIVERED,
+                createdAtEpochMs = dec15
+            ),
+            ShipmentRecord(
+                id = "2",
+                waybillNumber = "222222222222",
+                carrierId = "kr.cjlogistics",
+                senderName = "쿠팡",
+                currentPhase = StandardDeliveryPhase.IN_TRANSIT,
+                createdAtEpochMs = dec15
+            ),
+            ShipmentRecord(
+                id = "3",
+                waybillNumber = "333333333333",
+                carrierId = "kr.epost",
+                senderName = "토라기어",
+                currentPhase = StandardDeliveryPhase.OUT_FOR_DELIVERY,
+                createdAtEpochMs = dec20
+            ),
+            ShipmentRecord(
+                id = "4",
+                waybillNumber = "444444444444",
+                carrierId = "kr.logen",
+                senderName = "정보 없음",
+                createdAtEpochMs = dec20
+            )
+        )
+
+        val topSenders = DeliveryIntelligence.computeTopSenders(shipments, limit = 5)
+        assertEquals(2, topSenders.size)
+        assertEquals("쿠팡", topSenders[0].senderName)
+        assertEquals(2, topSenders[0].count)
+        assertEquals("토라기어", topSenders[1].senderName)
+
+        val grid = DeliveryIntelligence.computeMonthCalendarGrid(shipments, 2026, 12)
+        assertEquals(31, grid.days.size)
+        val d15 = grid.days.first { it.dayOfMonth == 15 }
+        assertEquals(2, d15.count)
+        assertEquals(true, d15.hasDelivered)
+        val d20 = grid.days.first { it.dayOfMonth == 20 }
+        assertEquals(2, d20.count)
+        assertEquals(false, d20.hasDelivered)
+    }
 }
