@@ -39,12 +39,16 @@ class ShipmentSyncWorker(
         }
 
         if (activeTargets.isEmpty()) {
-            val (archivedList, archivedCount) = ShipmentMaintenance.applyAutoArchive(
-                initialState.shipments,
-                settings.autoArchiveDeliveredDays
-            )
+            var archivedCount = 0
+            repo.transact { latest ->
+                val (archivedList, count) = ShipmentMaintenance.applyAutoArchive(
+                    latest.shipments,
+                    latest.settings.autoArchiveDeliveredDays
+                )
+                archivedCount = count
+                if (count > 0) latest.copy(shipments = archivedList) else latest
+            }
             if (archivedCount > 0) {
-                repo.save(initialState.copy(shipments = archivedList))
                 ToraBoxWidgetUpdater.updateAll(applicationContext)
             }
             return@coroutineScope Result.success()
@@ -66,38 +70,32 @@ class ShipmentSyncWorker(
             }
         }.awaitAll().toMap()
 
-        val phaseChanges = mutableListOf<PhaseChangeNotice>()
-        val mergedShipments = initialState.shipments.map { current ->
-            val result = trackingMap[current.id] ?: return@map current
-            val updated = ShipmentMaintenance.applyTrackingResult(current, result)
-            if (updated.currentPhase != current.currentPhase) {
-                val carrierShort = KoreanCarrierCatalog.findById(updated.carrierId)?.shortName ?: updated.carrierId
-                phaseChanges += PhaseChangeNotice(
-                    shipmentId = updated.id,
-                    title = updated.displayTitle(carrierShort),
-                    carrierShortName = carrierShort,
-                    previousPhase = current.currentPhase,
-                    newPhase = updated.currentPhase,
-                    statusLabel = updated.currentStatusLabel,
-                    location = updated.events.firstOrNull()?.location.orEmpty()
-                )
-            }
-            updated
+        var phaseChanges: List<PhaseChangeNotice> = emptyList()
+        var previousById: Map<String, com.x2tora.torabox.model.ShipmentRecord> = emptyMap()
+        val persistedState = repo.transact { latest ->
+            previousById = latest.shipments.associateBy { it.id }
+            val (mergedShipments, changes) = ShipmentMaintenance.mergeBackgroundTrackingResults(
+                latestShipments = latest.shipments,
+                trackingMap = trackingMap
+            )
+            phaseChanges = changes
+            val (finalShipments, _) = ShipmentMaintenance.applyAutoArchive(
+                mergedShipments,
+                latest.settings.autoArchiveDeliveredDays
+            )
+            latest.copy(shipments = finalShipments)
         }
 
-        val (finalShipments, _) = ShipmentMaintenance.applyAutoArchive(
-            mergedShipments,
-            settings.autoArchiveDeliveredDays
-        )
-        repo.save(initialState.copy(shipments = finalShipments))
+        val latestSettings = persistedState.settings
+        val finalShipments = persistedState.shipments
         ToraBoxWidgetUpdater.updateAll(applicationContext)
-        LiveUpdateNotificationManager.syncLiveUpdates(applicationContext, finalShipments, settings)
-        if (settings.backgroundSyncEnabled && phaseChanges.isNotEmpty()) {
-            NotificationHelper.notifyPhaseChanges(applicationContext, phaseChanges, settings)
+        LiveUpdateNotificationManager.syncLiveUpdates(applicationContext, finalShipments, latestSettings)
+        if (latestSettings.backgroundSyncEnabled && phaseChanges.isNotEmpty()) {
+            NotificationHelper.notifyPhaseChanges(applicationContext, phaseChanges, latestSettings)
         }
-        if (settings.backgroundSyncEnabled && settings.notifyAnomalies) {
+        if (latestSettings.backgroundSyncEnabled && latestSettings.notifyAnomalies) {
             finalShipments.forEach { record ->
-                val prev = initialState.shipments.find { it.id == record.id }
+                val prev = previousById[record.id]
                 val anomaly = record.anomalyType
                 if (anomaly != null && prev?.anomalyType != anomaly && !record.isArchived) {
                     val carrierShort = KoreanCarrierCatalog.findById(record.carrierId)?.shortName ?: record.carrierId
@@ -106,7 +104,7 @@ class ShipmentSyncWorker(
                         shipmentId = record.id,
                         title = record.displayTitle(carrierShort),
                         anomaly = anomaly,
-                        settings = settings
+                        settings = latestSettings
                     )
                 }
             }

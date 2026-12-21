@@ -12,6 +12,8 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 class ToraBoxRepository(context: Context) {
 
@@ -23,7 +25,29 @@ class ToraBoxRepository(context: Context) {
         encodeDefaults = true
     }
 
-    fun load(): ToraBoxDataState {
+    fun load(): ToraBoxDataState = storeLock.withLock {
+        loadUnlocked()
+    }
+
+    fun save(state: ToraBoxDataState) = storeLock.withLock {
+        saveUnlocked(state)
+    }
+
+    /**
+     * Atomically loads the latest persisted state, applies [transform], and saves it back.
+     * Prevents lost updates across ViewModel, WorkManager, and NotificationListenerService.
+     */
+    fun transact(transform: (ToraBoxDataState) -> ToraBoxDataState): ToraBoxDataState =
+        storeLock.withLock {
+            val current = loadUnlocked()
+            val next = transform(current)
+            if (next != current) {
+                saveUnlocked(next)
+            }
+            next
+        }
+
+    private fun loadUnlocked(): ToraBoxDataState {
         val base = if (!dataFile.exists()) {
             ToraBoxDataState()
         } else {
@@ -53,7 +77,7 @@ class ToraBoxRepository(context: Context) {
         )
     }
 
-    fun save(state: ToraBoxDataState) {
+    private fun saveUnlocked(state: ToraBoxDataState) {
         SecureVault.saveSweetTrackerApiKey(appContext, state.settings.sweetTrackerApiKey)
         SecureVault.savePersonalCustomsCode(appContext, state.settings.personalCustomsCode)
         val sanitized = state.copy(
@@ -71,6 +95,10 @@ class ToraBoxRepository(context: Context) {
                 tmp.delete()
             }
         }
+    }
+
+    companion object {
+        private val storeLock = ReentrantLock()
     }
 
     fun exportJson(state: ToraBoxDataState, includeSecrets: Boolean = false): String {

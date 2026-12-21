@@ -3,6 +3,7 @@ package com.x2tora.torabox.domain
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.TrackingResult
+import com.x2tora.torabox.notification.PhaseChangeNotice
 
 /**
  * Shared domain helpers for merging tracking updates and maintaining archived shipments.
@@ -30,6 +31,8 @@ object ShipmentMaintenance {
             serviceType = tr.serviceType.ifBlank { base.serviceType },
             originWaybill = tr.originWaybill.ifBlank { base.originWaybill },
             returnWaybill = tr.returnWaybill.ifBlank { base.returnWaybill },
+            linkedDomesticWaybill = tr.linkedDomesticWaybill.ifBlank { base.linkedDomesticWaybill },
+            linkedDomesticCarrierId = tr.linkedDomesticCarrierId.ifBlank { base.linkedDomesticCarrierId },
             currentStatusLabel = tr.currentStatusLabel.ifBlank { base.currentStatusLabel },
             currentPhase = tr.currentPhase,
             currentCarrierStageIndex = tr.currentCarrierStageIndex,
@@ -42,6 +45,61 @@ object ShipmentMaintenance {
             anomalyType = DeliveryIntelligence.detectAnomaly(updated, nowEpochMs),
             estimatedDeliveryLabel = DeliveryIntelligence.estimateDeliveryLabel(updated, historicalSameCarrierHours)
         )
+    }
+
+    /**
+     * Merges asynchronously fetched tracking results onto the latest persisted shipment list
+     * so concurrent user edits, additions, or deletions are never overwritten.
+     */
+    fun mergeBackgroundTrackingResults(
+        latestShipments: List<ShipmentRecord>,
+        trackingMap: Map<String, TrackingResult?>,
+        nowEpochMs: Long = System.currentTimeMillis()
+    ): Pair<List<ShipmentRecord>, List<PhaseChangeNotice>> {
+        val phaseChanges = mutableListOf<PhaseChangeNotice>()
+        val merged = latestShipments.map { current ->
+            val result = trackingMap[current.id] ?: return@map current
+            val avgHours = DeliveryIntelligence.computeAverageDeliveryHours(latestShipments, result.carrierId)
+            val updated = applyTrackingResult(
+                base = current,
+                tr = result,
+                nowEpochMs = nowEpochMs,
+                historicalSameCarrierHours = avgHours
+            )
+            if (updated.currentPhase != current.currentPhase) {
+                val carrierShort = KoreanCarrierCatalog.findById(updated.carrierId)?.shortName ?: updated.carrierId
+                phaseChanges += PhaseChangeNotice(
+                    shipmentId = updated.id,
+                    title = updated.displayTitle(carrierShort),
+                    carrierShortName = carrierShort,
+                    previousPhase = current.currentPhase,
+                    newPhase = updated.currentPhase,
+                    statusLabel = updated.currentStatusLabel,
+                    location = updated.events.firstOrNull()?.location.orEmpty()
+                )
+            }
+            updated
+        }
+        return merged to phaseChanges
+    }
+
+    /**
+     * Finds an already-registered related shipment matching a linked ID or related waybill number.
+     */
+    fun findLinkedShipment(
+        targetWaybill: String,
+        allShipments: List<ShipmentRecord>,
+        excludeId: String,
+        linkedIdHint: String? = null
+    ): ShipmentRecord? {
+        if (!linkedIdHint.isNullOrBlank()) {
+            allShipments.firstOrNull { it.id == linkedIdHint && it.id != excludeId }?.let { return it }
+        }
+        val normalized = WaybillDetector.normalizeWaybill(targetWaybill)
+        if (normalized.length < 6) return null
+        return allShipments.firstOrNull {
+            it.id != excludeId && WaybillDetector.normalizeWaybill(it.waybillNumber) == normalized
+        }
     }
 
     /**

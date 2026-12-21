@@ -30,6 +30,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.x2tora.torabox.BuildConfig
+import com.x2tora.torabox.domain.NotificationMessageParser
+import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.SwipeActionOption
 import com.x2tora.torabox.model.ThemeOption
 import com.x2tora.torabox.model.ToraBoxDataState
@@ -73,7 +75,9 @@ fun MoreSettingsScreen(
     onUpdateLiveUpdatesEnabled: (Boolean) -> Unit = {},
     onUpdateAutoCaptureNotifications: (Boolean) -> Unit = {},
     onUpdateAutoCaptureRegisterImmediately: (Boolean) -> Unit = {},
+    onToggleCapturePackage: (String) -> Unit = {},
     onUpdateQuietHours: (Boolean, Int, Int) -> Unit = { _, _, _ -> },
+    onToggleNotifyPhase: (StandardDeliveryPhase) -> Unit = {},
     onUpdateNotifyAnomalies: (Boolean) -> Unit = {},
     onUpdatePersonalCustomsCode: (String) -> Unit = {},
     onUpdateBiometricLock: (Boolean) -> Unit = {},
@@ -103,6 +107,9 @@ fun MoreSettingsScreen(
     var showPcccDialog by remember { mutableStateOf(false) }
     var showDoorLockDialog by remember { mutableStateOf(false) }
     var showLicenseDialog by remember { mutableStateOf(false) }
+    var showCaptureAppsDialog by remember { mutableStateOf(false) }
+    var showNotifyPhasesDialog by remember { mutableStateOf(false) }
+    var showQuietHoursDialog by remember { mutableStateOf(false) }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -366,18 +373,75 @@ fun MoreSettingsScreen(
                                     onCheckedChange = onUpdateAutoCaptureRegisterImmediately,
                                     leadingIcon = ToraCustomIcons.WaybillSlip
                                 )
+                                ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                                val enabledAppNames = NotificationMessageParser.supportedCaptureApps
+                                    .filter { (pkg, _) -> pkg in state.settings.autoCaptureAllowedPackages }
+                                    .map { it.second }
+                                ToraSettingRow(
+                                    title = "자동 수집 대상 앱",
+                                    summary = if (enabledAppNames.isEmpty()) {
+                                        "선택된 앱 없음"
+                                    } else {
+                                        "${enabledAppNames.size}개 선택 · ${enabledAppNames.take(3).joinToString(", ")}" +
+                                            if (enabledAppNames.size > 3) " 외 ${enabledAppNames.size - 3}개" else ""
+                                    },
+                                    leadingIcon = SolarBoldDuotoneIcons.Tune,
+                                    showChevron = true,
+                                    onClick = { showCaptureAppsDialog = true }
+                                )
                             }
                         }
                         ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                        val selectablePhases = listOf(
+                            StandardDeliveryPhase.PICKED_UP,
+                            StandardDeliveryPhase.IN_TRANSIT,
+                            StandardDeliveryPhase.ARRIVED_AT_BRANCH,
+                            StandardDeliveryPhase.OUT_FOR_DELIVERY,
+                            StandardDeliveryPhase.DELIVERED,
+                            StandardDeliveryPhase.EXCEPTION
+                        )
+                        val selectedPhaseNames = selectablePhases
+                            .filter { it in state.settings.notifyPhases }
+                            .map { it.label }
+                        ToraSettingRow(
+                            title = "알림 받을 배송 단계",
+                            summary = if (selectedPhaseNames.isEmpty()) {
+                                "선택된 단계 없음 (단계 알림 꺼짐)"
+                            } else {
+                                selectedPhaseNames.joinToString(" · ")
+                            },
+                            leadingIcon = SolarBoldDuotoneIcons.Bell,
+                            showChevron = true,
+                            onClick = { showNotifyPhasesDialog = true }
+                        )
+                        ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                        val quietStart = state.settings.quietHoursStartHour
+                        val quietEnd = state.settings.quietHoursEndHour
                         ToraSwitchRow(
-                            title = "야간 방해금지 (23시 ~ 07시)",
+                            title = "야간 방해금지 (${quietStart}시 ~ ${quietEnd}시)",
                             summary = "설정한 야간 시간에는 푸시 알림을 보내지 않습니다",
                             checked = state.settings.quietHoursEnabled,
                             onCheckedChange = { enabled ->
-                                onUpdateQuietHours(enabled, state.settings.quietHoursStartHour, state.settings.quietHoursEndHour)
+                                onUpdateQuietHours(enabled, quietStart, quietEnd)
                             },
                             leadingIcon = SolarBoldDuotoneIcons.Alarm
                         )
+                        AnimatedVisibility(
+                            visible = state.settings.quietHoursEnabled,
+                            enter = ToraBoxMotion.expandEnter(),
+                            exit = ToraBoxMotion.shrinkExit()
+                        ) {
+                            Column {
+                                ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                                ToraSettingRow(
+                                    title = "방해금지 시간대 변경",
+                                    summary = "${quietStart}시 00분 ~ 다음날 ${quietEnd}시 00분",
+                                    leadingIcon = SolarBoldDuotoneIcons.Timer,
+                                    showChevron = true,
+                                    onClick = { showQuietHoursDialog = true }
+                                )
+                            }
+                        }
                         ToraDivider(modifier = Modifier.padding(horizontal = 16.dp))
                         ToraSwitchRow(
                             title = "정체·반송·통관보류 이상 감지 알림",
@@ -753,6 +817,119 @@ fun MoreSettingsScreen(
                 variant = ToraButtonVariant.Primary,
                 modifier = Modifier.weight(1.1f)
             )
+        }
+    }
+
+    ToraDialog(
+        show = showCaptureAppsDialog,
+        title = "자동 수집 대상 앱 선택",
+        summary = "알림에서 운송장을 자동 추출할 앱을 선택하세요",
+        onDismissRequest = { showCaptureAppsDialog = false }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 360.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            NotificationMessageParser.supportedCaptureApps.forEachIndexed { idx, (pkg, label) ->
+                if (idx > 0) ToraDivider()
+                ToraSwitchRow(
+                    title = label,
+                    summary = pkg,
+                    checked = pkg in state.settings.autoCaptureAllowedPackages,
+                    onCheckedChange = { onToggleCapturePackage(pkg) }
+                )
+            }
+        }
+        ToraButton(
+            text = "완료",
+            onClick = { showCaptureAppsDialog = false },
+            variant = ToraButtonVariant.Primary,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+
+    ToraDialog(
+        show = showNotifyPhasesDialog,
+        title = "알림 받을 배송 단계",
+        summary = "백그라운드 동기화 시 푸시 알림을 받을 단계를 선택하세요",
+        onDismissRequest = { showNotifyPhasesDialog = false }
+    ) {
+        val selectablePhases = listOf(
+            StandardDeliveryPhase.PICKED_UP to "택배사가 상품을 인수했을 때",
+            StandardDeliveryPhase.IN_TRANSIT to "허브·터미널 간 이동 중일 때",
+            StandardDeliveryPhase.ARRIVED_AT_BRANCH to "배달 영업소·지점에 도착했을 때",
+            StandardDeliveryPhase.OUT_FOR_DELIVERY to "배송 기사님이 출발했을 때",
+            StandardDeliveryPhase.DELIVERED to "배송이 완료되었을 때",
+            StandardDeliveryPhase.EXCEPTION to "반송·미배달 등 예외 발생 시"
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 360.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            selectablePhases.forEachIndexed { idx, (phase, desc) ->
+                if (idx > 0) ToraDivider()
+                ToraSwitchRow(
+                    title = phase.label,
+                    summary = desc,
+                    checked = phase in state.settings.notifyPhases,
+                    onCheckedChange = { onToggleNotifyPhase(phase) }
+                )
+            }
+        }
+        ToraButton(
+            text = "완료",
+            onClick = { showNotifyPhasesDialog = false },
+            variant = ToraButtonVariant.Primary,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+
+    if (showQuietHoursDialog) {
+        val startOptions = listOf(20, 21, 22, 23, 0)
+        val endOptions = listOf(5, 6, 7, 8, 9, 10)
+        var pickedStart by remember(state.settings.quietHoursStartHour) { mutableStateOf(state.settings.quietHoursStartHour) }
+        var pickedEnd by remember(state.settings.quietHoursEndHour) { mutableStateOf(state.settings.quietHoursEndHour) }
+        ToraDialog(
+            show = true,
+            title = "야간 방해금지 시간대",
+            summary = "설정한 시간 동안은 배송 상태 및 이상 감지 알림을 잠시 보류합니다",
+            onDismissRequest = { showQuietHoursDialog = false }
+        ) {
+            ToraDropdownRow(
+                title = "시작 시각",
+                items = startOptions.map { "${it}시 00분" },
+                selectedIndex = startOptions.indexOf(pickedStart).takeIf { it >= 0 } ?: 3,
+                onSelectedIndexChange = { pickedStart = startOptions[it] }
+            )
+            ToraDivider()
+            ToraDropdownRow(
+                title = "종료 시각",
+                items = endOptions.map { "${it}시 00분" },
+                selectedIndex = endOptions.indexOf(pickedEnd).takeIf { it >= 0 } ?: 2,
+                onSelectedIndexChange = { pickedEnd = endOptions[it] }
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ToraButton(
+                    text = "취소",
+                    onClick = { showQuietHoursDialog = false },
+                    variant = ToraButtonVariant.Secondary,
+                    modifier = Modifier.weight(1f)
+                )
+                ToraButton(
+                    text = "적용",
+                    onClick = {
+                        onUpdateQuietHours(true, pickedStart, pickedEnd)
+                        showQuietHoursDialog = false
+                        onNotify("방해금지 시간을 ${pickedStart}시 ~ ${pickedEnd}시로 설정했습니다")
+                    },
+                    variant = ToraButtonVariant.Primary,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 

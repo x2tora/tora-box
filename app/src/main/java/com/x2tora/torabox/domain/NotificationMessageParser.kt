@@ -24,18 +24,21 @@ object NotificationMessageParser {
         "잔액", "입금", "출금", "이체", "광고", "할인쿠폰"
     )
 
-    private val packageLabels = mapOf(
+    internal val packageLabels = linkedMapOf(
         "com.kakao.talk" to ("카카오톡" to null),
         "com.google.android.apps.messaging" to ("메시지" to null),
         "com.samsung.android.messaging" to ("삼성 메시지" to null),
         "com.coupang.mobile" to ("쿠팡" to "kr.coupangls"),
         "com.nhn.android.search" to ("네이버" to null),
         "com.musinsa.store" to ("무신사" to null),
-        "com.alibaba.aliexpresshd" to ("알리익스프레스" to "global.cainiao"),
-        "com.einnovation.temu" to ("테무" to "global.temu"),
+        "com.alibaba.aliexpresshd" to ("알리익스프레스" to "cn.cainiao.global"),
+        "com.einnovation.temu" to ("테무" to null),
         "com.oliveyoung" to ("올리브영" to null),
         "com.kurly.android" to ("컬리" to "kr.kurly")
     )
+
+    val supportedCaptureApps: List<Pair<String, String>>
+        get() = packageLabels.map { (pkg, pair) -> pkg to pair.first }
 
     fun parse(packageName: String, title: String, text: String): ParsedNotificationCapture? {
         val combined = listOf(title.trim(), text.trim()).filter { it.isNotEmpty() }.joinToString("\n")

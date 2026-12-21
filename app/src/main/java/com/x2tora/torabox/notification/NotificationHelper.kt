@@ -104,7 +104,7 @@ object NotificationHelper {
             }
 
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_stat_torabox)
                 .setContentTitle("${notice.title} · ${notice.newPhase.label}")
                 .setContentText(contentText)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
@@ -139,7 +139,7 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_torabox)
             .setContentTitle("$title · ${anomaly.badgeText}")
             .setContentText("${anomaly.label} 상태가 감지되었습니다. 상세 내역을 확인하세요.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)

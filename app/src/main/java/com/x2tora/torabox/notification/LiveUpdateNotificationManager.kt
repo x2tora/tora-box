@@ -115,7 +115,7 @@ object LiveUpdateNotificationManager {
         val progressStyle = Notification.ProgressStyle()
             .setStyledByProgress(true)
             .setProgress(progress)
-            .setProgressTrackerIcon(Icon.createWithResource(context, R.mipmap.ic_launcher))
+            .setProgressTrackerIcon(Icon.createWithResource(context, R.drawable.ic_stat_torabox))
 
         for (step in 1..6) {
             val segColor = if (step <= completedSteps) accentColorInt else inactiveColorInt
@@ -152,7 +152,7 @@ object LiveUpdateNotificationManager {
         )
 
         val builder = Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_torabox)
             .setContentTitle(title)
             .setContentText(contentText)
             .setStyle(progressStyle)
@@ -177,7 +177,7 @@ object LiveUpdateNotificationManager {
             )
             builder.addAction(
                 Notification.Action.Builder(
-                    Icon.createWithResource(context, R.mipmap.ic_launcher),
+                    Icon.createWithResource(context, R.drawable.ic_stat_torabox),
                     "지금 새로고침",
                     refreshPendingIntent
                 ).build()

@@ -47,6 +47,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
+import com.x2tora.torabox.domain.ShipmentMaintenance
+import com.x2tora.torabox.domain.WaybillDetector
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.notification.LiveUpdateNotificationManager
@@ -104,7 +106,10 @@ fun ShipmentDetailScreen(
     onUpdateGroupTag: (String, String) -> Unit = { _, _ -> },
     onAddPhotoUri: (String, String) -> Unit = { _, _ -> },
     onRemovePhotoUri: (String, String) -> Unit = { _, _ -> },
-    onToggleLiveUpdate: (String) -> Unit = {}
+    onToggleLiveUpdate: (String) -> Unit = {},
+    allShipments: List<ShipmentRecord> = emptyList(),
+    onOpenLinkedShipment: (String) -> Unit = {},
+    onLinkAndTrackWaybill: (waybill: String, carrierId: String?, relationTag: String) -> Unit = { _, _, _ -> }
 ) {
     if (shipment == null) {
         LaunchedEffect(Unit) { onBack() }
@@ -129,6 +134,52 @@ fun ShipmentDetailScreen(
     var didNavigateBack by remember { mutableStateOf(false) }
     var selectedStageIndex by remember(shipment.id) { mutableStateOf<Int?>(null) }
     val isDarkTheme = ToraTheme.isDark
+
+    val relatedEntries = remember(shipment, allShipments) {
+        val list = mutableListOf<RelatedWaybillLink>()
+        val seen = hashSetOf(WaybillDetector.normalizeWaybill(shipment.waybillNumber))
+        fun addEntry(label: String, wb: String, cId: String?, tag: String, linkedIdHint: String? = null) {
+            val clean = WaybillDetector.normalizeWaybill(wb)
+            if (clean.length < 6 || !seen.add(clean)) return
+            val found = ShipmentMaintenance.findLinkedShipment(clean, allShipments, shipment.id, linkedIdHint)
+            list += RelatedWaybillLink(label, clean, cId?.ifBlank { null }, tag, found)
+        }
+        if (shipment.linkedDomesticWaybill.isNotBlank()) {
+            addEntry(
+                label = "국내 인계 송장",
+                wb = shipment.linkedDomesticWaybill,
+                cId = shipment.linkedDomesticCarrierId,
+                tag = "직구",
+                linkedIdHint = shipment.linkedWaybillId
+            )
+        }
+        if (shipment.returnWaybill.isNotBlank()) {
+            addEntry(
+                label = "반품 운송장",
+                wb = shipment.returnWaybill,
+                cId = shipment.carrierId,
+                tag = "반품"
+            )
+        }
+        if (shipment.originWaybill.isNotBlank()) {
+            addEntry(
+                label = "원운송장",
+                wb = shipment.originWaybill,
+                cId = shipment.carrierId,
+                tag = ""
+            )
+        }
+        if (!shipment.linkedWaybillId.isNullOrBlank()) {
+            val linked = allShipments.firstOrNull { it.id == shipment.linkedWaybillId && it.id != shipment.id }
+            if (linked != null) {
+                val clean = WaybillDetector.normalizeWaybill(linked.waybillNumber)
+                if (seen.add(clean)) {
+                    list += RelatedWaybillLink("연결된 송장", clean, linked.carrierId, linked.groupTag, linked)
+                }
+            }
+        }
+        list.toList()
+    }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -512,6 +563,65 @@ fun ShipmentDetailScreen(
                                             variant = ToraButtonVariant.Secondary,
                                             modifier = Modifier.fillMaxWidth()
                                         )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (relatedEntries.isNotEmpty()) {
+                        item(key = "linked_waybills_card") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ToraSectionHeader(title = "연계 송장")
+                                ToraCard(contentPadding = PaddingValues(16.dp)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        relatedEntries.forEachIndexed { idx, entry ->
+                                            if (idx > 0) ToraDivider()
+                                            val targetCarrier = entry.existing?.carrierId
+                                                ?.let { KoreanCarrierCatalog.findById(it)?.shortName }
+                                                ?: entry.carrierHintId?.let { KoreanCarrierCatalog.findById(it)?.shortName }
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier.weight(1f),
+                                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                                ) {
+                                                    BasicText(
+                                                        text = listOfNotNull(entry.label, targetCarrier).joinToString(" · "),
+                                                        style = typo.caption.copy(
+                                                            color = colors.brandPrimary,
+                                                            fontWeight = FontWeight.SemiBold
+                                                        )
+                                                    )
+                                                    BasicText(
+                                                        text = entry.existing?.let { ex ->
+                                                            "${ex.waybillNumber} (${ex.currentStatusLabel.ifBlank { ex.currentPhase.label }})"
+                                                        } ?: entry.waybill,
+                                                        style = typo.bodyMedium.copy(
+                                                            color = colors.textPrimary,
+                                                            fontWeight = FontWeight.Medium,
+                                                            fontFeatureSettings = "tnum"
+                                                        )
+                                                    )
+                                                }
+                                                ToraBadge(
+                                                    text = if (entry.existing != null) "바로 이동" else "조회·연결",
+                                                    backgroundColor = if (entry.existing != null) colors.brandSoft else colors.brandPrimary,
+                                                    contentColor = if (entry.existing != null) colors.brandTextOnSoft else colors.brandOnPrimary,
+                                                    onClick = {
+                                                        val existing = entry.existing
+                                                        if (existing != null) {
+                                                            onOpenLinkedShipment(existing.id)
+                                                        } else {
+                                                            onLinkAndTrackWaybill(entry.waybill, entry.carrierHintId, entry.relationTag)
+                                                        }
+                                                    }
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -936,6 +1046,14 @@ fun ShipmentDetailScreen(
         }
     }
 }
+
+private data class RelatedWaybillLink(
+    val label: String,
+    val waybill: String,
+    val carrierHintId: String?,
+    val relationTag: String,
+    val existing: ShipmentRecord?
+)
 
 @Composable
 private fun MetadataRow(label: String, value: String) {

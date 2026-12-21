@@ -246,7 +246,26 @@ fun MainScaffoldScreen(
                             onUpdateGroupTag = viewModel::updateGroupTag,
                             onAddPhotoUri = viewModel::addPhotoUri,
                             onRemovePhotoUri = viewModel::removePhotoUri,
-                            onToggleLiveUpdate = viewModel::toggleLiveUpdatePin
+                            onToggleLiveUpdate = viewModel::toggleLiveUpdatePin,
+                            allShipments = state.shipments,
+                            onOpenLinkedShipment = { linkedId ->
+                                backStack.push(AppRoute.ShipmentDetail(linkedId))
+                            },
+                            onLinkAndTrackWaybill = { wb, carrierId, relTag ->
+                                viewModel.linkAndTrackRelatedWaybill(
+                                    sourceShipmentId = route.shipmentId,
+                                    rawWaybill = wb,
+                                    preferredCarrierId = carrierId,
+                                    relationTag = relTag
+                                ) { res ->
+                                    res.onSuccess { linked ->
+                                        notify("연계 송장을 연결했습니다")
+                                        backStack.push(AppRoute.ShipmentDetail(linked.id))
+                                    }.onFailure { err ->
+                                        notify(err.message ?: "연계 송장을 등록하지 못했습니다")
+                                    }
+                                }
+                            }
                         )
                     }
 
@@ -933,7 +952,9 @@ private fun SettingsScreenHost(
             onUpdateLiveUpdatesEnabled = viewModel::updateLiveUpdatesEnabled,
             onUpdateAutoCaptureNotifications = viewModel::updateAutoCaptureNotifications,
             onUpdateAutoCaptureRegisterImmediately = viewModel::updateAutoCaptureRegisterImmediately,
+            onToggleCapturePackage = viewModel::toggleCapturePackage,
             onUpdateQuietHours = viewModel::updateQuietHours,
+            onToggleNotifyPhase = viewModel::toggleNotifyPhase,
             onUpdateNotifyAnomalies = viewModel::updateNotifyAnomalies,
             onUpdatePersonalCustomsCode = viewModel::updatePersonalCustomsCode,
             onUpdateBiometricLock = viewModel::updateBiometricLock,

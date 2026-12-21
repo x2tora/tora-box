@@ -28,6 +28,7 @@ import com.x2tora.torabox.update.InstallLaunchOutcome
 import com.x2tora.torabox.update.UpdateCheckOutcome
 import com.x2tora.torabox.widget.ToraBoxWidgetUpdater
 import com.x2tora.torabox.worker.ShipmentSyncScheduler
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,13 +36,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 
 class ToraBoxViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repo = ToraBoxRepository(application)
+    private val persistenceMutex = Mutex()
+    private val pendingPersistCount = AtomicInteger(0)
 
     private val _state = MutableStateFlow(repo.load())
     val state: StateFlow<ToraBoxDataState> = _state.asStateFlow()
@@ -52,12 +58,39 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
     private val _isProbingWaybill = MutableStateFlow(false)
     val isProbingWaybill: StateFlow<Boolean> = _isProbingWaybill.asStateFlow()
 
+    private val _isBiometricUnlocked = MutableStateFlow(false)
+    val isBiometricUnlocked: StateFlow<Boolean> = _isBiometricUnlocked.asStateFlow()
+    private var lastBackgroundedEpochMs: Long = 0L
+
     private val _updateUiState = MutableStateFlow(
         AppUpdateUiState(currentVersionName = BuildConfig.VERSION_NAME)
     )
     val updateUiState: StateFlow<AppUpdateUiState> = _updateUiState.asStateFlow()
 
     private var downloadedApkFile: File? = null
+
+    fun markBiometricUnlocked() {
+        _isBiometricUnlocked.value = true
+        lastBackgroundedEpochMs = 0L
+    }
+
+    fun onAppBackgrounded() {
+        if (_state.value.settings.biometricLockEnabled && _isBiometricUnlocked.value) {
+            lastBackgroundedEpochMs = System.currentTimeMillis()
+        }
+    }
+
+    fun onAppForegrounded() {
+        val bgAt = lastBackgroundedEpochMs
+        if (_state.value.settings.biometricLockEnabled &&
+            _isBiometricUnlocked.value &&
+            bgAt > 0L &&
+            (System.currentTimeMillis() - bgAt) >= BIOMETRIC_RELOCK_TIMEOUT_MS
+        ) {
+            _isBiometricUnlocked.value = false
+        }
+        lastBackgroundedEpochMs = 0L
+    }
 
     init {
         applyAutoArchiveIfNeeded()
@@ -78,12 +111,18 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun updateAndSave(transform: (ToraBoxDataState) -> ToraBoxDataState) {
-        _state.update { prev ->
-            val next = transform(prev)
-            repo.save(next)
-            next
-        }
+        _state.update(transform)
         val latest = _state.value
+        pendingPersistCount.incrementAndGet()
+        viewModelScope.launch(Dispatchers.IO) {
+            persistenceMutex.withLock {
+                try {
+                    repo.save(_state.value)
+                } finally {
+                    pendingPersistCount.decrementAndGet()
+                }
+            }
+        }
         ToraBoxWidgetUpdater.updateAllAsync(getApplication())
         LiveUpdateNotificationManager.syncLiveUpdates(getApplication(), latest.shipments, latest.settings)
     }
@@ -250,13 +289,16 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
                     }
                 }.awaitAll()
 
+                var actualAddedCount = 0
                 updateAndSave { prev ->
                     val existingKeys = prev.shipments.map { WaybillDetector.normalizeWaybill(it.waybillNumber) }.toSet()
                     val filteredNew = records.filter { WaybillDetector.normalizeWaybill(it.waybillNumber) !in existingKeys }
+                    actualAddedCount = filteredNew.size
                     val newRecent = (filteredNew.map { it.waybillNumber } + prev.recentSearches).distinct().take(10)
                     prev.copy(shipments = filteredNew + prev.shipments, recentSearches = newRecent)
                 }
-                onComplete(records.size, skippedCount, items.size)
+                val finalSkipped = (items.size - actualAddedCount).coerceAtLeast(skippedCount)
+                onComplete(actualAddedCount, finalSkipped, items.size)
             } finally {
                 _isProbingWaybill.value = false
             }
@@ -321,6 +363,9 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
                 res.onSuccess { tr ->
                     val merged = applyTrackingResult(shipment, tr)
                     upsertShipment(merged)
+                    if (merged.currentPhase == StandardDeliveryPhase.DELIVERED) {
+                        applyAutoArchiveIfNeeded()
+                    }
                     val metaInfo = buildList {
                         if (merged.itemName.isNotBlank()) add("물품명·보낸이 확인")
                         else add(merged.currentStatusLabel)
@@ -531,8 +576,94 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun reloadFromStorage() {
-        val fresh = repo.load()
-        _state.value = fresh
+        viewModelScope.launch(Dispatchers.IO) {
+            persistenceMutex.withLock {
+                if (pendingPersistCount.get() == 0) {
+                    val fresh = repo.load()
+                    _state.value = fresh
+                }
+            }
+        }
+    }
+
+    fun linkAndTrackRelatedWaybill(
+        sourceShipmentId: String,
+        rawWaybill: String,
+        preferredCarrierId: String? = null,
+        relationTag: String = "",
+        onResult: (Result<ShipmentRecord>) -> Unit
+    ) {
+        val clean = WaybillDetector.normalizeWaybill(rawWaybill)
+        if (clean.length < 6) {
+            onResult(Result.failure(IllegalArgumentException("유효한 연계 송장번호가 아닙니다")))
+            return
+        }
+        val existing = _state.value.shipments.firstOrNull {
+            it.id != sourceShipmentId && WaybillDetector.normalizeWaybill(it.waybillNumber) == clean
+        }
+        if (existing != null) {
+            linkShipments(sourceShipmentId, existing.id)
+            onResult(Result.success(existing))
+            return
+        }
+
+        val source = _state.value.shipments.find { it.id == sourceShipmentId }
+        val carrierHint = preferredCarrierId?.takeIf { KoreanCarrierCatalog.findById(it) != null }
+        trackAndAddShipment(
+            rawWaybill = clean,
+            preferredCarrierId = carrierHint,
+            customTitle = source?.customTitle.orEmpty(),
+            itemNameHint = source?.itemName.orEmpty(),
+            senderNameHint = source?.senderName.orEmpty()
+        ) { res ->
+            res.onSuccess { created ->
+                val tagged = if (relationTag.isNotBlank() && created.groupTag.isBlank()) {
+                    created.copy(groupTag = relationTag)
+                } else created
+                if (tagged != created) upsertShipment(tagged)
+                linkShipments(sourceShipmentId, tagged.id)
+                onResult(Result.success(tagged))
+            }.onFailure {
+                // Even if carrier has not registered yet, create linked record so user can track it
+                val fallbackCarrier = carrierHint?.let { KoreanCarrierCatalog.findById(it) }
+                    ?: WaybillDetector.recommendCarriers(clean).firstOrNull()?.carrier
+                    ?: KoreanCarrierCatalog.findById("kr.cjlogistics")
+                val fallbackId = fallbackCarrier?.id ?: "kr.cjlogistics"
+                val now = System.currentTimeMillis()
+                val draft = ShipmentRecord(
+                    id = UUID.randomUUID().toString(),
+                    waybillNumber = clean,
+                    carrierId = fallbackId,
+                    customTitle = source?.customTitle.orEmpty(),
+                    itemName = source?.itemName.orEmpty(),
+                    senderName = source?.senderName.orEmpty(),
+                    groupTag = relationTag.ifBlank { source?.groupTag.orEmpty() },
+                    linkedWaybillId = sourceShipmentId,
+                    iconKey = fallbackCarrier?.iconKey ?: "box",
+                    colorHex = fallbackCarrier?.accentColorHex ?: 0xFF3482FF,
+                    createdAtEpochMs = now,
+                    lastUpdatedEpochMs = now
+                )
+                upsertShipment(draft)
+                linkShipments(sourceShipmentId, draft.id)
+                onResult(Result.success(draft))
+            }
+        }
+    }
+
+    private fun linkShipments(sourceId: String, targetId: String) {
+        if (sourceId == targetId) return
+        updateAndSave { prev ->
+            prev.copy(
+                shipments = prev.shipments.map { item ->
+                    when (item.id) {
+                        sourceId -> item.copy(linkedWaybillId = targetId)
+                        targetId -> item.copy(linkedWaybillId = item.linkedWaybillId ?: sourceId)
+                        else -> item
+                    }
+                }
+            )
+        }
     }
 
     fun acceptPendingCapture(item: PendingCaptureItem, onDone: (String) -> Unit = {}) {
@@ -771,5 +902,9 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
 
     fun openInstallUnknownSourcesSettings() {
         AppUpdater.openInstallPermissionSettings(getApplication())
+    }
+
+    companion object {
+        private const val BIOMETRIC_RELOCK_TIMEOUT_MS = 60_000L
     }
 }

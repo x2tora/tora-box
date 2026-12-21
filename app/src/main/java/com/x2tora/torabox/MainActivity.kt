@@ -39,6 +39,9 @@ import androidx.core.animation.doOnEnd
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.x2tora.torabox.model.ThemeOption
@@ -136,7 +139,20 @@ class MainActivity : FragmentActivity() {
                 themeOption = state.settings.themeOption,
                 amoledBlack = state.settings.amoledBlackEnabled
             ) {
-                var isUnlocked by remember { mutableStateOf(false) }
+                val isUnlocked by viewModel.isBiometricUnlocked.collectAsStateWithLifecycle()
+                val lifecycleOwner = LocalLifecycleOwner.current
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        when (event) {
+                            Lifecycle.Event.ON_STOP -> viewModel.onAppBackgrounded()
+                            Lifecycle.Event.ON_START -> viewModel.onAppForegrounded()
+                            else -> Unit
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                }
+
                 val needsLock = state.settings.biometricLockEnabled &&
                     !isUnlocked &&
                     BiometricAuthHelper.canAuthenticate(this@MainActivity)
@@ -145,7 +161,7 @@ class MainActivity : FragmentActivity() {
                     if (needsLock) {
                         BiometricAuthHelper.authenticate(
                             activity = this@MainActivity,
-                            onSuccess = { isUnlocked = true },
+                            onSuccess = { viewModel.markBiometricUnlocked() },
                             onError = {}
                         )
                     }
@@ -202,7 +218,7 @@ class MainActivity : FragmentActivity() {
                                     onClick = {
                                         BiometricAuthHelper.authenticate(
                                             activity = this@MainActivity,
-                                            onSuccess = { isUnlocked = true },
+                                            onSuccess = { viewModel.markBiometricUnlocked() },
                                             onError = {}
                                         )
                                     },

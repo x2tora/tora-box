@@ -228,7 +228,7 @@ class RefreshWidgetAction : ActionCallback {
         parameters: ActionParameters
     ) {
         ShipmentSyncScheduler.triggerImmediateSync(context)
-        ToraBoxGlanceWidget().update(context, glanceId)
+        ToraBoxWidgetUpdater.updateAll(context)
     }
 }
 

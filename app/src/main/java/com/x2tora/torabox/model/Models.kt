@@ -137,6 +137,8 @@ data class ShipmentRecord(
     val lastSyncSource: String = "",
     val groupTag: String = "",
     val linkedWaybillId: String? = null,
+    val linkedDomesticWaybill: String = "",
+    val linkedDomesticCarrierId: String = "",
     val photoUris: List<String> = emptyList(),
     val anomalyType: DeliveryAnomalyType? = null,
     val estimatedDeliveryLabel: String = "",

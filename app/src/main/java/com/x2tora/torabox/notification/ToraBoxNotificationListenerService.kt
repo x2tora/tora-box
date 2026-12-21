@@ -45,65 +45,90 @@ class ToraBoxNotificationListenerService : NotificationListenerService() {
 
         val keyHash = "$pkg|$title|$text".hashCode()
         val now = System.currentTimeMillis()
+        pruneRecentHashes(now)
         val prevSeen = recentHashes[keyHash]
-        if (prevSeen != null && (now - prevSeen) < 300_000L) return
+        if (prevSeen != null && (now - prevSeen) < DEDUPE_WINDOW_MS) return
         recentHashes[keyHash] = now
 
         val parsed = NotificationMessageParser.parse(pkg, title, text) ?: return
 
         scope.launch {
             val repo = ToraBoxRepository(applicationContext)
-            val state = repo.load()
-            val settings = state.settings
-            if (!settings.autoCaptureNotificationsEnabled) return@launch
-            if (pkg !in settings.autoCaptureAllowedPackages) return@launch
-
+            var shouldTriggerSync = false
+            var shouldUpdateWidget = false
             val cleanWaybill = WaybillDetector.normalizeWaybill(parsed.notice.waybillNumber)
-            val alreadyExists = state.shipments.any { it.waybillNumber == cleanWaybill }
-            if (alreadyExists) {
-                ShipmentSyncScheduler.triggerImmediateSync(applicationContext)
-                return@launch
-            }
 
-            if (settings.autoCaptureRegisterImmediately) {
-                val guessedCarrierId = parsed.notice.carrierHintId
-                    ?: WaybillDetector.recommendCarriers(cleanWaybill).firstOrNull()?.carrier?.id
-                    ?: "kr.cjlogistics"
-                val carrier = KoreanCarrierCatalog.findById(guessedCarrierId)
-                val newRecord = ShipmentRecord(
-                    id = UUID.randomUUID().toString(),
-                    waybillNumber = cleanWaybill,
-                    carrierId = guessedCarrierId,
-                    itemName = parsed.notice.itemNameHint,
-                    senderName = parsed.notice.senderNameHint,
-                    groupTag = if (carrier?.category?.name == "INTERNATIONAL") "직구" else "자동수집",
-                    iconKey = carrier?.iconKey ?: "box",
-                    colorHex = carrier?.accentColorHex ?: 0xFF3482FF,
-                    createdAtEpochMs = now,
-                    lastUpdatedEpochMs = now,
-                    lastSyncSource = "${parsed.sourceAppLabel} 자동수집"
-                )
-                repo.save(
+            repo.transact { state ->
+                val settings = state.settings
+                if (!settings.autoCaptureNotificationsEnabled) return@transact state
+                if (pkg !in settings.autoCaptureAllowedPackages) return@transact state
+
+                val alreadyExists = state.shipments.any { it.waybillNumber == cleanWaybill }
+                if (alreadyExists) {
+                    shouldTriggerSync = true
+                    return@transact state
+                }
+
+                if (settings.autoCaptureRegisterImmediately) {
+                    val guessedCarrierId = parsed.notice.carrierHintId
+                        ?.takeIf { KoreanCarrierCatalog.findById(it) != null }
+                        ?: WaybillDetector.recommendCarriers(cleanWaybill).firstOrNull()?.carrier?.id
+                        ?: "kr.cjlogistics"
+                    val carrier = KoreanCarrierCatalog.findById(guessedCarrierId)
+                    val newRecord = ShipmentRecord(
+                        id = UUID.randomUUID().toString(),
+                        waybillNumber = cleanWaybill,
+                        carrierId = guessedCarrierId,
+                        itemName = parsed.notice.itemNameHint,
+                        senderName = parsed.notice.senderNameHint,
+                        groupTag = if (carrier?.category?.name == "INTERNATIONAL") "직구" else "자동수집",
+                        iconKey = carrier?.iconKey ?: "box",
+                        colorHex = carrier?.accentColorHex ?: 0xFF3482FF,
+                        createdAtEpochMs = now,
+                        lastUpdatedEpochMs = now,
+                        lastSyncSource = "${parsed.sourceAppLabel} 자동수집"
+                    )
+                    shouldUpdateWidget = true
+                    shouldTriggerSync = true
                     state.copy(
                         shipments = listOf(newRecord) + state.shipments,
                         pendingCaptures = state.pendingCaptures.filterNot { it.waybillNumber == cleanWaybill }
                     )
-                )
-                ToraBoxWidgetUpdater.updateAll(applicationContext)
-                ShipmentSyncScheduler.triggerImmediateSync(applicationContext)
-            } else {
-                if (state.pendingCaptures.any { it.waybillNumber == cleanWaybill }) return@launch
-                val pending = PendingCaptureItem(
-                    id = UUID.randomUUID().toString(),
-                    waybillNumber = cleanWaybill,
-                    carrierHintId = parsed.notice.carrierHintId,
-                    itemNameHint = parsed.notice.itemNameHint,
-                    senderNameHint = parsed.notice.senderNameHint,
-                    sourceAppLabel = parsed.sourceAppLabel,
-                    capturedAtEpochMs = now
-                )
-                repo.save(state.copy(pendingCaptures = listOf(pending) + state.pendingCaptures.take(19)))
+                } else {
+                    if (state.pendingCaptures.any { it.waybillNumber == cleanWaybill }) return@transact state
+                    val pending = PendingCaptureItem(
+                        id = UUID.randomUUID().toString(),
+                        waybillNumber = cleanWaybill,
+                        carrierHintId = parsed.notice.carrierHintId?.takeIf { KoreanCarrierCatalog.findById(it) != null },
+                        itemNameHint = parsed.notice.itemNameHint,
+                        senderNameHint = parsed.notice.senderNameHint,
+                        sourceAppLabel = parsed.sourceAppLabel,
+                        capturedAtEpochMs = now
+                    )
+                    state.copy(pendingCaptures = listOf(pending) + state.pendingCaptures.take(19))
+                }
             }
+
+            if (shouldUpdateWidget) {
+                ToraBoxWidgetUpdater.updateAll(applicationContext)
+            }
+            if (shouldTriggerSync) {
+                ShipmentSyncScheduler.triggerImmediateSync(applicationContext)
+            }
+        }
+    }
+
+    private fun pruneRecentHashes(nowMs: Long) {
+        if (recentHashes.size < 32) return
+        val iterator = recentHashes.entries.iterator()
+        while (iterator.hasNext()) {
+            val entry = iterator.next()
+            if ((nowMs - entry.value) >= DEDUPE_WINDOW_MS) {
+                iterator.remove()
+            }
+        }
+        if (recentHashes.size > MAX_RECENT_HASHES) {
+            recentHashes.clear()
         }
     }
 
@@ -113,6 +138,8 @@ class ToraBoxNotificationListenerService : NotificationListenerService() {
     }
 
     companion object {
+        private const val DEDUPE_WINDOW_MS = 300_000L
+        private const val MAX_RECENT_HASHES = 200
         fun isEnabled(context: Context): Boolean {
             val enabledListeners = Settings.Secure.getString(
                 context.contentResolver,
