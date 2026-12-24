@@ -10,10 +10,10 @@ android {
 
     defaultConfig {
         applicationId = "com.x2tora.torabox"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "4.2.0"
+        versionCode = 17
+        versionName = "5.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -93,13 +93,12 @@ dependencies {
     implementation(libs.androidx.webkit)
     implementation(libs.zxing.core)
 
-    // ToraDS (Bespoke Compose Foundation Design System)
-    // Material3 is strictly wrapped inside ToraComponents.kt for gesture/physics primitives only.
+    // Iris UI Kit (ColorOS 17 style Compose UI library, vendored)
+    implementation(project(":iris-ui"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.animation)
-    implementation(libs.androidx.compose.material3)
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)

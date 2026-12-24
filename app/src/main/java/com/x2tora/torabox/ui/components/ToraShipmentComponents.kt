@@ -1,6 +1,7 @@
 package com.x2tora.torabox.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -24,7 +25,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -56,28 +55,39 @@ import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.model.CarrierInfo
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
-import com.x2tora.torabox.ui.designsystem.ToraAnchoredMenu
-import com.x2tora.torabox.ui.designsystem.ToraBadge
-import com.x2tora.torabox.ui.designsystem.ToraButton
-import com.x2tora.torabox.ui.designsystem.ToraButtonVariant
-import com.x2tora.torabox.ui.designsystem.ToraCard
 import com.x2tora.torabox.ui.designsystem.ToraCompactRouteTrack
-import com.x2tora.torabox.ui.designsystem.ToraDialog
-import com.x2tora.torabox.ui.designsystem.ToraIconButton
-import com.x2tora.torabox.ui.designsystem.ToraMotion
-import com.x2tora.torabox.ui.designsystem.ToraShapes
-import com.x2tora.torabox.ui.designsystem.ToraTheme
-import com.x2tora.torabox.ui.designsystem.toraPressScale
-import com.x2tora.torabox.ui.designsystem.toraShimmer
+import com.x2tora.torabox.ui.designsystem.ToraStatusPill
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.designsystem.icons.ToraIconSpec
 import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
+import com.x2tora.torabox.ui.designsystem.irisShimmer
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
+import com.x2tora.torabox.ui.theme.ToraStatusTheme
+import dev.irisui.buttons.IconButtonStyle
+import dev.irisui.buttons.IrisIconButton
+import dev.irisui.buttons.IrisPrimaryButton
+import dev.irisui.buttons.IrisSecondaryButton
+import dev.irisui.content.IrisCard
+import dev.irisui.core.IrisEasing
+import dev.irisui.core.IrisIcons
+import dev.irisui.core.IrisText
+import dev.irisui.core.IrisTheme
+import dev.irisui.core.SmoothRoundedCornerShape
+import dev.irisui.effects.IrisHaptic
+import dev.irisui.effects.LocalColorOSHaptics
+import dev.irisui.effects.softShadow
+import dev.irisui.inputs.IrisCheckbox
+import dev.irisui.popups.IrisDialog
+import dev.irisui.popups.IrisMenuDivider
+import dev.irisui.popups.IrisMenuItem
+import dev.irisui.popups.IrisPopupMenuBox
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+
+private val AvatarSquircle = SmoothRoundedCornerShape(14.dp, smoothing = 0.55f)
 
 fun formatReadableWaybill(raw: String): String {
     val clean = raw.trim()
@@ -94,15 +104,16 @@ fun formatReadableWaybill(raw: String): String {
 
 @Composable
 fun phaseSemanticColor(phase: StandardDeliveryPhase): Color {
-    val colors = ToraTheme.colors
+    val colors = IrisTheme.colors
+    val statusColors = ToraStatusTheme.colors
     return when (phase) {
-        StandardDeliveryPhase.PREPARING -> colors.textSecondary
-        StandardDeliveryPhase.PICKED_UP -> colors.statusTransit
-        StandardDeliveryPhase.IN_TRANSIT -> colors.statusTransit
-        StandardDeliveryPhase.ARRIVED_AT_BRANCH -> colors.brandPrimary
-        StandardDeliveryPhase.OUT_FOR_DELIVERY -> colors.statusOutForDelivery
-        StandardDeliveryPhase.DELIVERED -> colors.statusDelivered
-        StandardDeliveryPhase.EXCEPTION -> colors.statusError
+        StandardDeliveryPhase.PREPARING -> colors.contentSecondary
+        StandardDeliveryPhase.PICKED_UP -> statusColors.transit
+        StandardDeliveryPhase.IN_TRANSIT -> statusColors.transit
+        StandardDeliveryPhase.ARRIVED_AT_BRANCH -> colors.accent
+        StandardDeliveryPhase.OUT_FOR_DELIVERY -> statusColors.outForDelivery
+        StandardDeliveryPhase.DELIVERED -> statusColors.delivered
+        StandardDeliveryPhase.EXCEPTION -> statusColors.error
     }
 }
 
@@ -116,9 +127,11 @@ fun EmptyDataBanner(
     secondaryActionLabel: String? = null,
     onSecondaryAction: (() -> Unit)? = null
 ) {
-    val colors = ToraTheme.colors
-    val typo = ToraTheme.typography
-    ToraCard(
+    val colors = IrisTheme.colors
+    val statusColors = ToraStatusTheme.colors
+    val typo = IrisTheme.typography
+    val shapes = IrisTheme.shapes
+    IrisCard(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(24.dp)
     ) {
@@ -129,47 +142,46 @@ fun EmptyDataBanner(
             Box(
                 modifier = Modifier
                     .size(64.dp)
-                    .clip(ToraShapes.card)
-                    .background(colors.brandSoft),
+                    .clip(shapes.card)
+                    .background(statusColors.accentSoft),
                 contentAlignment = Alignment.Center
             ) {
                 ToraDuotoneIcon(
                     icon = icon,
                     contentDescription = null,
-                    size = 34.dp
+                    size = 34.dp,
+                    primaryColor = colors.accent,
+                    secondaryColor = colors.accent,
+                    secondaryAlpha = 0.35f
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
-            BasicText(
+            IrisText(
                 text = title,
-                style = typo.titleSmall.copy(
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Center
-                )
+                style = typo.title.copy(fontSize = 18.sp, lineHeight = 24.sp),
+                color = colors.content,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(6.dp))
-            BasicText(
+            IrisText(
                 text = subtitle,
-                style = typo.bodyMedium.copy(
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center
-                )
+                style = typo.bodySmall,
+                color = colors.contentSecondary,
+                textAlign = TextAlign.Center
             )
             if (actionLabel != null && onAction != null) {
                 Spacer(modifier = Modifier.height(20.dp))
-                ToraButton(
+                IrisPrimaryButton(
                     text = actionLabel,
                     onClick = onAction,
-                    variant = ToraButtonVariant.Primary,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
             if (secondaryActionLabel != null && onSecondaryAction != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                ToraButton(
+                Spacer(modifier = Modifier.height(10.dp))
+                IrisSecondaryButton(
                     text = secondaryActionLabel,
                     onClick = onSecondaryAction,
-                    variant = ToraButtonVariant.Secondary,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -187,108 +199,19 @@ fun ConfirmActionDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    ToraDialog(
-        show = show,
+    IrisDialog(
+        visible = show,
+        onDismissRequest = onDismiss,
         title = title,
-        summary = summary,
-        onDismissRequest = onDismiss
-    ) {
-        Spacer(modifier = Modifier.height(4.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            ToraButton(
-                text = "취소",
-                onClick = onDismiss,
-                variant = ToraButtonVariant.Secondary,
-                modifier = Modifier.weight(1f)
-            )
-            ToraButton(
-                text = confirmText,
-                onClick = {
-                    onConfirm()
-                    onDismiss()
-                },
-                variant = if (isDestructive) ToraButtonVariant.Destructive else ToraButtonVariant.Primary,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
-}
-
-@Composable
-fun SelectionActionBar(
-    selectedCount: Int,
-    allSelected: Boolean,
-    archiveLabel: String = "보관",
-    onToggleSelectAll: () -> Unit,
-    onArchiveSelected: () -> Unit,
-    onDeleteSelected: () -> Unit,
-    onExitSelection: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = ToraTheme.colors
-    val typo = ToraTheme.typography
-    ToraCard(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(16.dp)
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                BasicText(
-                    text = "${selectedCount}건 선택됨",
-                    style = typo.titleSmall.copy(
-                        color = colors.brandPrimary,
-                        fontFeatureSettings = "tnum"
-                    )
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ToraBadge(
-                        text = if (allSelected) "선택 해제" else "전체 선택",
-                        backgroundColor = colors.surfaceMuted,
-                        contentColor = colors.textPrimary,
-                        onClick = onToggleSelectAll
-                    )
-                    ToraIconButton(onClick = onExitSelection, size = 40.dp) {
-                        ToraMonoIcon(
-                            icon = SolarBoldDuotoneIcons.Close,
-                            contentDescription = "선택 모드 닫기",
-                            tint = colors.textSecondary,
-                            size = 20.dp
-                        )
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                ToraButton(
-                    text = archiveLabel,
-                    enabled = selectedCount > 0,
-                    onClick = onArchiveSelected,
-                    variant = ToraButtonVariant.Secondary,
-                    modifier = Modifier.weight(1f)
-                )
-                ToraButton(
-                    text = if (selectedCount > 0) "삭제 ($selectedCount)" else "삭제",
-                    enabled = selectedCount > 0,
-                    onClick = onDeleteSelected,
-                    variant = ToraButtonVariant.Destructive,
-                    modifier = Modifier.weight(1.2f)
-                )
-            }
-        }
-    }
+        message = summary,
+        confirmText = confirmText,
+        onConfirm = {
+            onConfirm()
+            onDismiss()
+        },
+        dismissText = "취소",
+        destructive = isDestructive
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -312,12 +235,23 @@ fun ShipmentSummaryCard(
     onDelete: (() -> Unit)? = null
 ) {
     val haptic = LocalHapticFeedback.current
+    val irisHaptics = LocalColorOSHaptics.current
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
-    val colors = ToraTheme.colors
-    val typo = ToraTheme.typography
+    val colors = IrisTheme.colors
+    val statusColors = ToraStatusTheme.colors
+    val typo = IrisTheme.typography
+    val shapes = IrisTheme.shapes
+    val motion = IrisTheme.motion
+    val isDark = colors.isDark
+
     val cardInteractionSource = remember { MutableInteractionSource() }
     val cardPressed by cardInteractionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (cardPressed) 0.975f else 1f,
+        animationSpec = motion.press,
+        label = "cardPressScale"
+    )
     var copiedFeedback by remember { mutableStateOf(false) }
     var showQuickMenu by remember { mutableStateOf(false) }
     LaunchedEffect(copiedFeedback) {
@@ -326,9 +260,9 @@ fun ShipmentSummaryCard(
             copiedFeedback = false
         }
     }
+
     val carrier: CarrierInfo? = KoreanCarrierCatalog.findById(shipment.carrierId)
     val carrierShort = carrier?.shortName ?: shipment.carrierId
-    val isDark = ToraTheme.isDark
     val carrierAccent = remember(carrier?.accentColorHex, shipment.colorHex, isDark) {
         val rawHex = carrier?.accentColorHex ?: shipment.colorHex
         val base = Color(rawHex)
@@ -366,15 +300,16 @@ fun ShipmentSummaryCard(
         }
     }
 
-    val cardShadowMod = if (!isDark) {
-        Modifier.shadow(
-            elevation = 2.dp,
-            shape = ToraShapes.card,
-            clip = false,
-            ambientColor = Color(0x140F172A),
-            spotColor = Color(0x120F172A)
+    val shadowMod = if (!isDark) {
+        Modifier.softShadow(
+            shape = shapes.card,
+            blur = 14.dp,
+            color = Color.Black.copy(alpha = 0.055f),
+            offsetY = 3.dp
         )
-    } else Modifier
+    } else {
+        Modifier
+    }
 
     Column(
         modifier = modifier
@@ -382,14 +317,19 @@ fun ShipmentSummaryCard(
             .semantics(mergeDescendants = true) {
                 contentDescription = cardAccessibilityLabel
             }
-            .toraPressScale(pressed = cardPressed, pressedScale = 0.975f)
-            .then(cardShadowMod)
-            .clip(ToraShapes.card)
-            .background(colors.surface, ToraShapes.card)
-            .border(
-                width = if (selectionMode && isSelected) 1.5.dp else if (isDark) 1.dp else 0.75.dp,
-                color = if (selectionMode && isSelected) colors.brandPrimary else colors.border,
-                shape = ToraShapes.card
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
+            .then(shadowMod)
+            .clip(shapes.card)
+            .background(colors.surface, shapes.card)
+            .then(
+                if (selectionMode && isSelected) {
+                    Modifier.border(1.5.dp, colors.accent, shapes.card)
+                } else {
+                    Modifier
+                }
             )
             .combinedClickable(
                 interactionSource = cardInteractionSource,
@@ -402,7 +342,7 @@ fun ShipmentSummaryCard(
                     }
                 }
             )
-            .padding(18.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
@@ -410,23 +350,17 @@ fun ShipmentSummaryCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top
         ) {
-            // Carrier-branded color avatar
             Box(
                 modifier = Modifier
-                    .size(46.dp)
-                    .clip(ToraShapes.control)
-                    .background(carrierAccent.copy(alpha = if (isDark) 0.18f else 0.11f))
-                    .border(
-                        width = 1.dp,
-                        color = carrierAccent.copy(alpha = if (isDark) 0.28f else 0.18f),
-                        shape = ToraShapes.control
-                    ),
+                    .size(44.dp)
+                    .clip(AvatarSquircle)
+                    .background(carrierAccent.copy(alpha = if (isDark) 0.20f else 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
                 ToraDuotoneIcon(
                     icon = ToraBoxIconCatalog.resolveIcon(shipment.iconKey),
                     contentDescription = titleText,
-                    size = 24.dp,
+                    size = 23.dp,
                     primaryColor = carrierAccent,
                     secondaryColor = carrierAccent,
                     secondaryAlpha = 0.35f
@@ -435,7 +369,7 @@ fun ShipmentSummaryCard(
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -445,18 +379,14 @@ fun ShipmentSummaryCard(
                         ToraMonoIcon(
                             icon = SolarBoldDuotoneIcons.Pin,
                             contentDescription = "고정됨",
-                            tint = colors.brandPrimary,
-                            size = 14.dp
+                            tint = colors.accentText,
+                            size = 13.dp
                         )
                     }
-                    BasicText(
+                    IrisText(
                         text = titleText,
-                        style = typo.bodyLarge.copy(
-                            fontSize = 16.5.sp,
-                            lineHeight = 22.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.textPrimary
-                        ),
+                        style = typo.headline.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.content,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -476,13 +406,10 @@ fun ShipmentSummaryCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    BasicText(
+                    IrisText(
                         text = subLine,
-                        style = typo.labelMedium.copy(
-                            color = if (copiedFeedback) colors.statusDelivered else colors.textSecondary,
-                            fontWeight = FontWeight.Normal,
-                            fontFeatureSettings = "tnum"
-                        ),
+                        style = typo.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = if (copiedFeedback) statusColors.delivered else colors.contentSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
@@ -490,10 +417,10 @@ fun ShipmentSummaryCard(
                     if (copyCallback != null) {
                         Box(
                             modifier = Modifier
-                                .clip(ToraShapes.badge)
+                                .clip(shapes.pill)
                                 .clickable {
                                     clipboardManager.setText(AnnotatedString(shipment.waybillNumber))
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    irisHaptics.perform(IrisHaptic.Tick)
                                     copiedFeedback = true
                                     copyCallback(shipment.waybillNumber)
                                 }
@@ -503,7 +430,7 @@ fun ShipmentSummaryCard(
                             ToraMonoIcon(
                                 icon = if (copiedFeedback) SolarBoldDuotoneIcons.Check else SolarBoldDuotoneIcons.Copy,
                                 contentDescription = "송장번호 복사",
-                                tint = if (copiedFeedback) colors.statusDelivered else colors.textMuted,
+                                tint = if (copiedFeedback) statusColors.delivered else colors.contentTertiary,
                                 size = 13.dp
                             )
                         }
@@ -512,79 +439,22 @@ fun ShipmentSummaryCard(
             }
 
             if (selectionMode) {
-                Box(
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .background(if (isSelected) colors.brandPrimary else Color.Transparent)
-                        .border(
-                            width = 1.6.dp,
-                            color = if (isSelected) colors.brandPrimary else colors.textMuted.copy(alpha = 0.5f),
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isSelected) {
-                        ToraMonoIcon(
-                            icon = SolarBoldDuotoneIcons.Check,
-                            contentDescription = "선택됨",
-                            tint = colors.brandOnPrimary,
-                            size = 16.dp
-                        )
-                    }
-                }
+                IrisCheckbox(
+                    checked = isSelected,
+                    onCheckedChange = null
+                )
             } else {
-                val quickActions = remember(
-                    shipment.isPinned,
-                    archiveActionLabel,
-                    onCopyWaybill != null,
-                    onTogglePin != null,
-                    onToggleArchive != null,
-                    onShare != null,
-                    onShareImage != null,
-                    onShowQr != null,
-                    onDelete != null
-                ) {
-                    buildList<Pair<String, () -> Unit>> {
-                        if (onCopyWaybill != null) {
-                            add("송장번호 복사" to {
-                                clipboardManager.setText(AnnotatedString(shipment.waybillNumber))
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                copiedFeedback = true
-                                onCopyWaybill(shipment.waybillNumber)
-                            })
-                        }
-                        if (onTogglePin != null) {
-                            add((if (shipment.isPinned) "고정 해제" else "상단 고정") to onTogglePin)
-                        }
-                        if (onToggleArchive != null) {
-                            add(archiveActionLabel to onToggleArchive)
-                        }
-                        if (onShareImage != null) {
-                            add("이미지 카드 공유" to onShareImage)
-                        }
-                        if (onShowQr != null) {
-                            add("QR 코드 공유" to onShowQr)
-                        }
-                        if (onShare != null) {
-                            add("텍스트 공유" to onShare)
-                        }
-                        if (onDelete != null) {
-                            add("삭제" to onDelete)
-                        }
-                    }
-                }
-                val destructiveIdx = if (onDelete != null) setOf(quickActions.lastIndex) else emptySet()
-
+                val hasMenu = onCopyWaybill != null || onTogglePin != null || onToggleArchive != null ||
+                    onShareImage != null || onShowQr != null || onShare != null || onDelete != null
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Row(
                         modifier = Modifier
-                            .clip(ToraShapes.badge)
+                            .clip(shapes.pill)
                             .background(semanticColor.copy(alpha = if (isDark) 0.18f else 0.11f))
-                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                            .padding(horizontal = 9.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
@@ -594,40 +464,66 @@ fun ShipmentSummaryCard(
                                 .clip(CircleShape)
                                 .background(semanticColor)
                         )
-                        BasicText(
+                        IrisText(
                             text = shipment.currentStatusLabel.ifBlank { shipment.currentPhase.label },
-                            style = typo.caption.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = semanticColor
-                            ),
+                            style = typo.caption.copy(fontWeight = FontWeight.SemiBold),
+                            color = semanticColor,
                             maxLines = 1
                         )
                     }
-                    if (quickActions.isNotEmpty()) {
-                        Box {
-                            Box(
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .clip(CircleShape)
-                                    .clickable { showQuickMenu = true },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                ToraMonoIcon(
-                                    icon = SolarBoldDuotoneIcons.MoreVert,
-                                    contentDescription = "추가 작업",
-                                    tint = colors.textMuted,
-                                    size = 18.dp
-                                )
+
+                    if (hasMenu) {
+                        IrisPopupMenuBox(
+                            expanded = showQuickMenu,
+                            onDismissRequest = { showQuickMenu = false },
+                            menu = {
+                                if (onCopyWaybill != null) {
+                                    IrisMenuItem("송장번호 복사", onClick = {
+                                        clipboardManager.setText(AnnotatedString(shipment.waybillNumber))
+                                        irisHaptics.perform(IrisHaptic.Tick)
+                                        copiedFeedback = true
+                                        onCopyWaybill(shipment.waybillNumber)
+                                    })
+                                }
+                                if (onTogglePin != null) {
+                                    IrisMenuItem(
+                                        if (shipment.isPinned) "고정 해제" else "상단 고정",
+                                        onClick = onTogglePin
+                                    )
+                                }
+                                if (onToggleArchive != null) {
+                                    IrisMenuItem(archiveActionLabel, onClick = onToggleArchive)
+                                }
+                                if (onShareImage != null || onShowQr != null || onShare != null) {
+                                    IrisMenuDivider()
+                                }
+                                if (onShareImage != null) {
+                                    IrisMenuItem("이미지 카드 공유", onClick = onShareImage)
+                                }
+                                if (onShowQr != null) {
+                                    IrisMenuItem("QR 코드 공유", onClick = onShowQr)
+                                }
+                                if (onShare != null) {
+                                    IrisMenuItem("텍스트 공유", onClick = onShare)
+                                }
+                                if (onDelete != null) {
+                                    IrisMenuDivider()
+                                    IrisMenuItem(
+                                        "삭제",
+                                        icon = IrisIcons.Trash,
+                                        destructive = true,
+                                        onClick = onDelete
+                                    )
+                                }
                             }
-                            ToraAnchoredMenu(
-                                expanded = showQuickMenu,
-                                items = quickActions.map { it.first },
-                                selectedIndex = -1,
-                                onDismissRequest = { showQuickMenu = false },
-                                onSelect = { idx -> quickActions.getOrNull(idx)?.second?.invoke() },
-                                alignment = Alignment.TopEnd,
-                                offsetYDp = 34f,
-                                destructiveIndices = destructiveIdx
+                        ) {
+                            IrisIconButton(
+                                icon = IrisIcons.More,
+                                onClick = { showQuickMenu = true },
+                                contentDescription = "추가 작업",
+                                style = IconButtonStyle.Plain,
+                                size = 30.dp,
+                                tint = colors.contentSecondary
                             )
                         }
                     }
@@ -635,7 +531,6 @@ fun ShipmentSummaryCard(
             }
         }
 
-        // Recessed live scan & ETA highlight strip (puts key status front-and-center)
         val hasEta = shipment.estimatedDeliveryLabel.isNotBlank()
         val hasTag = shipment.groupTag.isNotBlank()
         val eventSummary = latestEvent?.let { ev ->
@@ -649,31 +544,29 @@ fun ShipmentSummaryCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(ToraShapes.control)
+                    .clip(shapes.field)
                     .background(
-                        if (liveAnomaly != null) colors.statusError.copy(alpha = if (isDark) 0.14f else 0.07f)
-                        else colors.surfaceMuted.copy(alpha = if (isDark) 0.75f else 0.72f)
+                        if (liveAnomaly != null) statusColors.error.copy(alpha = if (isDark) 0.14f else 0.08f)
+                        else colors.surfaceVariant.copy(alpha = if (isDark) 0.55f else 0.52f)
                     )
-                    .then(if (isRefreshing) Modifier.toraShimmer() else Modifier)
+                    .then(if (isRefreshing) Modifier.irisShimmer() else Modifier)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 if (eventSummary.isNotBlank()) {
-                    BasicText(
+                    IrisText(
                         text = eventSummary,
-                        style = typo.bodyMedium.copy(
-                            color = colors.textPrimary,
-                            fontWeight = FontWeight.Medium
-                        ),
+                        style = typo.bodySmall.copy(fontSize = 13.5.sp, fontWeight = FontWeight.Medium),
+                        color = colors.content,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 val metaParts = buildList {
-                    if (isRefreshing) add("업데이트 중" to colors.brandTextOnSoft)
-                    else if (liveAnomaly != null) add("${liveAnomaly.badgeText} · ${liveAnomaly.label}" to colors.statusError)
-                    else if (hasEta) add(shipment.estimatedDeliveryLabel to colors.brandTextOnSoft)
-                    if (hasTag) add("#${shipment.groupTag}" to colors.textSecondary)
+                    if (isRefreshing) add("업데이트 중" to colors.accentText)
+                    else if (liveAnomaly != null) add("${liveAnomaly.badgeText} · ${liveAnomaly.label}" to statusColors.error)
+                    else if (hasEta) add(shipment.estimatedDeliveryLabel to colors.accentText)
+                    if (hasTag) add("#${shipment.groupTag}" to colors.contentSecondary)
                 }
                 if (metaParts.isNotEmpty()) {
                     Row(
@@ -683,17 +576,18 @@ fun ShipmentSummaryCard(
                     ) {
                         metaParts.forEachIndexed { idx, (text, tint) ->
                             if (idx > 0) {
-                                BasicText(
+                                IrisText(
                                     text = "·",
-                                    style = typo.caption.copy(color = colors.textMuted)
+                                    style = typo.caption,
+                                    color = colors.contentTertiary
                                 )
                             }
-                            BasicText(
+                            IrisText(
                                 text = text,
                                 style = typo.caption.copy(
-                                    color = tint,
-                                    fontWeight = if (idx == 0) FontWeight.SemiBold else FontWeight.Medium
+                                    fontWeight = if (idx == 0) FontWeight.SemiBold else FontWeight.Normal
                                 ),
+                                color = tint,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -730,9 +624,11 @@ fun SwipeableShipmentCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val colors = ToraTheme.colors
+    val colors = IrisTheme.colors
+    val statusColors = ToraStatusTheme.colors
+    val shapes = IrisTheme.shapes
     val density = LocalDensity.current
-    val haptics = LocalHapticFeedback.current
+    val irisHaptics = LocalColorOSHaptics.current
     val scope = rememberCoroutineScope()
     val maxOffsetPx = with(density) { 128.dp.toPx() }
     val triggerThresholdPx = with(density) { 84.dp.toPx() }
@@ -742,7 +638,7 @@ fun SwipeableShipmentCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(ToraShapes.card)
+            .clip(shapes.card)
     ) {
         if (offsetX.value > 6f) {
             val progress = (offsetX.value / triggerThresholdPx).coerceIn(0f, 1f)
@@ -750,7 +646,7 @@ fun SwipeableShipmentCard(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(colors.statusDelivered.copy(alpha = 0.08f + progress * 0.16f))
+                    .background(statusColors.delivered.copy(alpha = 0.10f + progress * 0.16f))
                     .padding(horizontal = 20.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -762,11 +658,11 @@ fun SwipeableShipmentCard(
                         alpha = 0.35f + (0.65f * progress)
                     }
                 ) {
-                    ToraBadge(
+                    ToraStatusPill(
                         text = rightActionLabel,
-                        leadingIcon = rightActionIcon,
-                        backgroundColor = if (armed) colors.statusDelivered else colors.surface,
-                        contentColor = if (armed) Color.White else colors.statusDelivered
+                        leadingToraIcon = rightActionIcon,
+                        backgroundColor = if (armed) statusColors.delivered else colors.surfaceElevated,
+                        contentColor = if (armed) Color.White else statusColors.delivered
                     )
                 }
             }
@@ -776,7 +672,7 @@ fun SwipeableShipmentCard(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(colors.statusError.copy(alpha = 0.08f + progress * 0.16f))
+                    .background(statusColors.error.copy(alpha = 0.10f + progress * 0.16f))
                     .padding(horizontal = 20.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
@@ -788,11 +684,11 @@ fun SwipeableShipmentCard(
                         alpha = 0.35f + (0.65f * progress)
                     }
                 ) {
-                    ToraBadge(
+                    ToraStatusPill(
                         text = leftActionLabel,
-                        leadingIcon = leftActionIcon,
-                        backgroundColor = if (armed) colors.statusError else colors.surface,
-                        contentColor = if (armed) Color.White else colors.statusError
+                        leadingToraIcon = leftActionIcon,
+                        backgroundColor = if (armed) statusColors.error else colors.surfaceElevated,
+                        contentColor = if (armed) Color.White else statusColors.error
                     )
                 }
             }
@@ -811,7 +707,7 @@ fun SwipeableShipmentCard(
                             val past = abs(next) >= triggerThresholdPx
                             if (past && !triggeredHaptic) {
                                 triggeredHaptic = true
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                irisHaptics.perform(IrisHaptic.Tick)
                             } else if (!past) {
                                 triggeredHaptic = false
                             }
@@ -823,15 +719,15 @@ fun SwipeableShipmentCard(
                         scope.launch {
                             when {
                                 current >= triggerThresholdPx -> {
-                                    offsetX.animateTo(0f, tween(ToraMotion.ExitMs, easing = ToraMotion.Easing))
+                                    offsetX.animateTo(0f, tween(180, easing = IrisEasing.Decelerate))
                                     onSwipeRight()
                                 }
                                 current <= -triggerThresholdPx -> {
-                                    offsetX.animateTo(0f, tween(ToraMotion.ExitMs, easing = ToraMotion.Easing))
+                                    offsetX.animateTo(0f, tween(180, easing = IrisEasing.Decelerate))
                                     onSwipeLeft()
                                 }
                                 else -> {
-                                    offsetX.animateTo(0f, tween(ToraMotion.FeedbackMs, easing = ToraMotion.Easing))
+                                    offsetX.animateTo(0f, tween(160, easing = IrisEasing.Standard))
                                 }
                             }
                         }

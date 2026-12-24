@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,12 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,10 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,24 +48,30 @@ import com.x2tora.torabox.ui.components.QrCodeShareDialog
 import com.x2tora.torabox.ui.components.ShipmentShareRenderer
 import com.x2tora.torabox.ui.components.ShipmentSummaryCard
 import com.x2tora.torabox.ui.components.phaseSemanticColor
-import com.x2tora.torabox.ui.designsystem.ToraBadge
-import com.x2tora.torabox.ui.designsystem.ToraCard
-import com.x2tora.torabox.ui.designsystem.ToraDivider
-import com.x2tora.torabox.ui.designsystem.ToraFilterChip
-import com.x2tora.torabox.ui.designsystem.ToraIconButton
+import com.x2tora.torabox.ui.designsystem.IrisPullToRefresh
 import com.x2tora.torabox.ui.designsystem.ToraOdometerText
-import com.x2tora.torabox.ui.designsystem.ToraPullToRefresh
-import com.x2tora.torabox.ui.designsystem.ToraSectionHeader
-import com.x2tora.torabox.ui.designsystem.ToraSegmentedTabs
-import com.x2tora.torabox.ui.designsystem.ToraShapes
-import com.x2tora.torabox.ui.designsystem.ToraTextField
-import com.x2tora.torabox.ui.designsystem.ToraTheme
-import com.x2tora.torabox.ui.designsystem.ToraTopBarScrollState
-import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
+import com.x2tora.torabox.ui.designsystem.ToraStatusPill
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
-import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
-import com.x2tora.torabox.ui.designsystem.toraElasticOverscroll
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
+import com.x2tora.torabox.ui.theme.ToraStatusTheme
+import dev.irisui.buttons.IconButtonStyle
+import dev.irisui.buttons.IrisIconButton
+import dev.irisui.content.IrisCard
+import dev.irisui.content.IrisDivider
+import dev.irisui.content.IrisListItem
+import dev.irisui.content.IrisSectionHeader
+import dev.irisui.core.IrisIcon
+import dev.irisui.core.IrisIcons
+import dev.irisui.core.IrisText
+import dev.irisui.core.IrisTheme
+import dev.irisui.effects.IrisHaptic
+import dev.irisui.effects.LocalColorOSHaptics
+import dev.irisui.effects.rememberIrisFlingBehavior
+import dev.irisui.inputs.IrisProgressBar
+import dev.irisui.inputs.IrisSearchBar
+import dev.irisui.navigation.IrisChip
+import dev.irisui.navigation.IrisChipRow
+import dev.irisui.navigation.IrisSegmentedTabs
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -84,8 +83,9 @@ fun ArchiveStatsScreen(
     refreshingIds: Set<String>,
     onOpenShipmentDetail: (String) -> Unit,
     onRefreshShipment: (String) -> Unit,
+    scaffoldPadding: PaddingValues = PaddingValues(0.dp),
+    largeTitle: @Composable () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
-    topBarScrollState: ToraTopBarScrollState? = null,
     onNotify: (String) -> Unit = {},
     onRefreshAllActive: () -> Unit = {},
     isSelectionMode: Boolean = false,
@@ -99,15 +99,16 @@ fun ArchiveStatsScreen(
     onToggleArchiveSingle: (String) -> Unit = {},
     onRequestDeleteSingle: (ShipmentRecord) -> Unit = {}
 ) {
-    val colors = ToraTheme.colors
-    val typo = ToraTheme.typography
+    val colors = IrisTheme.colors
+    val statusColors = ToraStatusTheme.colors
+    val typo = IrisTheme.typography
+    val shapes = IrisTheme.shapes
     val context = LocalContext.current
-    val isDarkTheme = ToraTheme.isDark
-    val haptics = LocalHapticFeedback.current
+    val isDarkTheme = colors.isDark
+    val irisHaptics = LocalColorOSHaptics.current
     val wideDualEnabled = LocalWideDualLayoutEnabled.current
 
-    // Clean Toss-style 2-mode split: 0 = 배송 기록 (List), 1 = 월별 리포트 (Calendar + Analytics)
-    var viewMode by remember { mutableIntStateOf(0) }
+    var viewMode by remember { mutableIntStateOf(0) } // 0=배송 기록, 1=월별 리포트
     var query by remember { mutableStateOf("") }
     var scopeTab by remember { mutableIntStateOf(0) } // 0=전체, 1=보관함, 2=배송완료
     var qrTargetShipment by remember { mutableStateOf<ShipmentRecord?>(null) }
@@ -158,7 +159,6 @@ fun ArchiveStatsScreen(
         }.sortedByDescending { maxOf(it.lastUpdatedEpochMs, it.createdAtEpochMs) }
     }
 
-    // Group filtered records by calendar date (Toss transaction-history rhythm)
     val groupedByDate = remember(filteredRecords) {
         val dayFmt = SimpleDateFormat("M월 d일 (E)", Locale.KOREA)
         val map = linkedMapOf<String, MutableList<ShipmentRecord>>()
@@ -170,7 +170,6 @@ fun ArchiveStatsScreen(
         map.entries.map { it.key to it.value.toList() }
     }
 
-    // Shipments for the selected month in Report mode
     val monthShipments = remember(allShipments, reportYear, reportMonth) {
         val cal = Calendar.getInstance(Locale.KOREA)
         allShipments.filter { rec ->
@@ -201,12 +200,13 @@ fun ArchiveStatsScreen(
         }
     }
 
-    ToraPullToRefresh(
+    IrisPullToRefresh(
         isRefreshing = refreshingIds.isNotEmpty(),
         onRefresh = {
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            irisHaptics.perform(IrisHaptic.Tick)
             onRefreshAllActive()
         },
+        indicatorTopOffset = scaffoldPadding.calculateTopPadding(),
         modifier = Modifier.fillMaxSize()
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -215,101 +215,78 @@ fun ArchiveStatsScreen(
 
             LazyColumn(
                 state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(
-                        if (topBarScrollState != null) Modifier.nestedScroll(topBarScrollState.nestedScrollConnection)
-                        else Modifier
-                    )
-                    .toraElasticOverscroll(allowTopBounce = false, allowBottomBounce = true),
+                flingBehavior = rememberIrisFlingBehavior(),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    start = sidePad,
-                    end = sidePad,
-                    top = 6.dp,
-                    bottom = 28.dp
+                    top = scaffoldPadding.calculateTopPadding(),
+                    bottom = scaffoldPadding.calculateBottomPadding() + 16.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Clear 2-mode switch: Delivery History vs Monthly Calendar & Report
+                item(key = "large_title") {
+                    Box(Modifier.padding(horizontal = (sidePad - 16.dp).coerceAtLeast(0.dp))) {
+                        largeTitle()
+                    }
+                }
+
                 item(key = "archive_mode_switch") {
-                    ToraSegmentedTabs(
-                        tabs = listOf("배송 기록 ${allShipments.size}", "월별 리포트"),
-                        selectedIndex = viewMode,
-                        onTabSelected = { viewMode = it }
-                    )
+                    Box(Modifier.padding(horizontal = sidePad)) {
+                        IrisSegmentedTabs(
+                            options = listOf("배송 기록 ${allShipments.size}", "월별 리포트"),
+                            selectedIndex = viewMode,
+                            onSelectedChange = { viewMode = it }
+                        )
+                    }
                 }
 
                 if (viewMode == 0) {
-                    // === MODE 0: DELIVERY HISTORY (Immediate search + Date-grouped list) ===
-                    item(key = "history_search_and_filters") {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ToraTextField(
-                                value = query,
-                                onValueChange = { query = it },
+                    item(key = "history_search_bar") {
+                        Box(Modifier.padding(horizontal = sidePad)) {
+                            IrisSearchBar(
+                                query = query,
+                                onQueryChange = { query = it },
                                 placeholder = "물품명 · 보낸이 · 송장번호 검색",
-                                backgroundColor = colors.surface,
-                                leadingIcon = {
-                                    ToraMonoIcon(
-                                        icon = SolarBoldDuotoneIcons.Search,
-                                        contentDescription = null,
-                                        tint = colors.textMuted,
-                                        size = 18.dp
-                                    )
-                                },
-                                trailingIcon = {
-                                    if (query.isNotEmpty()) {
-                                        ToraIconButton(onClick = { query = "" }, size = 30.dp) {
-                                            ToraMonoIcon(
-                                                icon = SolarBoldDuotoneIcons.Clear,
-                                                contentDescription = "지우기",
-                                                tint = colors.textMuted,
-                                                size = 17.dp
-                                            )
-                                        }
-                                    }
-                                }
+                                cancelText = "취소"
                             )
+                        }
+                    }
 
-                            LazyRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                item(key = "scope_all") {
-                                    ToraFilterChip(
-                                        label = "전체 ${allShipments.size}",
-                                        selected = scopeTab == 0,
-                                        onClick = { scopeTab = 0 }
+                    item(key = "history_scope_chips") {
+                        IrisChipRow(contentPadding = PaddingValues(horizontal = sidePad)) {
+                            item(key = "scope_all") {
+                                IrisChip(
+                                    text = "전체 ${allShipments.size}",
+                                    selected = scopeTab == 0,
+                                    onClick = { scopeTab = 0 }
+                                )
+                            }
+                            item(key = "scope_archived") {
+                                val archivedCnt = allShipments.count { it.isArchived }
+                                IrisChip(
+                                    text = "보관함 $archivedCnt",
+                                    selected = scopeTab == 1,
+                                    onClick = { scopeTab = 1 }
+                                )
+                            }
+                            item(key = "scope_delivered") {
+                                val delivCnt = allShipments.count { it.currentPhase == StandardDeliveryPhase.DELIVERED }
+                                IrisChip(
+                                    text = "배송완료 $delivCnt",
+                                    selected = scopeTab == 2,
+                                    onClick = { scopeTab = 2 }
+                                )
+                            }
+                            if (allShipments.isNotEmpty()) {
+                                item(key = "export_csv") {
+                                    ToraStatusPill(
+                                        text = "CSV 내보내기",
+                                        backgroundColor = statusColors.accentSoft,
+                                        contentColor = colors.accentText,
+                                        onClick = {
+                                            ShipmentCsvExporter.exportAndShareCsv(context, allShipments)
+                                                .onFailure { onNotify("CSV 파일을 생성하지 못했습니다") }
+                                        }
                                     )
-                                }
-                                item(key = "scope_archived") {
-                                    val archivedCnt = allShipments.count { it.isArchived }
-                                    ToraFilterChip(
-                                        label = "보관함 $archivedCnt",
-                                        selected = scopeTab == 1,
-                                        onClick = { scopeTab = 1 }
-                                    )
-                                }
-                                item(key = "scope_delivered") {
-                                    val delivCnt = allShipments.count { it.currentPhase == StandardDeliveryPhase.DELIVERED }
-                                    ToraFilterChip(
-                                        label = "배송완료 $delivCnt",
-                                        selected = scopeTab == 2,
-                                        onClick = { scopeTab = 2 }
-                                    )
-                                }
-                                if (allShipments.isNotEmpty()) {
-                                    item(key = "export_csv") {
-                                        ToraBadge(
-                                            text = "CSV 내보내기",
-                                            backgroundColor = colors.brandSoft,
-                                            contentColor = colors.brandTextOnSoft,
-                                            onClick = {
-                                                ShipmentCsvExporter.exportAndShareCsv(context, allShipments)
-                                                    .onFailure { onNotify("CSV 파일을 생성하지 못했습니다") }
-                                            }
-                                        )
-                                    }
                                 }
                             }
                         }
@@ -317,26 +294,28 @@ fun ArchiveStatsScreen(
 
                     if (filteredRecords.isEmpty()) {
                         item(key = "history_empty") {
-                            EmptyDataBanner(
-                                icon = ToraCustomIcons.ArchiveBox,
-                                title = "표시할 배송 기록이 없습니다",
-                                subtitle = "물품명이나 보낸이, 송장번호로\n이전 배송 내역을 빠르게 찾을 수 있습니다"
-                            )
+                            Box(Modifier.padding(horizontal = sidePad)) {
+                                EmptyDataBanner(
+                                    icon = ToraCustomIcons.ArchiveBox,
+                                    title = "표시할 배송 기록이 없습니다",
+                                    subtitle = "물품명이나 보낸이, 송장번호로\n이전 배송 내역을 빠르게 찾을 수 있습니다"
+                                )
+                            }
                         }
                     } else {
                         groupedByDate.forEach { (dateHeader, dayItems) ->
                             item(key = "date_hdr_$dateHeader") {
-                                ToraSectionHeader(
-                                    title = dateHeader,
+                                IrisSectionHeader(
+                                    text = dateHeader,
+                                    topPadding = 12.dp,
                                     trailing = {
-                                        BasicText(
+                                        IrisText(
                                             text = "${dayItems.size}건",
-                                            style = typo.caption.copy(
-                                                color = colors.textMuted,
-                                                fontFeatureSettings = "tnum"
-                                            )
+                                            style = typo.caption.copy(fontFeatureSettings = "tnum"),
+                                            color = colors.contentTertiary
                                         )
-                                    }
+                                    },
+                                    modifier = Modifier.padding(horizontal = (sidePad - 16.dp).coerceAtLeast(0.dp))
                                 )
                             }
                             items(dayItems, key = { it.id }) { shipment ->
@@ -364,30 +343,31 @@ fun ArchiveStatsScreen(
                                     },
                                     onShowQr = { qrTargetShipment = shipment },
                                     onDelete = { onRequestDeleteSingle(shipment) },
-                                    modifier = Modifier.animateItem()
+                                    modifier = Modifier
+                                        .padding(horizontal = sidePad)
+                                        .animateItem()
                                 )
                             }
                         }
                     }
                 } else {
-                    // === MODE 1: MONTHLY CALENDAR & INSIGHTS ===
                     val monthDelivered = monthShipments.count { it.currentPhase == StandardDeliveryPhase.DELIVERED }
                     val monthAvgHours = DeliveryIntelligence.computeOverallAverageDeliveryHours(monthShipments)
                     val isCurrentMonth = reportYear == todayYear && reportMonth == todayMonth
 
-                    // 1. Month Navigator + Monthly KPIs + Interactive Calendar unified cleanly
                     item(key = "month_navigator_and_calendar") {
                         val calGrid = remember(allShipments, reportYear, reportMonth) {
                             DeliveryIntelligence.computeMonthCalendarGrid(allShipments, reportYear, reportMonth)
                         }
                         val weekHeaders = listOf("일", "월", "화", "수", "목", "금", "토")
 
-                        ToraCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(18.dp)
+                        IrisCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = sidePad),
+                            contentPadding = PaddingValues(16.dp)
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                                // Native < 2026년 12월 > month navigation header
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -395,43 +375,38 @@ fun ArchiveStatsScreen(
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        ToraIconButton(
+                                        IrisIconButton(
+                                            icon = IrisIcons.Back,
                                             onClick = { shiftReportMonth(-1) },
-                                            size = 36.dp,
-                                            containerColor = colors.surfaceMuted
-                                        ) {
-                                            BasicText(
-                                                text = "‹",
-                                                style = typo.titleMedium.copy(color = colors.textPrimary)
-                                            )
-                                        }
-                                        BasicText(
+                                            contentDescription = "이전 달",
+                                            style = IconButtonStyle.Glass,
+                                            size = 34.dp
+                                        )
+                                        IrisText(
                                             text = "${reportYear}년 ${reportMonth}월",
-                                            style = typo.titleMedium.copy(
-                                                color = colors.textPrimary,
+                                            style = typo.title.copy(
+                                                fontSize = 19.sp,
                                                 fontFeatureSettings = "tnum"
                                             ),
-                                            modifier = Modifier.padding(horizontal = 8.dp)
+                                            color = colors.content,
+                                            modifier = Modifier.padding(horizontal = 6.dp)
                                         )
-                                        ToraIconButton(
+                                        IrisIconButton(
+                                            icon = IrisIcons.ChevronRight,
                                             onClick = { shiftReportMonth(1) },
-                                            size = 36.dp,
-                                            containerColor = colors.surfaceMuted
-                                        ) {
-                                            BasicText(
-                                                text = "›",
-                                                style = typo.titleMedium.copy(color = colors.textPrimary)
-                                            )
-                                        }
+                                            contentDescription = "다음 달",
+                                            style = IconButtonStyle.Glass,
+                                            size = 34.dp
+                                        )
                                     }
 
                                     if (!isCurrentMonth) {
-                                        ToraBadge(
+                                        ToraStatusPill(
                                             text = "이번 달",
-                                            backgroundColor = colors.brandSoft,
-                                            contentColor = colors.brandTextOnSoft,
+                                            backgroundColor = statusColors.accentSoft,
+                                            contentColor = colors.accentText,
                                             onClick = {
                                                 reportYear = todayYear
                                                 reportMonth = todayMonth
@@ -441,60 +416,56 @@ fun ArchiveStatsScreen(
                                     }
                                 }
 
-                                // 3 Monthly KPI figures
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(ToraShapes.control)
-                                        .background(colors.surfaceMuted.copy(alpha = 0.65f))
+                                        .clip(shapes.field)
+                                        .background(colors.surfaceVariant.copy(alpha = if (isDarkTheme) 0.5f else 0.65f))
                                         .padding(horizontal = 14.dp, vertical = 12.dp),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    StatBox("이달 택배", monthShipments.size, colors.brandPrimary, Modifier.weight(1f))
-                                    StatBox("배송 완료", monthDelivered, colors.statusDelivered, Modifier.weight(1f))
+                                    StatBox("이달 택배", monthShipments.size, colors.accent, Modifier.weight(1f))
+                                    StatBox("배송 완료", monthDelivered, statusColors.delivered, Modifier.weight(1f))
                                     Column(
                                         modifier = Modifier.weight(1f),
                                         verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
-                                        BasicText(
+                                        IrisText(
                                             text = if (monthAvgHours != null) {
                                                 if (monthAvgHours >= 24.0) String.format(Locale.KOREA, "%.1f일", monthAvgHours / 24.0)
                                                 else String.format(Locale.KOREA, "%.0f시간", monthAvgHours)
                                             } else "—",
-                                            style = typo.titleMedium.copy(
-                                                fontSize = 22.sp,
-                                                lineHeight = 28.sp,
-                                                color = colors.textPrimary,
+                                            style = typo.title.copy(
+                                                fontSize = 21.sp,
+                                                lineHeight = 26.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 fontFeatureSettings = "tnum"
-                                            )
+                                            ),
+                                            color = colors.content
                                         )
-                                        BasicText(
+                                        IrisText(
                                             text = "평균 소요",
-                                            style = typo.caption.copy(color = colors.textSecondary)
+                                            style = typo.caption,
+                                            color = colors.contentSecondary
                                         )
                                     }
                                 }
 
-                                // Weekday header row
                                 Row(modifier = Modifier.fillMaxWidth()) {
                                     weekHeaders.forEachIndexed { idx, dayLabel ->
                                         Box(
                                             modifier = Modifier.weight(1f),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            BasicText(
+                                            IrisText(
                                                 text = dayLabel,
-                                                style = typo.caption.copy(
-                                                    color = if (idx == 0) colors.statusError.copy(alpha = 0.8f) else colors.textMuted,
-                                                    fontWeight = FontWeight.Medium
-                                                )
+                                                style = typo.caption.copy(fontWeight = FontWeight.Medium),
+                                                color = if (idx == 0) statusColors.error.copy(alpha = 0.85f) else colors.contentTertiary
                                             )
                                         }
                                     }
                                 }
 
-                                // Crisp 7-column calendar cells
                                 val paddedCells: List<CalendarDayActivity?> =
                                     List(calGrid.firstDayOfWeekOffset) { null } + calGrid.days
                                 val rows = paddedCells.chunked(7)
@@ -516,17 +487,17 @@ fun ArchiveStatsScreen(
                                                         modifier = Modifier
                                                             .weight(1f)
                                                             .height(42.dp)
-                                                            .clip(RoundedCornerShape(10.dp))
+                                                            .clip(shapes.small)
                                                             .then(
                                                                 when {
-                                                                    isPicked -> Modifier.background(colors.brandPrimary)
-                                                                    hasItems -> Modifier.background(colors.brandSoft.copy(alpha = 0.72f))
+                                                                    isPicked -> Modifier.background(colors.accent)
+                                                                    hasItems -> Modifier.background(statusColors.accentSoft)
                                                                     else -> Modifier
                                                                 }
                                                             )
                                                             .then(
                                                                 if (isToday && !isPicked) {
-                                                                    Modifier.border(1.25.dp, colors.brandPrimary, RoundedCornerShape(10.dp))
+                                                                    Modifier.border(1.25.dp, colors.accent, shapes.small)
                                                                 } else Modifier
                                                             )
                                                             .clickable(enabled = hasItems || isPicked) {
@@ -535,32 +506,33 @@ fun ArchiveStatsScreen(
                                                         horizontalAlignment = Alignment.CenterHorizontally,
                                                         verticalArrangement = Arrangement.Center
                                                     ) {
-                                                        BasicText(
+                                                        IrisText(
                                                             text = "${cell.dayOfMonth}",
-                                                            style = typo.labelMedium.copy(
-                                                                color = when {
-                                                                    isPicked -> colors.brandOnPrimary
-                                                                    hasItems || isToday -> colors.brandTextOnSoft
-                                                                    else -> colors.textSecondary
-                                                                },
+                                                            style = typo.caption.copy(
+                                                                fontSize = 13.sp,
                                                                 fontWeight = if (hasItems || isPicked || isToday) FontWeight.Bold else FontWeight.Normal,
                                                                 fontFeatureSettings = "tnum"
-                                                            )
+                                                            ),
+                                                            color = when {
+                                                                isPicked -> colors.onAccent
+                                                                hasItems || isToday -> colors.accentText
+                                                                else -> colors.contentSecondary
+                                                            }
                                                         )
                                                         if (hasItems) {
-                                                            BasicText(
+                                                            IrisText(
                                                                 text = "${cell.count}건",
                                                                 style = typo.caption.copy(
                                                                     fontSize = 9.5.sp,
                                                                     lineHeight = 11.sp,
-                                                                    color = when {
-                                                                        isPicked -> colors.brandOnPrimary.copy(alpha = 0.9f)
-                                                                        cell.hasDelivered -> colors.statusDelivered
-                                                                        else -> colors.brandPrimary
-                                                                    },
                                                                     fontWeight = FontWeight.SemiBold,
                                                                     fontFeatureSettings = "tnum"
                                                                 ),
+                                                                color = when {
+                                                                    isPicked -> colors.onAccent.copy(alpha = 0.9f)
+                                                                    cell.hasDelivered -> statusColors.delivered
+                                                                    else -> colors.accent
+                                                                },
                                                                 maxLines = 1
                                                             )
                                                         }
@@ -571,26 +543,21 @@ fun ArchiveStatsScreen(
                                     }
                                 }
 
-                                // Inline selected-day shipment drill-down right inside the calendar card
                                 if (selectedCalendarDateKey != null) {
-                                    ToraDivider()
+                                    IrisDivider()
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        BasicText(
+                                        IrisText(
                                             text = "${selectedCalendarDateKey!!.replace('-', '.')} 배송 ${selectedDayShipments.size}건",
-                                            style = typo.labelMedium.copy(
-                                                color = colors.textPrimary,
-                                                fontWeight = FontWeight.Bold,
-                                                fontFeatureSettings = "tnum"
-                                            )
+                                            style = typo.label.copy(fontFeatureSettings = "tnum"),
+                                            color = colors.content
                                         )
-                                        ToraBadge(
+                                        IrisChip(
                                             text = "선택 해제",
-                                            backgroundColor = colors.surfaceMuted,
-                                            contentColor = colors.textSecondary,
+                                            selected = false,
                                             onClick = { selectedCalendarDateKey = null }
                                         )
                                     }
@@ -600,8 +567,8 @@ fun ArchiveStatsScreen(
                                         Row(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .clip(ToraShapes.control)
-                                                .background(colors.surfaceMuted.copy(alpha = 0.6f))
+                                                .clip(shapes.field)
+                                                .background(colors.surfaceVariant.copy(alpha = if (isDarkTheme) 0.5f else 0.6f))
                                                 .clickable { onOpenShipmentDetail(rec.id) }
                                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -614,25 +581,27 @@ fun ArchiveStatsScreen(
                                                     .background(sColor)
                                             )
                                             Column(modifier = Modifier.weight(1f)) {
-                                                BasicText(
+                                                IrisText(
                                                     text = rec.displayTitle(cShort),
-                                                    style = typo.bodyMedium.copy(
-                                                        color = colors.textPrimary,
+                                                    style = typo.bodySmall.copy(
+                                                        fontSize = 14.sp,
                                                         fontWeight = FontWeight.SemiBold
                                                     ),
+                                                    color = colors.content,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
-                                                BasicText(
+                                                IrisText(
                                                     text = "$cShort · ${rec.currentStatusLabel.ifBlank { rec.currentPhase.label }}",
-                                                    style = typo.caption.copy(color = colors.textSecondary),
+                                                    style = typo.caption,
+                                                    color = colors.contentSecondary,
                                                     maxLines = 1
                                                 )
                                             }
-                                            ToraMonoIcon(
-                                                icon = SolarBoldDuotoneIcons.ChevronRight,
+                                            IrisIcon(
+                                                imageVector = IrisIcons.ChevronRight,
                                                 contentDescription = null,
-                                                tint = colors.textMuted,
+                                                tint = colors.contentTertiary,
                                                 size = 16.dp
                                             )
                                         }
@@ -642,7 +611,6 @@ fun ArchiveStatsScreen(
                         }
                     }
 
-                    // 2. 6-Month Trend Bar Chart (tapping any bar jumps the month navigator above!)
                     if (allShipments.isNotEmpty()) {
                         item(key = "six_month_trend_card") {
                             val monthlyCounts = remember(allShipments) {
@@ -651,9 +619,11 @@ fun ArchiveStatsScreen(
                             val maxMonthly = (monthlyCounts.maxOfOrNull { it.count } ?: 1).coerceAtLeast(1)
                             val activeMonthKey = String.format(Locale.US, "%04d-%02d", reportYear, reportMonth)
 
-                            ToraCard(
-                                modifier = Modifier.fillMaxWidth(),
-                                contentPadding = PaddingValues(18.dp)
+                            IrisCard(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = sidePad),
+                                contentPadding = PaddingValues(16.dp)
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                                     Row(
@@ -661,13 +631,15 @@ fun ArchiveStatsScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        BasicText(
+                                        IrisText(
                                             text = "최근 6개월 추이",
-                                            style = typo.titleSmall.copy(color = colors.textPrimary)
+                                            style = typo.headline,
+                                            color = colors.content
                                         )
-                                        BasicText(
+                                        IrisText(
                                             text = "막대 탭하여 월 이동",
-                                            style = typo.caption.copy(color = colors.textMuted)
+                                            style = typo.caption,
+                                            color = colors.contentTertiary
                                         )
                                     }
 
@@ -685,7 +657,7 @@ fun ArchiveStatsScreen(
                                             Column(
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .clip(shapes.small)
                                                     .clickable {
                                                         val y = bucket.yearMonthKey.substringBefore('-').toIntOrNull()
                                                         val m = bucket.yearMonthKey.substringAfter('-').toIntOrNull()
@@ -699,35 +671,35 @@ fun ArchiveStatsScreen(
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                                 verticalArrangement = Arrangement.Bottom
                                             ) {
-                                                BasicText(
+                                                IrisText(
                                                     text = "${bucket.count}",
                                                     style = typo.caption.copy(
-                                                        color = if (isSelectedMonth) colors.brandTextOnSoft else colors.textMuted,
                                                         fontWeight = if (isSelectedMonth || bucket.count > 0) FontWeight.SemiBold else FontWeight.Normal,
                                                         fontFeatureSettings = "tnum"
-                                                    )
+                                                    ),
+                                                    color = if (isSelectedMonth) colors.accentText else colors.contentTertiary
                                                 )
                                                 Box(
                                                     modifier = Modifier
-                                                        .fillMaxWidth(0.58f)
+                                                        .fillMaxWidth(0.56f)
                                                         .height((66f * barFraction).dp)
                                                         .padding(top = 4.dp)
-                                                        .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
+                                                        .clip(shapes.small)
                                                         .background(
                                                             when {
-                                                                bucket.count == 0 -> colors.surfaceMuted
-                                                                isSelectedMonth -> colors.brandPrimary
-                                                                else -> colors.brandPrimary.copy(alpha = 0.28f)
+                                                                bucket.count == 0 -> colors.trackEmpty
+                                                                isSelectedMonth -> colors.accent
+                                                                else -> colors.accent.copy(alpha = 0.30f)
                                                             }
                                                         )
                                                 )
-                                                BasicText(
+                                                IrisText(
                                                     text = bucket.monthLabel,
                                                     style = typo.caption.copy(
-                                                        color = if (isSelectedMonth) colors.textPrimary else colors.textSecondary,
                                                         fontWeight = if (isSelectedMonth) FontWeight.Bold else FontWeight.Normal,
                                                         fontFeatureSettings = "tnum"
                                                     ),
+                                                    color = if (isSelectedMonth) colors.content else colors.contentSecondary,
                                                     modifier = Modifier.padding(top = 6.dp)
                                                 )
                                             }
@@ -737,7 +709,6 @@ fun ArchiveStatsScreen(
                             }
                         }
 
-                        // 3. Unified Carrier & Top Senders Insights Card
                         item(key = "unified_insights_card") {
                             val topCarriers = remember(allShipments) {
                                 allShipments
@@ -751,98 +722,77 @@ fun ArchiveStatsScreen(
                                 DeliveryIntelligence.computeTopSenders(allShipments, limit = 5)
                             }
 
-                            ToraCard(
-                                modifier = Modifier.fillMaxWidth(),
-                                contentPadding = PaddingValues(18.dp)
+                            IrisCard(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = sidePad),
+                                contentPadding = PaddingValues(16.dp)
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    BasicText(
+                                    IrisText(
                                         text = "택배사별 이용 · 배송 속도",
-                                        style = typo.titleSmall.copy(color = colors.textPrimary)
+                                        style = typo.headline,
+                                        color = colors.content
                                     )
                                     topCarriers.forEachIndexed { idx, (carrierId, records) ->
                                         val carrier = KoreanCarrierCatalog.findById(carrierId)
                                         val name = carrier?.shortName ?: carrierId
                                         val avgHours = DeliveryIntelligence.computeAverageDeliveryHours(allShipments, carrierId)
                                         val ratio = (records.size.toFloat() / maxCarrierCount.toFloat()).coerceIn(0.12f, 1f)
-                                        val barColor = if (idx == 0) colors.brandPrimary else colors.textMuted.copy(alpha = 0.4f)
+                                        val barColor = if (idx == 0) colors.accent else colors.contentTertiary
 
                                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 horizontalArrangement = Arrangement.SpaceBetween
                                             ) {
-                                                BasicText(
+                                                IrisText(
                                                     text = name,
-                                                    style = typo.labelMedium.copy(
-                                                        color = colors.textPrimary,
+                                                    style = typo.bodySmall.copy(
+                                                        fontSize = 14.sp,
                                                         fontWeight = FontWeight.SemiBold
-                                                    )
+                                                    ),
+                                                    color = colors.content
                                                 )
-                                                BasicText(
+                                                IrisText(
                                                     text = if (avgHours != null) {
                                                         "${records.size}건 · ${DeliveryIntelligence.formatAverageDurationKo(avgHours)}"
                                                     } else "${records.size}건",
-                                                    style = typo.caption.copy(
-                                                        color = colors.textSecondary,
-                                                        fontFeatureSettings = "tnum"
-                                                    )
+                                                    style = typo.caption.copy(fontFeatureSettings = "tnum"),
+                                                    color = colors.contentSecondary
                                                 )
                                             }
-                                            Box(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .height(7.dp)
-                                                    .clip(CircleShape)
-                                                    .background(colors.surfaceMuted)
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth(ratio)
-                                                        .fillMaxHeight()
-                                                        .clip(CircleShape)
-                                                        .background(barColor)
-                                                )
-                                            }
+                                            IrisProgressBar(
+                                                progress = ratio,
+                                                color = barColor,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
                                         }
                                     }
 
                                     if (topSenders.isNotEmpty()) {
-                                        ToraDivider()
-                                        BasicText(
+                                        IrisDivider()
+                                        IrisText(
                                             text = "자주 이용하는 발송처 Top ${topSenders.size}",
-                                            style = typo.titleSmall.copy(color = colors.textPrimary)
+                                            style = typo.headline,
+                                            color = colors.content
                                         )
                                         topSenders.forEachIndexed { idx, stat ->
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(10.dp))
-                                                    .clickable {
-                                                        query = stat.senderName
-                                                        scopeTab = 0
-                                                        viewMode = 0
-                                                    }
-                                                    .padding(vertical = 4.dp, horizontal = 4.dp),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                BasicText(
-                                                    text = "${idx + 1}. ${stat.senderName}",
-                                                    style = typo.bodyMedium.copy(
-                                                        color = colors.textPrimary,
-                                                        fontWeight = if (idx == 0) FontWeight.SemiBold else FontWeight.Normal
-                                                    ),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                                ToraBadge(
-                                                    text = "${stat.count}건",
-                                                    backgroundColor = if (idx == 0) colors.brandSoft else colors.surfaceMuted,
-                                                    contentColor = if (idx == 0) colors.brandTextOnSoft else colors.textSecondary
-                                                )
-                                            }
+                                            IrisListItem(
+                                                headline = "${idx + 1}. ${stat.senderName}",
+                                                trailing = {
+                                                    ToraStatusPill(
+                                                        text = "${stat.count}건",
+                                                        backgroundColor = if (idx == 0) statusColors.accentSoft else colors.surfaceVariant,
+                                                        contentColor = if (idx == 0) colors.accentText else colors.contentSecondary
+                                                    )
+                                                },
+                                                onClick = {
+                                                    query = stat.senderName
+                                                    scopeTab = 0
+                                                    viewMode = 0
+                                                }
+                                            )
                                         }
                                     }
                                 }
@@ -868,8 +818,8 @@ private fun StatBox(
     color: Color,
     modifier: Modifier = Modifier
 ) {
-    val colors = ToraTheme.colors
-    val typo = ToraTheme.typography
+    val colors = IrisTheme.colors
+    val typo = IrisTheme.typography
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.Start,
@@ -878,19 +828,17 @@ private fun StatBox(
         ToraOdometerText(
             count = count,
             suffix = "건",
-            style = typo.titleMedium.copy(
-                fontSize = 22.sp,
-                lineHeight = 28.sp,
-                color = color,
+            style = typo.title.copy(
+                fontSize = 21.sp,
+                lineHeight = 26.sp,
                 fontWeight = FontWeight.Bold
-            )
+            ),
+            color = color
         )
-        BasicText(
+        IrisText(
             text = label,
-            style = typo.caption.copy(
-                color = colors.textSecondary,
-                fontWeight = FontWeight.Medium
-            )
+            style = typo.caption,
+            color = colors.contentSecondary
         )
     }
 }

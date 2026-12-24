@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,15 +18,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.x2tora.torabox.ui.theme.ToraStatusTheme
+import dev.irisui.core.IrisText
+import dev.irisui.core.IrisTheme
 
 /**
  * ToraBox signature detail: Route Track.
- * Completed segments draw solid, the current location is a ringed node (zero glow),
+ * Completed segments draw solid, the current location is a ringed node,
  * and remaining segments draw as a calm dashed track.
  */
 @Composable
@@ -40,13 +42,13 @@ fun ToraCompactRouteTrack(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val colors = ToraTheme.colors
-    val typo = ToraTheme.typography
+    val colors = IrisTheme.colors
+    val typo = IrisTheme.typography
     val safeTotal = totalSteps.coerceAtLeast(1)
     val clampedStep = currentStep.coerceIn(1, safeTotal)
     val fraction = if (safeTotal <= 1) 1f else (clampedStep - 1).toFloat() / (safeTotal - 1).toFloat()
-    val trackRemaining = colors.textMuted.copy(alpha = 0.28f)
-    val surfaceColor = colors.surface
+    val trackRemaining = colors.trackEmpty
+    val nodeCenterColor = if (colors.isDark) colors.surfaceElevated else colors.surface
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -57,24 +59,22 @@ fun ToraCompactRouteTrack(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            BasicText(
+            IrisText(
                 text = "$clampedStep/$safeTotal · $stageName",
-                style = typo.labelMedium.copy(
-                    color = accentColor,
+                style = typo.caption.copy(
                     fontWeight = FontWeight.SemiBold,
                     fontFeatureSettings = "tnum"
                 ),
+                color = accentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             if (timestamp.isNotBlank()) {
-                BasicText(
+                IrisText(
                     text = timestamp,
-                    style = typo.caption.copy(
-                        color = colors.textMuted,
-                        fontFeatureSettings = "tnum"
-                    ),
+                    style = typo.caption.copy(fontFeatureSettings = "tnum"),
+                    color = colors.contentTertiary,
                     maxLines = 1
                 )
             }
@@ -94,7 +94,6 @@ fun ToraCompactRouteTrack(
             val currentX = startX + span * fraction
             val dashEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()), 0f)
 
-            // Remaining dashed line
             if (currentX < endX) {
                 drawLine(
                     color = trackRemaining,
@@ -105,7 +104,6 @@ fun ToraCompactRouteTrack(
                     pathEffect = dashEffect
                 )
             }
-            // Completed solid line
             if (currentX > startX) {
                 drawLine(
                     color = accentColor,
@@ -115,7 +113,6 @@ fun ToraCompactRouteTrack(
                     cap = StrokeCap.Round
                 )
             }
-            // Waypoint milestone dots
             if (safeTotal in 2..6) {
                 for (stepIdx in 0 until safeTotal) {
                     val stepFrac = stepIdx.toFloat() / (safeTotal - 1).toFloat()
@@ -129,9 +126,8 @@ fun ToraCompactRouteTrack(
                     )
                 }
             }
-            // Active ringed node
             drawCircle(
-                color = surfaceColor,
+                color = nodeCenterColor,
                 radius = nodeOuter,
                 center = Offset(currentX, y)
             )
@@ -139,7 +135,7 @@ fun ToraCompactRouteTrack(
                 color = accentColor,
                 radius = nodeOuter,
                 center = Offset(currentX, y),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.6.dp.toPx())
+                style = Stroke(width = 2.6.dp.toPx())
             )
             drawCircle(
                 color = accentColor,
@@ -160,11 +156,12 @@ fun ToraStageRouteStepper(
     onStageClick: ((Int) -> Unit)? = null
 ) {
     if (stages.isEmpty()) return
-    val colors = ToraTheme.colors
-    val typo = ToraTheme.typography
+    val colors = IrisTheme.colors
+    val statusColors = ToraStatusTheme.colors
+    val typo = IrisTheme.typography
     val safeActive = activeIndex.coerceIn(0, stages.lastIndex)
-    val trackRemaining = colors.textMuted.copy(alpha = 0.28f)
-    val surfaceColor = colors.surface
+    val trackRemaining = colors.trackEmpty
+    val nodeCenterColor = if (colors.isDark) colors.surfaceElevated else colors.surface
 
     Column(modifier = modifier.fillMaxWidth()) {
         Canvas(
@@ -204,7 +201,7 @@ fun ToraStageRouteStepper(
                     }
                     i == safeActive -> {
                         drawCircle(
-                            color = surfaceColor,
+                            color = nodeCenterColor,
                             radius = 7.8.dp.toPx(),
                             center = Offset(cx, y)
                         )
@@ -212,7 +209,7 @@ fun ToraStageRouteStepper(
                             color = accentColor,
                             radius = 7.8.dp.toPx(),
                             center = Offset(cx, y),
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.8.dp.toPx())
+                            style = Stroke(width = 2.8.dp.toPx())
                         )
                         drawCircle(
                             color = accentColor,
@@ -222,7 +219,7 @@ fun ToraStageRouteStepper(
                     }
                     else -> {
                         drawCircle(
-                            color = surfaceColor,
+                            color = nodeCenterColor,
                             radius = 4.2.dp.toPx(),
                             center = Offset(cx, y)
                         )
@@ -230,7 +227,7 @@ fun ToraStageRouteStepper(
                             color = trackRemaining,
                             radius = 4.2.dp.toPx(),
                             center = Offset(cx, y),
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+                            style = Stroke(width = 2.dp.toPx())
                         )
                     }
                 }
@@ -249,25 +246,25 @@ fun ToraStageRouteStepper(
                 val isInspected = selectedIndex == idx
                 val clickMod = if (onStageClick != null) {
                     Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (isInspected) colors.brandSoft else Color.Transparent)
+                        .clip(IrisTheme.shapes.small)
+                        .background(if (isInspected) statusColors.accentSoft else Color.Transparent)
                         .clickable { onStageClick(idx) }
                         .padding(vertical = 5.dp, horizontal = 2.dp)
                 } else Modifier
-                BasicText(
+                IrisText(
                     text = label,
                     style = typo.caption.copy(
                         fontSize = 11.5.sp,
                         lineHeight = 14.5.sp,
                         fontWeight = if (isCurrent || isInspected) FontWeight.Bold else if (isPast) FontWeight.Medium else FontWeight.Normal,
-                        color = when {
-                            isInspected -> colors.brandTextOnSoft
-                            isCurrent -> accentColor
-                            isPast -> colors.textSecondary
-                            else -> colors.textMuted
-                        },
-                        textAlign = TextAlign.Center
                     ),
+                    color = when {
+                        isInspected -> colors.accentText
+                        isCurrent -> accentColor
+                        isPast -> colors.contentSecondary
+                        else -> colors.contentTertiary
+                    },
+                    textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).then(clickMod)

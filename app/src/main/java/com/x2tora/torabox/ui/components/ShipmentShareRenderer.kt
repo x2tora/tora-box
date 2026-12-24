@@ -18,19 +18,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -41,10 +36,13 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
-import com.x2tora.torabox.ui.designsystem.ToraButton
-import com.x2tora.torabox.ui.designsystem.ToraButtonVariant
-import com.x2tora.torabox.ui.designsystem.ToraDialog
-import com.x2tora.torabox.ui.designsystem.ToraTheme
+import dev.irisui.buttons.IrisPrimaryButton
+import dev.irisui.buttons.IrisSecondaryButton
+import dev.irisui.core.IrisText
+import dev.irisui.core.IrisTheme
+import dev.irisui.effects.IrisHaptic
+import dev.irisui.effects.LocalColorOSHaptics
+import dev.irisui.popups.IrisDialogContainer
 import java.io.File
 import java.io.FileOutputStream
 
@@ -60,23 +58,24 @@ object ShipmentShareRenderer {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        val bgColor = if (isDark) Color.parseColor("#0B0D11") else Color.parseColor("#F2F4F6")
-        val cardColor = if (isDark) Color.parseColor("#161922") else Color.parseColor("#FFFFFF")
-        val borderColor = if (isDark) Color.parseColor("#24FFFFFF") else Color.parseColor("#180F172A")
-        val textPrimary = if (isDark) Color.parseColor("#F8FAFC") else Color.parseColor("#111827")
-        val textSecondary = if (isDark) Color.parseColor("#B4BCCB") else Color.parseColor("#4B5563")
-        val textMuted = if (isDark) Color.parseColor("#8892A4") else Color.parseColor("#6B7280")
-        val brandColor = if (isDark) Color.parseColor("#3B82F6") else Color.parseColor("#2563EB")
-        val brandSoft = if (isDark) Color.parseColor("#172554") else Color.parseColor("#EFF6FF")
-        val brandOnSoft = if (isDark) Color.parseColor("#93C5FD") else Color.parseColor("#1D4ED8")
+        // ColorOS 17 palette
+        val bgColor = if (isDark) Color.parseColor("#000000") else Color.parseColor("#F0F1F2")
+        val cardColor = if (isDark) Color.parseColor("#1C1C1E") else Color.parseColor("#FFFFFF")
+        val borderColor = if (isDark) Color.parseColor("#26FFFFFF") else Color.parseColor("#14000000")
+        val textPrimary = if (isDark) Color.parseColor("#E6FFFFFF") else Color.parseColor("#E6000000")
+        val textSecondary = if (isDark) Color.parseColor("#8AFFFFFF") else Color.parseColor("#8A000000")
+        val textMuted = if (isDark) Color.parseColor("#59FFFFFF") else Color.parseColor("#59000000")
+        val brandColor = if (isDark) Color.parseColor("#1A8CFF") else Color.parseColor("#0080FF")
+        val brandSoft = if (isDark) Color.parseColor("#1F3557") else Color.parseColor("#E5F2FF")
+        val brandOnSoft = if (isDark) Color.parseColor("#5C9DFF") else Color.parseColor("#0080FF")
 
         val accentColor = when (shipment.currentPhase) {
-            StandardDeliveryPhase.DELIVERED -> if (isDark) Color.parseColor("#34D399") else Color.parseColor("#059669")
-            StandardDeliveryPhase.OUT_FOR_DELIVERY -> if (isDark) Color.parseColor("#FBBF24") else Color.parseColor("#D97706")
-            StandardDeliveryPhase.EXCEPTION -> if (isDark) Color.parseColor("#F87171") else Color.parseColor("#DC2626")
+            StandardDeliveryPhase.DELIVERED -> if (isDark) Color.parseColor("#34D399") else Color.parseColor("#00A859")
+            StandardDeliveryPhase.OUT_FOR_DELIVERY -> if (isDark) Color.parseColor("#FFB020") else Color.parseColor("#E68A00")
+            StandardDeliveryPhase.EXCEPTION -> if (isDark) Color.parseColor("#FF6C61") else Color.parseColor("#DB382C")
             StandardDeliveryPhase.IN_TRANSIT,
             StandardDeliveryPhase.ARRIVED_AT_BRANCH,
-            StandardDeliveryPhase.PICKED_UP -> if (isDark) Color.parseColor("#60A5FA") else Color.parseColor("#2563EB")
+            StandardDeliveryPhase.PICKED_UP -> if (isDark) Color.parseColor("#428AF7") else Color.parseColor("#0080FF")
             else -> brandColor
         }
 
@@ -97,50 +96,44 @@ object ShipmentShareRenderer {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         canvas.drawColor(bgColor)
 
-        // Main card container
         val cardRect = RectF(48f, 48f, width - 48f, height - 48f)
         paint.color = cardColor
         paint.style = Paint.Style.FILL
-        canvas.drawRoundRect(cardRect, 44f, 44f, paint)
+        canvas.drawRoundRect(cardRect, 54f, 54f, paint)
         paint.color = borderColor
         paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 2.5f
-        canvas.drawRoundRect(cardRect, 44f, 44f, paint)
+        paint.strokeWidth = 2f
+        canvas.drawRoundRect(cardRect, 54f, 54f, paint)
         paint.style = Paint.Style.FILL
 
-        // Header brand pill
         val brandPill = RectF(104f, 108f, 300f, 166f)
         paint.color = brandSoft
-        canvas.drawRoundRect(brandPill, 20f, 20f, paint)
+        canvas.drawRoundRect(brandPill, 29f, 29f, paint)
         paint.color = brandOnSoft
         paint.textSize = 28f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         canvas.drawText("토라박스", 132f, 147f, paint)
 
-        // Status badge on top-right
         paint.textSize = 30f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         val statusW = paint.measureText(statusText) + 56f
         val statusRect = RectF(width - 104f - statusW, 108f, width - 104f, 168f)
         paint.color = Color.argb(34, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
-        canvas.drawRoundRect(statusRect, 20f, 20f, paint)
+        canvas.drawRoundRect(statusRect, 30f, 30f, paint)
         paint.color = accentColor
         canvas.drawText(statusText, statusRect.left + 28f, 149f, paint)
 
-        // Title
         paint.color = textPrimary
         paint.textSize = 48f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         val clippedTitle = if (titleText.length > 18) titleText.take(17) + "…" else titleText
         canvas.drawText(clippedTitle, 104f, 258f, paint)
 
-        // Carrier & waybill metadata
         paint.color = textSecondary
         paint.textSize = 32f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         canvas.drawText("$carrierShort  ·  ${shipment.waybillNumber}", 104f, 314f, paint)
 
-        // Step label & timestamp
         paint.color = accentColor
         paint.textSize = 30f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -154,7 +147,6 @@ object ShipmentShareRenderer {
             canvas.drawText(latest.displayTime, width - 104f - tw, 396f, paint)
         }
 
-        // Route Track signature line
         val trackLeft = 112f
         val trackRight = width - 112f
         val trackY = 448f
@@ -162,7 +154,6 @@ object ShipmentShareRenderer {
         val stepX = if (totalSteps > 1) span / (totalSteps - 1) else 0f
         val activeX = trackLeft + stepX * activeIdx
 
-        // Remaining dashed segment
         if (activeIdx < totalSteps - 1) {
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = 10f
@@ -173,7 +164,6 @@ object ShipmentShareRenderer {
             paint.pathEffect = null
         }
 
-        // Completed solid segment
         if (activeIdx > 0) {
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = 10f
@@ -182,7 +172,6 @@ object ShipmentShareRenderer {
             canvas.drawLine(trackLeft, trackY, activeX, trackY, paint)
         }
 
-        // Step dots
         paint.style = Paint.Style.FILL
         for (i in 0 until totalSteps) {
             val x = trackLeft + stepX * i
@@ -204,7 +193,6 @@ object ShipmentShareRenderer {
             }
         }
 
-        // Latest event summary
         val summaryLine = latest?.let {
             listOf(it.location, it.description).filter { s -> s.isNotBlank() }.joinToString(" · ")
         }.orEmpty().ifBlank { "최신 배송 이력이 업데이트되면 이곳에 표시됩니다." }
@@ -214,7 +202,6 @@ object ShipmentShareRenderer {
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         canvas.drawText(clippedSummary, 104f, 526f, paint)
 
-        // Footer
         paint.color = textMuted
         paint.textSize = 24f
         canvas.drawText("토라박스 · ToraBox", 104f, 588f, paint)
@@ -272,34 +259,48 @@ fun QrCodeShareDialog(
     onDismiss: () -> Unit,
     onCopied: () -> Unit = {}
 ) {
-    if (shipment == null) return
-    val colors = ToraTheme.colors
-    val typo = ToraTheme.typography
+    val colors = IrisTheme.colors
+    val typo = IrisTheme.typography
+    val shapes = IrisTheme.shapes
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
-    val haptic = LocalHapticFeedback.current
-    val carrierShort = KoreanCarrierCatalog.findById(shipment.carrierId)?.shortName ?: shipment.carrierId
-    val qrBitmap = remember(shipment.waybillNumber) {
-        runCatching {
-            ShipmentShareRenderer.generateWaybillQrBitmap(shipment.waybillNumber, 560)
-        }.getOrNull()
-    }
+    val irisHaptics = LocalColorOSHaptics.current
 
-    ToraDialog(
-        show = true,
-        title = "송장 QR 코드 공유",
-        summary = "다른 기기의 토라박스 바코드·QR 스캐너로 바로 등록할 수 있습니다.",
+    IrisDialogContainer(
+        visible = shipment != null,
         onDismissRequest = onDismiss
     ) {
+        if (shipment == null) return@IrisDialogContainer
+        val carrierShort = KoreanCarrierCatalog.findById(shipment.carrierId)?.shortName ?: shipment.carrierId
+        val qrBitmap = remember(shipment.waybillNumber) {
+            runCatching {
+                ShipmentShareRenderer.generateWaybillQrBitmap(shipment.waybillNumber, 560)
+            }.getOrNull()
+        }
+
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            IrisText(
+                text = "송장 QR 코드 공유",
+                style = typo.dialogTitle,
+                color = colors.content,
+                textAlign = TextAlign.Center
+            )
+            IrisText(
+                text = "다른 기기의 토라박스 바코드·QR 스캐너로 바로 등록할 수 있습니다.",
+                style = typo.bodySmall,
+                color = colors.contentSecondary,
+                textAlign = TextAlign.Center
+            )
             Box(
                 modifier = Modifier
                     .size(216.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(shapes.card)
                     .background(androidx.compose.ui.graphics.Color.White)
                     .padding(14.dp),
                 contentAlignment = Alignment.Center
@@ -316,42 +317,36 @@ fun QrCodeShareDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                BasicText(
+                IrisText(
                     text = shipment.displayTitle(carrierShort),
-                    style = typo.bodyMedium.copy(
-                        color = colors.textPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center
-                    )
+                    style = typo.headline,
+                    color = colors.content,
+                    textAlign = TextAlign.Center
                 )
-                BasicText(
+                IrisText(
                     text = "$carrierShort · ${formatReadableWaybill(shipment.waybillNumber)}",
-                    style = typo.labelMedium.copy(
-                        color = colors.textSecondary,
-                        fontFeatureSettings = "tnum",
-                        textAlign = TextAlign.Center
-                    )
+                    style = typo.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = colors.contentSecondary,
+                    textAlign = TextAlign.Center
                 )
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                ToraButton(
-                    text = "송장번호 복사",
+                IrisSecondaryButton(
+                    text = "번호 복사",
                     onClick = {
                         clipboardManager.setText(AnnotatedString(shipment.waybillNumber))
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        irisHaptics.perform(IrisHaptic.Tick)
                         onCopied()
                     },
-                    variant = ToraButtonVariant.Secondary,
                     modifier = Modifier.weight(1f)
                 )
-                ToraButton(
+                IrisPrimaryButton(
                     text = "닫기",
                     onClick = onDismiss,
-                    variant = ToraButtonVariant.Primary,
-                    modifier = Modifier.weight(0.8f)
+                    modifier = Modifier.weight(1f)
                 )
             }
         }

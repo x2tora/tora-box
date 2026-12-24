@@ -3,30 +3,21 @@ package com.x2tora.torabox.ui.screens
 import android.app.Activity
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -42,12 +33,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -59,38 +51,38 @@ import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.ui.components.AppUpdateDialog
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
-import com.x2tora.torabox.ui.designsystem.ToraBadge
-import com.x2tora.torabox.ui.designsystem.ToraBottomBar
-import com.x2tora.torabox.ui.designsystem.ToraBottomBarItem
-import com.x2tora.torabox.ui.designsystem.ToraBottomSheet
-import com.x2tora.torabox.ui.designsystem.ToraButton
-import com.x2tora.torabox.ui.designsystem.ToraButtonVariant
-import com.x2tora.torabox.ui.designsystem.ToraCollapsingTopBar
-import com.x2tora.torabox.ui.designsystem.ToraCompactTopBar
-import com.x2tora.torabox.ui.designsystem.ToraDivider
-import com.x2tora.torabox.ui.designsystem.ToraFilterChip
-import com.x2tora.torabox.ui.designsystem.ToraFloatingSelectionBar
-import com.x2tora.torabox.ui.designsystem.ToraIconButton
-import com.x2tora.torabox.ui.designsystem.ToraMotion
-import com.x2tora.torabox.ui.designsystem.ToraNavDisplay
-import com.x2tora.torabox.ui.designsystem.ToraScaffold
-import com.x2tora.torabox.ui.designsystem.ToraSettingRow
-import com.x2tora.torabox.ui.designsystem.ToraShapes
-import com.x2tora.torabox.ui.designsystem.ToraSnackbarDuration
-import com.x2tora.torabox.ui.designsystem.ToraSnackbarHost
-import com.x2tora.torabox.ui.designsystem.ToraSnackbarHostState
-import com.x2tora.torabox.ui.designsystem.ToraSnackbarResult
-import com.x2tora.torabox.ui.designsystem.ToraTextField
-import com.x2tora.torabox.ui.designsystem.ToraTheme
+import com.x2tora.torabox.ui.designsystem.IrisToastHost
+import com.x2tora.torabox.ui.designsystem.ToraStatusPill
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
-import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
-import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
-import com.x2tora.torabox.ui.designsystem.rememberToraBackStack
-import com.x2tora.torabox.ui.designsystem.rememberToraTopBarScrollState
+import com.x2tora.torabox.ui.designsystem.rememberIrisToastHostState
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
+import com.x2tora.torabox.ui.theme.ToraStatusTheme
 import com.x2tora.torabox.viewmodel.ToraBoxViewModel
+import dev.irisui.buttons.IconButtonStyle
+import dev.irisui.buttons.IrisIconButton
+import dev.irisui.buttons.IrisPrimaryButton
+import dev.irisui.buttons.IrisRoundPlusButton
+import dev.irisui.buttons.IrisSecondaryButton
+import dev.irisui.content.IrisCard
+import dev.irisui.content.IrisDivider
+import dev.irisui.core.IrisEasing
+import dev.irisui.core.IrisIcons
+import dev.irisui.core.IrisText
+import dev.irisui.core.IrisTheme
+import dev.irisui.inputs.IrisTextField
+import dev.irisui.navigation.IrisBottomNavPill
+import dev.irisui.navigation.IrisChip
+import dev.irisui.navigation.IrisChipRow
+import dev.irisui.navigation.IrisLargeTitleScaffold
+import dev.irisui.navigation.IrisPageHost
+import dev.irisui.navigation.NavItem
+import dev.irisui.navigation.rememberPageStack
+import dev.irisui.navigation.titleScrollOffset
+import dev.irisui.popups.IrisBottomSheet
+import dev.irisui.popups.IrisFloatingToolbar
+import dev.irisui.popups.ToolbarAction
 import kotlinx.coroutines.launch
 
 sealed interface AppRoute {
@@ -121,33 +113,22 @@ fun MainScaffoldScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val refreshingIds by viewModel.refreshingIds.collectAsStateWithLifecycle()
     val isProbing by viewModel.isProbingWaybill.collectAsStateWithLifecycle()
-    val backStack = rememberToraBackStack<AppRoute>(AppRoute.Main)
-    val snackbarHostState = remember { ToraSnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val colors = ToraTheme.colors
+    val pageStack = rememberPageStack<AppRoute>(AppRoute.Main)
+    val toastHostState = rememberIrisToastHostState()
+    val colors = IrisTheme.colors
     var scannedWaybillForAddEdit by remember { mutableStateOf<String?>(null) }
 
     val notify: (String) -> Unit = { message ->
-        scope.launch {
-            snackbarHostState.showSnackbar(
-                message = message,
-                duration = ToraSnackbarDuration.Short
-            )
-        }
+        toastHostState.show(message = message)
     }
 
     val notifyWithUndo: (String, () -> Unit) -> Unit = { message, onUndo ->
-        scope.launch {
-            val result = snackbarHostState.showSnackbar(
-                message = message,
-                actionLabel = "되돌리기",
-                withDismissAction = true,
-                duration = ToraSnackbarDuration.Short
-            )
-            if (result == ToraSnackbarResult.ActionPerformed) {
-                onUndo()
-            }
-        }
+        toastHostState.show(
+            message = message,
+            actionLabel = "되돌리기",
+            durationMs = 3600L,
+            onAction = onUndo
+        )
     }
 
     @Suppress("DEPRECATION")
@@ -156,11 +137,11 @@ fun MainScaffoldScreen(
     LaunchedEffect(pendingShortcutAction) {
         when (pendingShortcutAction) {
             "com.x2tora.torabox.ACTION_SCAN_BARCODE" -> {
-                backStack.push(AppRoute.BarcodeScanner(fromAddEdit = false))
+                pageStack.push(AppRoute.BarcodeScanner(fromAddEdit = false))
                 onConsumeShortcutAction()
             }
             "com.x2tora.torabox.ACTION_ADD_SHIPMENT" -> {
-                backStack.push(AppRoute.AddEditShipment(null, null))
+                pageStack.push(AppRoute.AddEditShipment(null, null))
                 onConsumeShortcutAction()
             }
             "com.x2tora.torabox.ACTION_CLIPBOARD_TRACK" -> {
@@ -180,9 +161,9 @@ fun MainScaffoldScreen(
                     ) { res ->
                         res.onSuccess { added ->
                             notify("클립보드 송장을 조회·등록했습니다")
-                            backStack.push(AppRoute.ShipmentDetail(added.id))
+                            pageStack.push(AppRoute.ShipmentDetail(added.id))
                         }.onFailure {
-                            backStack.push(AppRoute.AddEditShipment(parsed.waybillNumber, parsed.carrierHintId))
+                            pageStack.push(AppRoute.AddEditShipment(parsed.waybillNumber, parsed.carrierHintId))
                         }
                     }
                 } else {
@@ -195,7 +176,7 @@ fun MainScaffoldScreen(
 
     LaunchedEffect(pendingShipmentId) {
         if (!pendingShipmentId.isNullOrBlank()) {
-            backStack.push(AppRoute.ShipmentDetail(pendingShipmentId))
+            pageStack.push(AppRoute.ShipmentDetail(pendingShipmentId))
             onConsumeShipmentId()
         }
     }
@@ -204,7 +185,7 @@ fun MainScaffoldScreen(
         if (!pendingSharedText.isNullOrBlank()) {
             val parsed = WaybillDetector.parseNotificationText(pendingSharedText)
             if (parsed.waybillNumber.length >= 6) {
-                backStack.push(
+                pageStack.push(
                     AppRoute.AddEditShipment(
                         prefillWaybill = parsed.waybillNumber,
                         prefillCarrierId = parsed.carrierHintId,
@@ -223,27 +204,26 @@ fun MainScaffoldScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.canvas)
+            .background(colors.background)
     ) {
         CompositionLocalProvider(
             LocalWideDualLayoutEnabled provides state.settings.wideDualLayoutEnabled
         ) {
-            ToraNavDisplay(backStack = backStack) { route ->
+            IrisPageHost(stack = pageStack) { route ->
                 when (route) {
                     AppRoute.Main -> MainTabsHost(
                         viewModel = viewModel,
-                        snackbarHostState = snackbarHostState,
                         notify = notify,
                         notifyWithUndo = notifyWithUndo,
-                        onOpenDetail = { id -> backStack.push(AppRoute.ShipmentDetail(id)) },
+                        onOpenDetail = { id -> pageStack.push(AppRoute.ShipmentDetail(id)) },
                         onOpenAdd = { waybill, carrierId ->
-                            backStack.push(AppRoute.AddEditShipment(waybill, carrierId))
+                            pageStack.push(AppRoute.AddEditShipment(waybill, carrierId))
                         },
                         onOpenScanner = {
-                            backStack.push(AppRoute.BarcodeScanner(fromAddEdit = false))
+                            pageStack.push(AppRoute.BarcodeScanner(fromAddEdit = false))
                         },
-                        onOpenSmartDetect = { backStack.push(AppRoute.SmartDetect) },
-                        onOpenSettings = { backStack.push(AppRoute.Settings) }
+                        onOpenSmartDetect = { pageStack.push(AppRoute.SmartDetect) },
+                        onOpenSettings = { pageStack.push(AppRoute.Settings) }
                     )
 
                     is AppRoute.ShipmentDetail -> {
@@ -251,8 +231,7 @@ fun MainScaffoldScreen(
                         ShipmentDetailScreen(
                             shipment = shipment,
                             isRefreshing = route.shipmentId in refreshingIds,
-                            snackbarHostState = snackbarHostState,
-                            onBack = { backStack.pop() },
+                            onBack = { pageStack.pop() },
                             onRefresh = { id ->
                                 viewModel.refreshShipment(id) { _, msg -> notify(msg) }
                             },
@@ -271,7 +250,7 @@ fun MainScaffoldScreen(
                             onToggleLiveUpdate = viewModel::toggleLiveUpdatePin,
                             allShipments = state.shipments,
                             onOpenLinkedShipment = { linkedId ->
-                                backStack.push(AppRoute.ShipmentDetail(linkedId))
+                                pageStack.push(AppRoute.ShipmentDetail(linkedId))
                             },
                             onLinkAndTrackWaybill = { wb, carrierId, relTag ->
                                 viewModel.linkAndTrackRelatedWaybill(
@@ -282,7 +261,7 @@ fun MainScaffoldScreen(
                                 ) { res ->
                                     res.onSuccess { linked ->
                                         notify("연계 송장을 연결했습니다")
-                                        backStack.push(AppRoute.ShipmentDetail(linked.id))
+                                        pageStack.push(AppRoute.ShipmentDetail(linked.id))
                                     }.onFailure { err ->
                                         notify(err.message ?: "연계 송장을 등록하지 못했습니다")
                                     }
@@ -299,33 +278,32 @@ fun MainScaffoldScreen(
                         scannedWaybill = scannedWaybillForAddEdit,
                         onConsumeScannedWaybill = { scannedWaybillForAddEdit = null },
                         onOpenScanner = {
-                            backStack.push(AppRoute.BarcodeScanner(fromAddEdit = true))
+                            pageStack.push(AppRoute.BarcodeScanner(fromAddEdit = true))
                         },
                         isProbing = isProbing,
-                        snackbarHostState = snackbarHostState,
                         onProbePreview = viewModel::probeMetadataPreview,
                         onSave = { record ->
                             viewModel.upsertShipment(record)
-                            backStack.replaceTop(AppRoute.ShipmentDetail(record.id))
+                            pageStack.replaceTop(AppRoute.ShipmentDetail(record.id))
                             notify("새 송장을 등록했습니다")
                         },
-                        onBack = { backStack.pop() },
+                        onBack = { pageStack.pop() },
                         onNotify = notify,
                         existingShipments = state.shipments,
                         onOpenExistingDetail = { existingId ->
-                            backStack.replaceTop(AppRoute.ShipmentDetail(existingId))
+                            pageStack.replaceTop(AppRoute.ShipmentDetail(existingId))
                         }
                     )
 
                     is AppRoute.BarcodeScanner -> BarcodeScannerScreen(
                         onBarcodeDetected = { waybill ->
-                            backStack.pop()
+                            pageStack.pop()
                             if (route.fromAddEdit) {
                                 scannedWaybillForAddEdit = waybill
                             } else {
                                 val guessedCarrier = WaybillDetector.recommendCarriers(waybill)
                                     .firstOrNull()?.carrier?.id
-                                backStack.push(
+                                pageStack.push(
                                     AppRoute.AddEditShipment(
                                         prefillWaybill = waybill,
                                         prefillCarrierId = guessedCarrier
@@ -334,100 +312,70 @@ fun MainScaffoldScreen(
                             }
                             notify("스캔된 송장: $waybill")
                         },
-                        onBack = { backStack.pop() }
+                        onBack = { pageStack.pop() }
                     )
 
-                    AppRoute.SmartDetect -> ToraScaffold(
-                        snackbarHost = { ToraSnackbarHost(hostState = snackbarHostState) },
-                        topBar = {
-                            ToraCompactTopBar(
-                                title = "문자 · 알림톡 분석기",
-                                navigationIcon = {
-                                    ToraIconButton(onClick = { backStack.pop() }) {
-                                        ToraMonoIcon(
-                                            icon = SolarBoldDuotoneIcons.Back,
-                                            contentDescription = "뒤로가기",
-                                            tint = colors.textPrimary,
-                                            size = 22.dp
-                                        )
-                                    }
+                    AppRoute.SmartDetect -> SmartDetectScreen(
+                        isProbing = isProbing,
+                        onBack = { pageStack.pop() },
+                        onProbeAndAdd = { waybill, carrierId, itemHint, senderHint ->
+                            viewModel.trackAndAddShipment(
+                                rawWaybill = waybill,
+                                preferredCarrierId = carrierId,
+                                itemNameHint = itemHint,
+                                senderNameHint = senderHint
+                            ) { res ->
+                                res.onSuccess { added ->
+                                    notify("송장을 분석·등록했습니다")
+                                    pageStack.replaceTop(AppRoute.ShipmentDetail(added.id))
+                                }.onFailure { err ->
+                                    notify(err.message ?: "배송 정보를 찾지 못했습니다")
                                 }
-                            )
-                        }
-                    ) {
-                        SmartDetectScreen(
-                            isProbing = isProbing,
-                            onProbeAndAdd = { waybill, carrierId, itemHint, senderHint ->
-                                viewModel.trackAndAddShipment(
-                                    rawWaybill = waybill,
-                                    preferredCarrierId = carrierId,
-                                    itemNameHint = itemHint,
-                                    senderNameHint = senderHint
-                                ) { res ->
-                                    res.onSuccess { added ->
-                                        notify("송장을 분석·등록했습니다")
-                                        backStack.replaceTop(AppRoute.ShipmentDetail(added.id))
-                                    }.onFailure { err ->
-                                        notify(err.message ?: "배송 정보를 찾지 못했습니다")
-                                    }
-                                }
-                            },
-                            onBatchProbeAndAdd = { items ->
-                                viewModel.batchTrackAndAddShipments(items) { added, skipped, total ->
-                                    val msg = buildString {
-                                        append("${total}건 중 ${added}건 등록 완료")
-                                        if (skipped > 0) append(" (중복 ${skipped}건 제외)")
-                                    }
-                                    notify(msg)
-                                    if (added > 0) backStack.pop()
-                                }
-                            },
-                            onNotify = notify
-                        )
-                    }
-
-                    AppRoute.CarrierDirectory -> ToraScaffold(
-                        snackbarHost = { ToraSnackbarHost(hostState = snackbarHostState) },
-                        topBar = {
-                            ToraCompactTopBar(
-                                title = "지원 택배사 도감",
-                                navigationIcon = {
-                                    ToraIconButton(onClick = { backStack.pop() }) {
-                                        ToraMonoIcon(
-                                            icon = SolarBoldDuotoneIcons.Back,
-                                            contentDescription = "뒤로가기",
-                                            tint = colors.textPrimary,
-                                            size = 22.dp
-                                        )
-                                    }
-                                }
-                            )
-                        }
-                    ) {
-                        CarrierDirectoryScreen(
-                            onAddWithCarrier = { carrierId ->
-                                backStack.push(AppRoute.AddEditShipment(null, carrierId))
                             }
-                        )
-                    }
+                        },
+                        onBatchProbeAndAdd = { items ->
+                            viewModel.batchTrackAndAddShipments(items) { added, skipped, total ->
+                                val msg = buildString {
+                                    append("${total}건 중 ${added}건 등록 완료")
+                                    if (skipped > 0) append(" (중복 ${skipped}건 제외)")
+                                }
+                                notify(msg)
+                                if (added > 0) pageStack.pop()
+                            }
+                        },
+                        onNotify = notify
+                    )
+
+                    AppRoute.CarrierDirectory -> CarrierDirectoryScreen(
+                        onBack = { pageStack.pop() },
+                        onAddWithCarrier = { carrierId ->
+                            pageStack.push(AppRoute.AddEditShipment(null, carrierId))
+                        }
+                    )
 
                     AppRoute.Settings -> SettingsScreenHost(
                         viewModel = viewModel,
-                        snackbarHostState = snackbarHostState,
                         notify = notify,
-                        onOpenCarrierDirectory = { backStack.push(AppRoute.CarrierDirectory) },
-                        onBack = { backStack.pop() }
+                        onOpenCarrierDirectory = { pageStack.push(AppRoute.CarrierDirectory) },
+                        onBack = { pageStack.pop() }
                     )
                 }
             }
         }
+
+        IrisToastHost(
+            hostState = toastHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 84.dp)
+        )
     }
 }
 
 @Composable
 private fun MainTabsHost(
     viewModel: ToraBoxViewModel,
-    snackbarHostState: ToraSnackbarHostState,
     notify: (String) -> Unit,
     notifyWithUndo: (String, () -> Unit) -> Unit,
     onOpenDetail: (String) -> Unit,
@@ -440,7 +388,9 @@ private fun MainTabsHost(
     val refreshingIds by viewModel.refreshingIds.collectAsStateWithLifecycle()
     val isProbing by viewModel.isProbingWaybill.collectAsStateWithLifecycle()
     val updateUiState by viewModel.updateUiState.collectAsStateWithLifecycle()
-    val colors = ToraTheme.colors
+    val colors = IrisTheme.colors
+    val statusColors = ToraStatusTheme.colors
+    val typo = IrisTheme.typography
     val hostContext = LocalContext.current
     val focusManager = LocalFocusManager.current
     @Suppress("DEPRECATION")
@@ -474,8 +424,6 @@ private fun MainTabsHost(
 
     val homeListState = rememberLazyListState()
     val archiveListState = rememberLazyListState()
-    val homeTopBarScrollState = rememberToraTopBarScrollState()
-    val archiveTopBarScrollState = rememberToraTopBarScrollState()
     val tabScope = rememberCoroutineScope()
 
     DisposableEffect(lifecycleOwner, state.settings.autoDetectClipboardWaybill, state.shipments) {
@@ -519,189 +467,193 @@ private fun MainTabsHost(
         }
     }
 
-    val tabTitles = listOf("토라박스", "보관함 · 리포트")
-    val activeTopBarScrollState = if (selectedTab == 0) homeTopBarScrollState else archiveTopBarScrollState
-    val outForDeliveryCount = remember(state.shipments) {
-        state.shipments.count { !it.isArchived && it.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY }
+    val activeShipments = remember(state.shipments) { state.shipments.filter { !it.isArchived } }
+    val inProgressCount = remember(activeShipments) {
+        activeShipments.count { it.currentPhase != StandardDeliveryPhase.DELIVERED }
+    }
+    val outForDeliveryCount = remember(activeShipments) {
+        activeShipments.count { it.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY }
+    }
+    val archivedCount = remember(state.shipments) { state.shipments.count { it.isArchived } }
+
+    val activeTitle = if (selectedTab == 0) "토라박스" else "보관함 · 리포트"
+    val activeSubtitle = if (selectedTab == 0) {
+        when {
+            activeShipments.isEmpty() -> "등록된 택배가 없습니다"
+            outForDeliveryCount > 0 -> "진행 중 ${inProgressCount}건 · 오늘 도착 ${outForDeliveryCount}건"
+            else -> "진행 중 ${inProgressCount}건 · 전체 ${activeShipments.size}건"
+        }
+    } else {
+        "전체 ${state.shipments.size}건 · 보관 ${archivedCount}건"
     }
 
-    ToraScaffold(
-        snackbarHost = { ToraSnackbarHost(hostState = snackbarHostState) },
-        topBar = {
-            ToraCollapsingTopBar(
-                title = tabTitles[selectedTab],
-                scrollState = activeTopBarScrollState,
-                actions = {
-                    if (selectedTab == 0) {
-                        ToraIconButton(
-                            onClick = { isHomeSearchVisible = !isHomeSearchVisible }
-                        ) {
-                            ToraMonoIcon(
-                                icon = SolarBoldDuotoneIcons.Search,
-                                contentDescription = "배송 검색",
-                                tint = if (isHomeSearchVisible) colors.brandPrimary else colors.textPrimary,
-                                size = 22.dp
-                            )
-                        }
-                        ToraIconButton(
-                            onClick = {
-                                showQuickAddSheet = false
-                                onOpenScanner()
-                            }
-                        ) {
-                            ToraMonoIcon(
-                                icon = ToraCustomIcons.BarcodeFrame,
-                                contentDescription = "바코드 스캔",
-                                tint = colors.textPrimary,
-                                size = 22.dp
-                            )
-                        }
-                    }
-                    ToraIconButton(
-                        onClick = {
-                            showQuickAddSheet = false
-                            onOpenSettings()
-                        }
-                    ) {
-                        ToraMonoIcon(
-                            icon = SolarBoldDuotoneIcons.Settings,
-                            contentDescription = "설정 및 백업",
-                            tint = colors.textPrimary,
-                            size = 23.dp
-                        )
-                    }
-                }
+    val homeScrollOffset = homeListState.titleScrollOffset()
+    val archiveScrollOffset = archiveListState.titleScrollOffset()
+    val currentTabIds = remember(state.shipments, selectedTab) {
+        if (selectedTab == 0) state.shipments.filter { !it.isArchived }.map { it.id }
+        else state.shipments.map { it.id }
+    }
+    val allSelectedInTab = currentTabIds.isNotEmpty() && currentTabIds.all { it in selectedIds }
+
+    IrisLargeTitleScaffold(
+        title = activeTitle,
+        subtitle = activeSubtitle,
+        scrollOffset = { if (selectedTab == 0) homeScrollOffset() else archiveScrollOffset() },
+        actions = {
+            if (selectedTab == 0) {
+                IrisIconButton(
+                    icon = IrisIcons.Search,
+                    onClick = { isHomeSearchVisible = !isHomeSearchVisible },
+                    contentDescription = "배송 검색",
+                    style = IconButtonStyle.Glass,
+                    tint = if (isHomeSearchVisible) colors.accent else Color.Unspecified
+                )
+                IrisIconButton(
+                    icon = ToraCustomIcons.BarcodeFrame.primary,
+                    onClick = {
+                        showQuickAddSheet = false
+                        onOpenScanner()
+                    },
+                    contentDescription = "바코드 스캔",
+                    style = IconButtonStyle.Glass
+                )
+            }
+            IrisIconButton(
+                icon = IrisIcons.Tune,
+                onClick = {
+                    showQuickAddSheet = false
+                    onOpenSettings()
+                },
+                contentDescription = "설정 및 백업",
+                style = IconButtonStyle.Glass
             )
         },
         bottomBar = {
-            val navSelectedIndex = when {
-                showQuickAddSheet -> 1
-                selectedTab == 0 -> 0
-                else -> 2
-            }
-            val currentTabIds = remember(state.shipments, selectedTab) {
-                if (selectedTab == 0) state.shipments.filter { !it.isArchived }.map { it.id }
-                else state.shipments.map { it.id }
-            }
-            val allSelectedInTab = currentTabIds.isNotEmpty() && currentTabIds.all { it in selectedIds }
-
-            AnimatedContent(
-                targetState = isSelectionMode,
-                transitionSpec = {
-                    val slideSpec = spring<IntOffset>(
-                        dampingRatio = 0.78f,
-                        stiffness = 420f
-                    )
-                    (slideInVertically(animationSpec = slideSpec) { it } + fadeIn(tween(180))) togetherWith
-                        (slideOutVertically(animationSpec = tween(160)) { it } + fadeOut(tween(140)))
-                },
-                label = "bottomBarSelectionTransition"
-            ) { selecting ->
-                if (selecting) {
-                    ToraFloatingSelectionBar(
-                        selectedCount = selectedIds.size,
-                        allSelected = allSelectedInTab,
-                        archiveLabel = if (selectedTab == 0) "보관" else "복원",
-                        showPinAction = selectedTab == 0,
-                        onToggleSelectAll = {
-                            if (allSelectedInTab) {
-                                selectedIds = emptySet()
-                            } else {
-                                selectedIds = currentTabIds.toSet()
+            if (isSelectionMode) {
+                val actions = buildList {
+                    add(
+                        ToolbarAction(
+                            label = if (allSelectedInTab) "해제" else "전체",
+                            icon = IrisIcons.Check,
+                            onClick = {
+                                selectedIds = if (allSelectedInTab) emptySet() else currentTabIds.toSet()
                             }
-                        },
-                        onPinSelected = {
-                            val targets = selectedIds
-                            val count = targets.size
-                            viewModel.togglePinShipments(targets)
-                            clearSelection()
-                            notify("${count}건의 고정 상태를 변경했어요")
-                        },
-                        onArchiveSelected = {
-                            val targets = selectedIds
-                            val count = targets.size
-                            val toArchived = selectedTab == 0
-                            viewModel.archiveShipments(targets, archived = toArchived)
-                            clearSelection()
-                            if (toArchived) {
-                                notifyWithUndo("${count}건을 보관함으로 이동했어요") {
-                                    viewModel.archiveShipments(targets, archived = false)
-                                }
-                            } else {
-                                notifyWithUndo("${count}건을 배송 목록으로 복원했어요") {
-                                    viewModel.archiveShipments(targets, archived = true)
-                                }
-                            }
-                        },
-                        onDeleteSelected = {
-                            if (selectedIds.isNotEmpty()) showBatchDeleteConfirm = true
-                        },
-                        onExitSelection = clearSelection
+                        )
                     )
-                } else {
-                    ToraBottomBar(
-                        items = listOf(
-                            ToraBottomBarItem(
-                                label = "배송",
-                                icon = ToraCustomIcons.ParcelBox,
-                                badgeCount = outForDeliveryCount
-                            ),
-                            ToraBottomBarItem(
-                                label = "등록",
-                                icon = SolarBoldDuotoneIcons.Add
-                            ),
-                            ToraBottomBarItem(
-                                label = "보관함",
-                                icon = ToraCustomIcons.ArchiveBox
+                    if (selectedTab == 0) {
+                        add(
+                            ToolbarAction(
+                                label = "고정",
+                                icon = SolarBoldDuotoneIcons.Pin.primary,
+                                enabled = selectedIds.isNotEmpty(),
+                                onClick = {
+                                    val targets = selectedIds
+                                    val count = targets.size
+                                    viewModel.togglePinShipments(targets)
+                                    clearSelection()
+                                    notify("${count}건의 고정 상태를 변경했어요")
+                                }
                             )
-                        ),
-                        selectedIndex = navSelectedIndex,
-                        onItemSelected = { idx ->
-                            when (idx) {
-                                0 -> {
-                                    showQuickAddSheet = false
-                                    if (selectedTab == 0) {
-                                        tabScope.launch {
-                                            homeListState.animateScrollToItem(0)
-                                            homeTopBarScrollState.expand()
-                                        }
-                                    } else {
-                                        clearSelection()
-                                        selectedTab = 0
+                        )
+                    }
+                    add(
+                        ToolbarAction(
+                            label = if (selectedTab == 0) "보관" else "복원",
+                            icon = ToraCustomIcons.ArchiveBox.primary,
+                            enabled = selectedIds.isNotEmpty(),
+                            onClick = {
+                                val targets = selectedIds
+                                val count = targets.size
+                                val toArchived = selectedTab == 0
+                                viewModel.archiveShipments(targets, archived = toArchived)
+                                clearSelection()
+                                if (toArchived) {
+                                    notifyWithUndo("${count}건을 보관함으로 이동했어요") {
+                                        viewModel.archiveShipments(targets, archived = false)
                                     }
-                                }
-                                1 -> {
-                                    focusManager.clearFocus()
-                                    showQuickAddSheet = true
-                                }
-                                2 -> {
-                                    showQuickAddSheet = false
-                                    if (selectedTab == 1) {
-                                        tabScope.launch {
-                                            archiveListState.animateScrollToItem(0)
-                                            archiveTopBarScrollState.expand()
-                                        }
-                                    } else {
-                                        clearSelection()
-                                        selectedTab = 1
+                                } else {
+                                    notifyWithUndo("${count}건을 배송 목록으로 복원했어요") {
+                                        viewModel.archiveShipments(targets, archived = true)
                                     }
                                 }
                             }
-                        }
+                        )
+                    )
+                    add(
+                        ToolbarAction(
+                            label = "삭제",
+                            icon = IrisIcons.Trash,
+                            enabled = selectedIds.isNotEmpty(),
+                            destructive = true,
+                            onClick = {
+                                if (selectedIds.isNotEmpty()) showBatchDeleteConfirm = true
+                            }
+                        )
+                    )
+                    add(
+                        ToolbarAction(
+                            label = "닫기",
+                            icon = IrisIcons.Close,
+                            onClick = clearSelection
+                        )
                     )
                 }
+                IrisFloatingToolbar(
+                    actions = actions,
+                    visible = true,
+                    moreLabel = "더보기"
+                )
+            } else {
+                IrisBottomNavPill(
+                    items = listOf(
+                        NavItem(
+                            label = "배송",
+                            icon = ToraCustomIcons.ParcelBox.primary,
+                            selectedIcon = ToraCustomIcons.ParcelBox.primary,
+                            badgeCount = outForDeliveryCount
+                        ),
+                        NavItem(
+                            label = "보관함",
+                            icon = ToraCustomIcons.ArchiveBox.primary,
+                            selectedIcon = ToraCustomIcons.ArchiveBox.primary
+                        )
+                    ),
+                    selectedIndex = selectedTab,
+                    onSelectedChange = { idx ->
+                        clearSelection()
+                        selectedTab = idx
+                    },
+                    onReselect = { idx ->
+                        tabScope.launch {
+                            if (idx == 0) homeListState.animateScrollToItem(0)
+                            else archiveListState.animateScrollToItem(0)
+                        }
+                    }
+                )
             }
-        }
-    ) {
+        },
+        floatingActionButton = if (!isSelectionMode) {
+            {
+                IrisRoundPlusButton(
+                    onClick = {
+                        focusManager.clearFocus()
+                        showQuickAddSheet = true
+                    },
+                    contentDescription = "송장 빠른 등록"
+                )
+            }
+        } else null
+    ) { scaffoldPadding ->
         Crossfade(
             targetState = selectedTab,
-            animationSpec = tween(ToraMotion.FeedbackMs, easing = ToraMotion.Easing),
+            animationSpec = tween(180, easing = IrisEasing.Standard),
             label = "mainTabCrossfade"
         ) { tab ->
             when (tab) {
                 0 -> HomeScreen(
                     listState = homeListState,
-                    topBarScrollState = homeTopBarScrollState,
+                    scaffoldPadding = scaffoldPadding,
+                    largeTitle = { LargeTitle() },
                     isSearchVisible = isHomeSearchVisible,
                     onCloseSearch = { isHomeSearchVisible = false },
                     state = state,
@@ -795,7 +747,8 @@ private fun MainTabsHost(
 
                 else -> ArchiveStatsScreen(
                     listState = archiveListState,
-                    topBarScrollState = archiveTopBarScrollState,
+                    scaffoldPadding = scaffoldPadding,
+                    largeTitle = { LargeTitle() },
                     state = state,
                     refreshingIds = refreshingIds,
                     onOpenShipmentDetail = onOpenDetail,
@@ -859,25 +812,36 @@ private fun MainTabsHost(
             state.shipments.firstOrNull { WaybillDetector.normalizeWaybill(it.waybillNumber) == sheetWaybill }
         } else null
     }
-    val typo = ToraTheme.typography
 
-    ToraBottomSheet(
-        show = showQuickAddSheet,
-        title = "송장 빠른 등록",
-        onDismissRequest = { showQuickAddSheet = false }
+    IrisBottomSheet(
+        visible = showQuickAddSheet,
+        onDismissRequest = { showQuickAddSheet = false },
+        showHandle = true
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
+                .padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            IrisText(
+                text = "송장 빠른 등록",
+                style = typo.title,
+                color = colors.content,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+            )
+
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ToraTextField(
+                IrisTextField(
                     value = quickSheetInput,
                     onValueChange = { quickSheetInput = it },
                     placeholder = "운송장 번호 또는 안내 문자 붙여넣기",
@@ -903,21 +867,22 @@ private fun MainTabsHost(
                             }
                         }
                     ),
-                    trailingIcon = {
-                        if (quickSheetInput.isNotEmpty()) {
-                            ToraIconButton(onClick = { quickSheetInput = "" }, size = 28.dp) {
-                                ToraMonoIcon(
-                                    icon = SolarBoldDuotoneIcons.Clear,
-                                    contentDescription = "지우기",
-                                    tint = colors.textMuted,
-                                    size = 16.dp
-                                )
-                            }
+                    trailing = if (quickSheetInput.isNotEmpty()) {
+                        {
+                            IrisIconButton(
+                                icon = IrisIcons.Close,
+                                onClick = { quickSheetInput = "" },
+                                contentDescription = "지우기",
+                                style = IconButtonStyle.Plain,
+                                size = 28.dp,
+                                tint = colors.contentTertiary
+                            )
                         }
-                    },
+                    } else null,
                     modifier = Modifier.weight(1f)
                 )
-                ToraIconButton(
+                IrisIconButton(
+                    icon = SolarBoldDuotoneIcons.Paste.primary,
                     onClick = {
                         val clip = clipboardManager.getText()?.text.orEmpty()
                         if (clip.isBlank()) {
@@ -926,15 +891,10 @@ private fun MainTabsHost(
                             quickSheetInput = clip
                         }
                     },
-                    size = 48.dp,
-                    containerColor = colors.brandSoft
-                ) {
-                    ToraDuotoneIcon(
-                        icon = SolarBoldDuotoneIcons.Paste,
-                        contentDescription = "붙여넣기",
-                        size = 20.dp
-                    )
-                }
+                    contentDescription = "붙여넣기",
+                    style = IconButtonStyle.Filled,
+                    size = 48.dp
+                )
             }
 
             AnimatedVisibility(
@@ -942,17 +902,17 @@ private fun MainTabsHost(
                 enter = ToraBoxMotion.expandEnter(),
                 exit = ToraBoxMotion.shrinkExit()
             ) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IrisChipRow(contentPadding = PaddingValues(horizontal = 16.dp)) {
                     item {
-                        ToraFilterChip(
-                            label = "자동 탐지",
+                        IrisChip(
+                            text = "자동 탐지",
                             selected = sheetSelectedCarrierId == null,
                             onClick = { sheetSelectedCarrierId = null }
                         )
                     }
                     items(sheetRecs, key = { it.carrier.id }) { rec ->
-                        ToraFilterChip(
-                            label = "${rec.carrier.shortName} ${rec.confidencePercent}%",
+                        IrisChip(
+                            text = "${rec.carrier.shortName} ${rec.confidencePercent}%",
                             selected = sheetSelectedCarrierId == rec.carrier.id,
                             onClick = { sheetSelectedCarrierId = rec.carrier.id }
                         )
@@ -967,36 +927,38 @@ private fun MainTabsHost(
             ) {
                 val dup = sheetDuplicate
                 if (dup != null) {
-                    Row(
+                    IrisCard(
+                        color = colors.surfaceElevated,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(ToraShapes.control)
-                            .background(colors.statusOutForDelivery.copy(alpha = 0.12f))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .padding(horizontal = 16.dp)
                     ) {
-                        BasicText(
-                            text = "이미 등록된 송장입니다",
-                            style = typo.labelMedium.copy(
-                                color = colors.statusOutForDelivery,
-                                fontWeight = FontWeight.Bold
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            IrisText(
+                                text = "이미 등록된 송장입니다",
+                                style = typo.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = statusColors.outForDelivery
                             )
-                        )
-                        ToraBadge(
-                            text = "상세 바로가기",
-                            backgroundColor = colors.surface,
-                            contentColor = colors.brandTextOnSoft,
-                            onClick = {
-                                showQuickAddSheet = false
-                                onOpenDetail(dup.id)
-                            }
-                        )
+                            ToraStatusPill(
+                                text = "상세 보기",
+                                backgroundColor = statusColors.accentSoft,
+                                contentColor = colors.accentText,
+                                onClick = {
+                                    showQuickAddSheet = false
+                                    onOpenDetail(dup.id)
+                                }
+                            )
+                        }
                     }
                 }
             }
 
-            ToraButton(
+            IrisPrimaryButton(
                 text = if (isProbing) "조회 중..." else "조회 및 등록",
                 enabled = !isProbing && sheetWaybill.length >= 6,
                 onClick = {
@@ -1016,44 +978,47 @@ private fun MainTabsHost(
                         }
                     }
                 },
-                variant = ToraButtonVariant.Primary,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
             )
 
-            ToraDivider()
+            IrisDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ToraButton(
-                    text = "바코드 스캔",
-                    leadingIcon = ToraCustomIcons.BarcodeFrame,
+                IrisSecondaryButton(
+                    text = "바코드",
+                    leadingIcon = ToraCustomIcons.BarcodeFrame.primary,
                     onClick = {
                         showQuickAddSheet = false
                         onOpenScanner()
                     },
-                    variant = ToraButtonVariant.Secondary,
+                    containerColor = colors.surfaceElevated,
                     modifier = Modifier.weight(1f)
                 )
-                ToraButton(
+                IrisSecondaryButton(
                     text = "문자 분석",
-                    leadingIcon = ToraCustomIcons.SmsParseBubble,
+                    leadingIcon = ToraCustomIcons.SmsParseBubble.primary,
                     onClick = {
                         showQuickAddSheet = false
                         onOpenSmartDetect()
                     },
-                    variant = ToraButtonVariant.Secondary,
+                    containerColor = colors.surfaceElevated,
                     modifier = Modifier.weight(1f)
                 )
-                ToraButton(
+                IrisSecondaryButton(
                     text = "직접 입력",
-                    leadingIcon = ToraCustomIcons.WaybillSlip,
+                    leadingIcon = ToraCustomIcons.WaybillSlip.primary,
                     onClick = {
                         showQuickAddSheet = false
                         onOpenAdd(sheetWaybill.ifBlank { null }, sheetSelectedCarrierId ?: sheetParsed.carrierHintId)
                     },
-                    variant = ToraButtonVariant.Secondary,
+                    containerColor = colors.surfaceElevated,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -1108,76 +1073,56 @@ private fun MainTabsHost(
 @Composable
 private fun SettingsScreenHost(
     viewModel: ToraBoxViewModel,
-    snackbarHostState: ToraSnackbarHostState,
     notify: (String) -> Unit,
     onOpenCarrierDirectory: () -> Unit,
     onBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val updateUiState by viewModel.updateUiState.collectAsStateWithLifecycle()
-    val colors = ToraTheme.colors
 
-    ToraScaffold(
-        snackbarHost = { ToraSnackbarHost(hostState = snackbarHostState) },
-        topBar = {
-            ToraCompactTopBar(
-                title = "설정",
-                navigationIcon = {
-                    ToraIconButton(onClick = onBack) {
-                        ToraMonoIcon(
-                            icon = SolarBoldDuotoneIcons.Back,
-                            contentDescription = "뒤로가기",
-                            tint = colors.textPrimary,
-                            size = 22.dp
-                        )
-                    }
-                }
-            )
-        }
-    ) {
-        MoreSettingsScreen(
-            state = state,
-            updateUiState = updateUiState,
-            onUpdateTheme = viewModel::updateTheme,
-            onUpdateAmoledBlack = viewModel::updateAmoledBlackEnabled,
-            onUpdateWideDualLayout = viewModel::updateWideDualLayout,
-            onOpenCarrierDirectory = onOpenCarrierDirectory,
-            onUpdateAutoRefreshOnLaunch = viewModel::updateAutoRefreshOnLaunch,
-            onUpdateAutoDetectClipboard = viewModel::updateAutoDetectClipboard,
-            onUpdateAutoArchiveDays = viewModel::updateAutoArchiveDeliveredDays,
-            onUpdateBackgroundSync = viewModel::updateBackgroundSync,
-            onUpdateLiveUpdatesEnabled = viewModel::updateLiveUpdatesEnabled,
-            onUpdateAutoCaptureNotifications = viewModel::updateAutoCaptureNotifications,
-            onUpdateAutoCaptureRegisterImmediately = viewModel::updateAutoCaptureRegisterImmediately,
-            onToggleCapturePackage = viewModel::toggleCapturePackage,
-            onUpdateQuietHours = viewModel::updateQuietHours,
-            onToggleNotifyPhase = viewModel::toggleNotifyPhase,
-            onUpdateNotifyAnomalies = viewModel::updateNotifyAnomalies,
-            onUpdatePersonalCustomsCode = viewModel::updatePersonalCustomsCode,
-            onUpdateBiometricLock = viewModel::updateBiometricLock,
-            onUpdateSwipeActions = viewModel::updateSwipeActions,
-            onUpdateDoorLockHint = viewModel::updateDoorLockHint,
-            onUpdateAutoLocalBackup = viewModel::updateAutoLocalBackupEnabled,
-            onListLocalSnapshots = viewModel::listLocalSnapshots,
-            onCreateLocalSnapshot = viewModel::createManualLocalSnapshot,
-            onRestoreLocalSnapshot = viewModel::restoreLocalSnapshot,
-            onUpdateSweetTrackerApiKey = viewModel::updateSweetTrackerApiKey,
-            onUpdateCustomTrackerEndpoint = viewModel::updateCustomTrackerEndpoint,
-            onLoadSampleShipments = viewModel::loadSampleShipments,
-            onExportJson = { viewModel.exportBackupJson(includeSecrets = false) },
-            onPreviewBackupJson = viewModel::previewBackupJson,
-            onImportJson = viewModel::importBackupJson,
-            onResetAllData = viewModel::resetAllData,
-            onCheckForUpdate = { viewModel.checkForUpdate(manual = true, onFeedback = notify) },
-            onNotify = notify
-        )
+    MoreSettingsScreen(
+        state = state,
+        updateUiState = updateUiState,
+        onBack = onBack,
+        onUpdateTheme = viewModel::updateTheme,
+        onUpdateAmoledBlack = viewModel::updateAmoledBlackEnabled,
+        onUpdateWideDualLayout = viewModel::updateWideDualLayout,
+        onOpenCarrierDirectory = onOpenCarrierDirectory,
+        onUpdateAutoRefreshOnLaunch = viewModel::updateAutoRefreshOnLaunch,
+        onUpdateAutoDetectClipboard = viewModel::updateAutoDetectClipboard,
+        onUpdateAutoArchiveDays = viewModel::updateAutoArchiveDeliveredDays,
+        onUpdateBackgroundSync = viewModel::updateBackgroundSync,
+        onUpdateLiveUpdatesEnabled = viewModel::updateLiveUpdatesEnabled,
+        onUpdateAutoCaptureNotifications = viewModel::updateAutoCaptureNotifications,
+        onUpdateAutoCaptureRegisterImmediately = viewModel::updateAutoCaptureRegisterImmediately,
+        onToggleCapturePackage = viewModel::toggleCapturePackage,
+        onUpdateQuietHours = viewModel::updateQuietHours,
+        onToggleNotifyPhase = viewModel::toggleNotifyPhase,
+        onUpdateNotifyAnomalies = viewModel::updateNotifyAnomalies,
+        onUpdatePersonalCustomsCode = viewModel::updatePersonalCustomsCode,
+        onUpdateBiometricLock = viewModel::updateBiometricLock,
+        onUpdateSwipeActions = viewModel::updateSwipeActions,
+        onUpdateDoorLockHint = viewModel::updateDoorLockHint,
+        onUpdateAutoLocalBackup = viewModel::updateAutoLocalBackupEnabled,
+        onListLocalSnapshots = viewModel::listLocalSnapshots,
+        onCreateLocalSnapshot = viewModel::createManualLocalSnapshot,
+        onRestoreLocalSnapshot = viewModel::restoreLocalSnapshot,
+        onUpdateSweetTrackerApiKey = viewModel::updateSweetTrackerApiKey,
+        onUpdateCustomTrackerEndpoint = viewModel::updateCustomTrackerEndpoint,
+        onLoadSampleShipments = viewModel::loadSampleShipments,
+        onExportJson = { viewModel.exportBackupJson(includeSecrets = false) },
+        onPreviewBackupJson = viewModel::previewBackupJson,
+        onImportJson = viewModel::importBackupJson,
+        onResetAllData = viewModel::resetAllData,
+        onCheckForUpdate = { viewModel.checkForUpdate(manual = true, onFeedback = notify) },
+        onNotify = notify
+    )
 
-        AppUpdateDialog(
-            uiState = updateUiState,
-            onDismiss = viewModel::dismissUpdateDialog,
-            onStartDownload = viewModel::startUpdateDownloadAndInstall,
-            onRetryInstall = viewModel::retryApkInstall,
-            onOpenPermissionSettings = viewModel::openInstallUnknownSourcesSettings
-        )
-    }
+    AppUpdateDialog(
+        uiState = updateUiState,
+        onDismiss = viewModel::dismissUpdateDialog,
+        onStartDownload = viewModel::startUpdateDownloadAndInstall,
+        onRetryInstall = viewModel::retryApkInstall,
+        onOpenPermissionSettings = viewModel::openInstallUnknownSourcesSettings
+    )
 }

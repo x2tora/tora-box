@@ -21,23 +21,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.animation.doOnEnd
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -47,16 +42,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.x2tora.torabox.model.ThemeOption
 import com.x2tora.torabox.notification.NotificationHelper
 import com.x2tora.torabox.security.BiometricAuthHelper
-import com.x2tora.torabox.ui.designsystem.ToraButton
-import com.x2tora.torabox.ui.designsystem.ToraButtonVariant
-import com.x2tora.torabox.ui.designsystem.ToraCard
-import com.x2tora.torabox.ui.designsystem.ToraShapes
-import com.x2tora.torabox.ui.designsystem.ToraTheme
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.screens.MainScaffoldScreen
 import com.x2tora.torabox.ui.theme.ToraBoxTheme
+import com.x2tora.torabox.ui.theme.ToraStatusTheme
 import com.x2tora.torabox.viewmodel.ToraBoxViewModel
+import dev.irisui.buttons.IrisPrimaryButton
+import dev.irisui.content.IrisCard
+import dev.irisui.core.IrisText
+import dev.irisui.core.IrisTheme
 
 class MainActivity : FragmentActivity() {
     private var pendingSharedText by mutableStateOf<String?>(null)
@@ -106,7 +101,6 @@ class MainActivity : FragmentActivity() {
                 ThemeOption.DARK -> true
             }
 
-            val view = LocalView.current
             DisposableEffect(effectiveDark) {
                 enableEdgeToEdge(
                     statusBarStyle = if (effectiveDark) {
@@ -127,12 +121,6 @@ class MainActivity : FragmentActivity() {
                     }
                 )
                 onDispose {}
-            }
-            SideEffect {
-                WindowCompat.getInsetsController(window, view).apply {
-                    isAppearanceLightStatusBars = !effectiveDark
-                    isAppearanceLightNavigationBars = !effectiveDark
-                }
             }
 
             ToraBoxTheme(
@@ -168,16 +156,18 @@ class MainActivity : FragmentActivity() {
                 }
 
                 if (needsLock) {
-                    val colors = ToraTheme.colors
-                    val typo = ToraTheme.typography
+                    val colors = IrisTheme.colors
+                    val statusColors = ToraStatusTheme.colors
+                    val typo = IrisTheme.typography
+                    val shapes = IrisTheme.shapes
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(colors.canvas)
+                            .background(colors.background)
                             .padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        ToraCard(
+                        IrisCard(
                             modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth(),
                             contentPadding = PaddingValues(24.dp)
                         ) {
@@ -189,31 +179,32 @@ class MainActivity : FragmentActivity() {
                                 Box(
                                     modifier = Modifier
                                         .size(60.dp)
-                                        .clip(ToraShapes.card)
-                                        .background(colors.brandSoft),
+                                        .clip(shapes.card)
+                                        .background(statusColors.accentSoft),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     ToraDuotoneIcon(
                                         icon = SolarBoldDuotoneIcons.Lock,
                                         contentDescription = null,
-                                        size = 30.dp
+                                        size = 30.dp,
+                                        primaryColor = colors.accent,
+                                        secondaryColor = colors.accent,
+                                        secondaryAlpha = 0.35f
                                     )
                                 }
-                                BasicText(
+                                IrisText(
                                     text = "토라박스 잠금됨",
-                                    style = typo.titleMedium.copy(
-                                        color = colors.textPrimary,
-                                        textAlign = TextAlign.Center
-                                    )
+                                    style = typo.title,
+                                    color = colors.content,
+                                    textAlign = TextAlign.Center
                                 )
-                                BasicText(
+                                IrisText(
                                     text = "등록된 생체인증 또는 기기 비밀번호로 잠금을 해제하세요",
-                                    style = typo.bodyMedium.copy(
-                                        color = colors.textSecondary,
-                                        textAlign = TextAlign.Center
-                                    )
+                                    style = typo.bodySmall,
+                                    color = colors.contentSecondary,
+                                    textAlign = TextAlign.Center
                                 )
-                                ToraButton(
+                                IrisPrimaryButton(
                                     text = "잠금 해제",
                                     onClick = {
                                         BiometricAuthHelper.authenticate(
@@ -222,7 +213,6 @@ class MainActivity : FragmentActivity() {
                                             onError = {}
                                         )
                                     },
-                                    variant = ToraButtonVariant.Primary,
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }

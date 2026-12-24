@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.x2tora.torabox.ui.designsystem.ToraTheme
+import dev.irisui.core.IrisTheme
 
 @Immutable
 data class ToraIconSpec(
@@ -63,9 +63,9 @@ fun ToraDuotoneIcon(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     size: Dp = 24.dp,
-    primaryColor: Color = ToraTheme.colors.iconPrimary,
-    secondaryColor: Color = ToraTheme.colors.iconSecondary,
-    secondaryAlpha: Float = ToraTheme.colors.iconSecondaryAlpha
+    primaryColor: Color = IrisTheme.colors.content,
+    secondaryColor: Color = IrisTheme.colors.accent,
+    secondaryAlpha: Float = 0.40f
 ) {
     Box(
         modifier = modifier.size(size),
