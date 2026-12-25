@@ -38,6 +38,7 @@ import com.x2tora.torabox.model.ExtractedWaybillNotice
 import com.x2tora.torabox.ui.components.EmptyDataBanner
 import com.x2tora.torabox.ui.designsystem.ToraCompactRouteTrack
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
+import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
@@ -57,8 +58,8 @@ import dev.irisui.effects.rememberIrisFlingBehavior
 import dev.irisui.inputs.IrisCheckbox
 import dev.irisui.inputs.IrisTextField
 import dev.irisui.navigation.IrisBackButton
-import dev.irisui.navigation.IrisLargeTitleScaffold
-import dev.irisui.navigation.titleScrollOffset
+import dev.irisui.navigation.IrisScaffold
+import dev.irisui.navigation.IrisTopBar
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -93,15 +94,18 @@ fun SmartDetectScreen(
 
     val wideDualEnabled = LocalWideDualLayoutEnabled.current
 
-    IrisLargeTitleScaffold(
-        title = "문자 · 알림톡 분석기",
-        scrollOffset = listState.titleScrollOffset(),
-        navigationIcon = { IrisBackButton(onBack) }
+    IrisScaffold(
+        topBar = {
+            IrisTopBar(
+                title = "문자 · 알림톡 분석기",
+                navigationIcon = { IrisBackButton(onBack) }
+            )
+        },
+        topBlurAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) }
     ) { padding ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isDualColumn = wideDualEnabled && maxWidth >= 600.dp
             val singleSidePad = ((maxWidth - 600.dp) / 2f).coerceAtLeast(16.dp)
-            val headerPad = (singleSidePad - 16.dp).coerceAtLeast(0.dp)
 
             val inputContent: LazyListScope.() -> Unit = {
                 item(key = "analyzer_input") {
@@ -438,33 +442,33 @@ fun SmartDetectScreen(
             }
 
             if (isDualColumn) {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    Box(Modifier.padding(top = padding.calculateTopPadding())) {
-                        LargeTitle()
-                    }
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(20.dp)
-                    ) {
-                        LazyColumn(
-                            state = listState,
-                            flingBehavior = rememberIrisFlingBehavior(),
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                            contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 32.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            content = inputContent
-                        )
-                        LazyColumn(
-                            flingBehavior = rememberIrisFlingBehavior(),
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                            contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 32.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            content = recommendationsContent
-                        )
-                    }
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    LazyColumn(
+                        state = listState,
+                        flingBehavior = rememberIrisFlingBehavior(),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        contentPadding = PaddingValues(
+                            top = padding.calculateTopPadding() + 10.dp,
+                            bottom = padding.calculateBottomPadding() + 32.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        content = inputContent
+                    )
+                    LazyColumn(
+                        flingBehavior = rememberIrisFlingBehavior(),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        contentPadding = PaddingValues(
+                            top = padding.calculateTopPadding() + 10.dp,
+                            bottom = padding.calculateBottomPadding() + 32.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        content = recommendationsContent
+                    )
                 }
             } else {
                 LazyColumn(
@@ -474,16 +478,11 @@ fun SmartDetectScreen(
                     contentPadding = PaddingValues(
                         start = singleSidePad,
                         end = singleSidePad,
-                        top = padding.calculateTopPadding(),
+                        top = padding.calculateTopPadding() + 10.dp,
                         bottom = padding.calculateBottomPadding() + 32.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    item(key = "large_title") {
-                        Box(Modifier.padding(horizontal = headerPad)) {
-                            LargeTitle()
-                        }
-                    }
                     inputContent()
                     recommendationsContent()
                 }

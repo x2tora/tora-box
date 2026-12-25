@@ -86,7 +86,6 @@ import dev.irisui.popups.IrisPopupMenuBox
 fun HomeScreen(
     listState: LazyListState,
     scaffoldPadding: PaddingValues,
-    largeTitle: @Composable () -> Unit,
     state: ToraBoxDataState,
     refreshingIds: Set<String>,
     isProbing: Boolean,
@@ -254,17 +253,11 @@ fun HomeScreen(
                 flingBehavior = rememberIrisFlingBehavior(),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    top = scaffoldPadding.calculateTopPadding(),
+                    top = scaffoldPadding.calculateTopPadding() + 6.dp,
                     bottom = scaffoldPadding.calculateBottomPadding() + 16.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                item(key = "large_title") {
-                    Box(Modifier.padding(horizontal = (sidePad - 16.dp).coerceAtLeast(0.dp))) {
-                        largeTitle()
-                    }
-                }
-
                 item(key = "home_inline_search") {
                     AnimatedVisibility(
                         visible = isSearchVisible || searchQuery.isNotEmpty(),
@@ -635,6 +628,7 @@ fun HomeScreen(
                                         text = "완료 ${deliveredCount}건 보관",
                                         backgroundColor = statusColors.delivered.copy(alpha = 0.14f),
                                         contentColor = statusColors.delivered,
+                                        minHeight = 32.dp,
                                         onClick = onArchiveAllDelivered
                                     )
                                 }
@@ -674,7 +668,7 @@ fun HomeScreen(
                             EmptyDataBanner(
                                 icon = ToraCustomIcons.ParcelBox,
                                 title = "추적 중인 택배가 없습니다",
-                                subtitle = "우측 하단 '+' 버튼을 누르거나 바코드를 스캔해\n택배사와 배송 현황을 자동으로 불러오세요",
+                                subtitle = "하단 '등록' 버튼을 누르거나 바코드를 스캔해\n택배사와 배송 현황을 자동으로 불러오세요",
                                 actionLabel = "송장 등록하기",
                                 onAction = { onOpenAddWithPrefill(null, null) },
                                 secondaryActionLabel = "샘플 배송 3건으로 둘러보기",

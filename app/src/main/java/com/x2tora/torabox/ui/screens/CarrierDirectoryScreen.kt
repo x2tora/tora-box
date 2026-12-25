@@ -37,6 +37,7 @@ import com.x2tora.torabox.model.CarrierInfo
 import com.x2tora.torabox.ui.components.EmptyDataBanner
 import com.x2tora.torabox.ui.designsystem.ToraStageRouteStepper
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
+import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
@@ -55,8 +56,8 @@ import dev.irisui.inputs.IrisSearchBar
 import dev.irisui.navigation.IrisBackButton
 import dev.irisui.navigation.IrisChip
 import dev.irisui.navigation.IrisChipRow
-import dev.irisui.navigation.IrisLargeTitleScaffold
-import dev.irisui.navigation.titleScrollOffset
+import dev.irisui.navigation.IrisScaffold
+import dev.irisui.navigation.IrisTopBar
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -85,11 +86,14 @@ fun CarrierDirectoryScreen(
 
     val wideDualEnabled = LocalWideDualLayoutEnabled.current
 
-    IrisLargeTitleScaffold(
-        title = "지원 택배사 도감",
-        subtitle = "전체 ${KoreanCarrierCatalog.allCarriers.size}개 국내·해외 택배사",
-        scrollOffset = listState.titleScrollOffset(),
-        navigationIcon = { IrisBackButton(onBack) }
+    IrisScaffold(
+        topBar = {
+            IrisTopBar(
+                title = "지원 택배사 도감",
+                navigationIcon = { IrisBackButton(onBack) }
+            )
+        },
+        topBlurAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) }
     ) { padding ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isDualColumn = wideDualEnabled && maxWidth >= 600.dp
@@ -101,17 +105,11 @@ fun CarrierDirectoryScreen(
                 flingBehavior = rememberIrisFlingBehavior(),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    top = padding.calculateTopPadding(),
+                    top = padding.calculateTopPadding() + 10.dp,
                     bottom = padding.calculateBottomPadding() + 32.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                item(key = "large_title") {
-                    Box(Modifier.padding(horizontal = headerPad)) {
-                        LargeTitle()
-                    }
-                }
-
                 item(key = "directory_search") {
                     Box(Modifier.padding(horizontal = sidePad)) {
                         IrisSearchBar(
@@ -364,12 +362,14 @@ private fun CarrierDirectoryCard(
                         if (carrier.phone.isNotBlank()) {
                             IrisSecondaryButton(
                                 text = "전화 ${carrier.phone}",
+                                compact = true,
                                 onClick = { onDialPhone(carrier.phone) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
                         IrisPrimaryButton(
                             text = "이 택배사로 등록",
+                            compact = true,
                             onClick = { onAddWithCarrier(carrier.id) },
                             modifier = Modifier.weight(1.2f)
                         )

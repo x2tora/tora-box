@@ -48,6 +48,7 @@ import com.x2tora.torabox.notification.ToraBoxNotificationListenerService
 import com.x2tora.torabox.security.BiometricAuthHelper
 import com.x2tora.torabox.ui.components.AppUpdateUiState
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
+import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
@@ -67,8 +68,8 @@ import dev.irisui.inputs.IrisNumberPicker
 import dev.irisui.inputs.IrisSwitch
 import dev.irisui.inputs.IrisUnderlineTextField
 import dev.irisui.navigation.IrisBackButton
-import dev.irisui.navigation.IrisLargeTitleScaffold
-import dev.irisui.navigation.titleScrollOffset
+import dev.irisui.navigation.IrisScaffold
+import dev.irisui.navigation.IrisTopBar
 import dev.irisui.popups.IrisDialog
 import dev.irisui.popups.IrisDialogContainer
 import dev.irisui.popups.IrisInputDialog
@@ -194,10 +195,14 @@ fun MoreSettingsScreen(
         }
     }
 
-    IrisLargeTitleScaffold(
-        title = "설정",
-        scrollOffset = listState.titleScrollOffset(),
-        navigationIcon = { IrisBackButton(onBack) }
+    IrisScaffold(
+        topBar = {
+            IrisTopBar(
+                title = "설정",
+                navigationIcon = { IrisBackButton(onBack) }
+            )
+        },
+        topBlurAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) }
     ) { padding ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val sidePad = ((maxWidth - 620.dp) / 2f).coerceAtLeast(16.dp)
@@ -208,21 +213,15 @@ fun MoreSettingsScreen(
                 flingBehavior = rememberIrisFlingBehavior(),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    top = padding.calculateTopPadding(),
+                    top = padding.calculateTopPadding() + 10.dp,
                     bottom = padding.calculateBottomPadding() + 36.dp
                 )
             ) {
-                item(key = "large_title") {
-                    Box(Modifier.padding(horizontal = headerPad)) {
-                        LargeTitle()
-                    }
-                }
-
                 // 1. 화면 · 테마 설정
                 item(key = "sec_theme") {
                     IrisSectionHeader("화면 · 테마 설정", topPadding = 12.dp, modifier = Modifier.padding(horizontal = headerPad))
                     IrisGroupedList(
-                        dividerStart = 64.dp,
+                        dividerStart = 68.dp,
                         modifier = Modifier.padding(horizontal = sidePad)
                     ) {
                         item {
@@ -313,7 +312,7 @@ fun MoreSettingsScreen(
                 item(key = "sec_tracking") {
                     IrisSectionHeader("배송 조회 · 확장 API", modifier = Modifier.padding(horizontal = headerPad))
                     IrisGroupedList(
-                        dividerStart = 64.dp,
+                        dividerStart = 68.dp,
                         modifier = Modifier.padding(horizontal = sidePad)
                     ) {
                         item {
@@ -475,7 +474,7 @@ fun MoreSettingsScreen(
                 item(key = "sec_notifications") {
                     IrisSectionHeader("알림 자동 수집 · 스마트 알림", modifier = Modifier.padding(horizontal = headerPad))
                     IrisGroupedList(
-                        dividerStart = 64.dp,
+                        dividerStart = 68.dp,
                         modifier = Modifier.padding(horizontal = sidePad)
                     ) {
                         item {
@@ -656,7 +655,7 @@ fun MoreSettingsScreen(
                 item(key = "sec_security") {
                     IrisSectionHeader("보안 · 해외직구 · 편의 동작", modifier = Modifier.padding(horizontal = headerPad))
                     IrisGroupedList(
-                        dividerStart = 64.dp,
+                        dividerStart = 68.dp,
                         modifier = Modifier.padding(horizontal = sidePad)
                     ) {
                         item {
@@ -766,7 +765,7 @@ fun MoreSettingsScreen(
                 item(key = "sec_backup") {
                     IrisSectionHeader("백업 및 데이터", modifier = Modifier.padding(horizontal = headerPad))
                     IrisGroupedList(
-                        dividerStart = 64.dp,
+                        dividerStart = 68.dp,
                         modifier = Modifier.padding(horizontal = sidePad)
                     ) {
                         item {
@@ -840,7 +839,7 @@ fun MoreSettingsScreen(
                 item(key = "sec_info") {
                     IrisSectionHeader("앱 정보 및 라이선스", modifier = Modifier.padding(horizontal = headerPad))
                     IrisGroupedList(
-                        dividerStart = 64.dp,
+                        dividerStart = 68.dp,
                         modifier = Modifier.padding(horizontal = sidePad)
                     ) {
                         item {

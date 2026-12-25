@@ -84,7 +84,6 @@ fun ArchiveStatsScreen(
     onOpenShipmentDetail: (String) -> Unit,
     onRefreshShipment: (String) -> Unit,
     scaffoldPadding: PaddingValues = PaddingValues(0.dp),
-    largeTitle: @Composable () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     onNotify: (String) -> Unit = {},
     onRefreshAllActive: () -> Unit = {},
@@ -218,17 +217,11 @@ fun ArchiveStatsScreen(
                 flingBehavior = rememberIrisFlingBehavior(),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    top = scaffoldPadding.calculateTopPadding(),
+                    top = scaffoldPadding.calculateTopPadding() + 6.dp,
                     bottom = scaffoldPadding.calculateBottomPadding() + 16.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                item(key = "large_title") {
-                    Box(Modifier.padding(horizontal = (sidePad - 16.dp).coerceAtLeast(0.dp))) {
-                        largeTitle()
-                    }
-                }
-
                 item(key = "archive_mode_switch") {
                     Box(Modifier.padding(horizontal = sidePad)) {
                         IrisSegmentedTabs(
@@ -282,6 +275,7 @@ fun ArchiveStatsScreen(
                                         text = "CSV 내보내기",
                                         backgroundColor = statusColors.accentSoft,
                                         contentColor = colors.accentText,
+                                        minHeight = 32.dp,
                                         onClick = {
                                             ShipmentCsvExporter.exportAndShareCsv(context, allShipments)
                                                 .onFailure { onNotify("CSV 파일을 생성하지 못했습니다") }

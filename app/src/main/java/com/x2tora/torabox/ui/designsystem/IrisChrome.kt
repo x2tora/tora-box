@@ -1,0 +1,428 @@
+package com.x2tora.torabox.ui.designsystem
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
+import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
+import com.x2tora.torabox.ui.theme.ToraStatusTheme
+import dev.irisui.buttons.IconButtonStyle
+import dev.irisui.buttons.IrisIconButton
+import dev.irisui.core.IrisIcon
+import dev.irisui.core.IrisIcons
+import dev.irisui.core.IrisText
+import dev.irisui.core.IrisTheme
+import dev.irisui.effects.Backdrop
+import dev.irisui.effects.GlassDefaults
+import dev.irisui.effects.LocalBackdrop
+import dev.irisui.effects.TouchDragAxes
+import dev.irisui.effects.buttonRim
+import dev.irisui.effects.glass
+import dev.irisui.effects.irisClickable
+import dev.irisui.effects.softShadow
+import dev.irisui.effects.touchGlow
+import dev.irisui.effects.touchMotion
+
+/**
+ * Returns a smooth pixel scroll offset for compact headers and progressive top-bar blur,
+ * skipping any leading 0px-height item (such as a collapsed AnimatedVisibility search bar).
+ */
+fun LazyListState.smoothHeaderScrollPx(): Float {
+    val visible = layoutInfo.visibleItemsInfo
+    val firstNonZero = visible.firstOrNull { it.size > 0 } ?: return 0f
+    return if (firstNonZero.index <= 1) {
+        (-firstNonZero.offset).coerceAtLeast(0).toFloat()
+    } else {
+        10_000f
+    }
+}
+
+/**
+ * Compact single-row collapsing header matching v4.2.0's structure with ColorOS 17 styling.
+ * Transparent background relies on [dev.irisui.navigation.IrisScaffold]'s ProgressiveBlur.
+ */
+@Composable
+fun IrisCollapsingTopBar(
+    title: String,
+    scrollPx: () -> Float,
+    modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    val density = LocalDensity.current
+    val collapseRangePx = with(density) { 44.dp.toPx() }
+    val f = (scrollPx() / collapseRangePx).coerceIn(0f, 1f)
+    val titleSizeSp = (25f - 7f * f).sp
+    val lineHeightSp = (31f - 7f * f).sp
+    val barHeight = (56f - 4f * f).dp
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(barHeight)
+            .padding(start = 20.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IrisText(
+            text = title,
+            style = IrisTheme.typography.topBarTitle.copy(
+                fontSize = titleSizeSp,
+                lineHeight = lineHeightSp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.4f + 0.2f * f).sp
+            ),
+            color = IrisTheme.colors.content,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            content = actions
+        )
+    }
+}
+
+/**
+ * v4.2.0's 3-slot balanced bottom navigation bar (배송 | + 등록 | 보관함)
+ * rendered inside a single ColorOS 17 floating glass pill.
+ */
+@Composable
+fun IrisToraBottomBar(
+    selectedTab: Int,
+    outForDeliveryCount: Int,
+    onSelectHome: () -> Unit,
+    onOpenQuickAdd: () -> Unit,
+    onSelectArchive: () -> Unit,
+    modifier: Modifier = Modifier,
+    backdrop: Backdrop? = LocalBackdrop.current
+) {
+    val colors = IrisTheme.colors
+    val shape = IrisTheme.shapes.pill
+    val homeSelected = selectedTab == 0
+    val archiveSelected = selectedTab == 1
+
+    val homeTint by animateColorAsState(
+        targetValue = if (homeSelected) colors.content else colors.contentVariant,
+        label = "homeNavTint"
+    )
+    val archiveTint by animateColorAsState(
+        targetValue = if (archiveSelected) colors.content else colors.contentVariant,
+        label = "archiveNavTint"
+    )
+
+    val centerBrush = Brush.verticalGradient(
+        listOf(lerp(colors.accent, Color.White, 0.04f), lerp(colors.accent, Color.White, 0.16f))
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(60.dp)
+            .then(
+                if (!colors.isDark) {
+                    Modifier.softShadow(
+                        shape = shape,
+                        blur = 16.dp,
+                        color = Color.Black.copy(alpha = 0.09f),
+                        offsetY = 4.dp
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .touchMotion(shape = shape, yieldToConsumers = false, highlightAlpha = 0f)
+            .glass(shape, GlassDefaults.bottomBar(), backdrop)
+            .clip(shape)
+            .touchGlow(strength = 0.135f, radius = 140.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight()
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(shape)
+                    .irisClickable(onClick = onSelectHome, role = Role.Tab),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    IrisIcon(
+                        imageVector = ToraCustomIcons.ParcelBox.primary,
+                        contentDescription = "배송",
+                        tint = homeTint,
+                        size = 22.dp
+                    )
+                    if (outForDeliveryCount > 0) {
+                        val badgeLabel = if (outForDeliveryCount > 99) "99+" else outForDeliveryCount.toString()
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = 9.dp, y = (-4).dp)
+                                .defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
+                                .background(colors.destructiveContainer, shape)
+                                .padding(horizontal = if (badgeLabel.length > 1) 4.dp else 0.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            IrisText(
+                                text = badgeLabel,
+                                style = IrisTheme.typography.tabLabel.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(1.dp))
+                IrisText(
+                    text = "배송",
+                    style = IrisTheme.typography.tabLabel.copy(
+                        fontWeight = if (homeSelected) FontWeight.Bold else FontWeight.Medium
+                    ),
+                    color = homeTint,
+                    maxLines = 1
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .height(42.dp)
+                    .touchMotion(shape = shape, dragAxes = TouchDragAxes.None, highlightAlpha = 0f)
+                    .clip(shape)
+                    .background(centerBrush)
+                    .buttonRim(shape, 0.30f)
+                    .touchGlow(strength = 0.28f)
+                    .irisClickable(onClick = onOpenQuickAdd, role = Role.Button)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    IrisIcon(
+                        imageVector = IrisIcons.Plus,
+                        contentDescription = null,
+                        tint = colors.onAccent,
+                        size = 18.dp
+                    )
+                    IrisText(
+                        text = "등록",
+                        style = IrisTheme.typography.label.copy(
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = colors.onAccent,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(shape)
+                    .irisClickable(onClick = onSelectArchive, role = Role.Tab),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                IrisIcon(
+                    imageVector = ToraCustomIcons.ArchiveBox.primary,
+                    contentDescription = "보관함",
+                    tint = archiveTint,
+                    size = 22.dp
+                )
+                Spacer(modifier = Modifier.height(1.dp))
+                IrisText(
+                    text = "보관함",
+                    style = IrisTheme.typography.tabLabel.copy(
+                        fontWeight = if (archiveSelected) FontWeight.Bold else FontWeight.Medium
+                    ),
+                    color = archiveTint,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Multi-select floating glass pill restoring v4.2.0's all-visible actions
+ * (선택 건수 · 전체/해제 · 고정 · 보관/복원 · 삭제) with ColorOS 17 glass styling.
+ */
+@Composable
+fun IrisSelectionBar(
+    selectedCount: Int,
+    allSelected: Boolean,
+    archiveLabel: String,
+    showPinAction: Boolean,
+    onToggleSelectAll: () -> Unit,
+    onPinSelected: () -> Unit,
+    onArchiveSelected: () -> Unit,
+    onDeleteSelected: () -> Unit,
+    onExitSelection: () -> Unit,
+    modifier: Modifier = Modifier,
+    backdrop: Backdrop? = LocalBackdrop.current
+) {
+    val colors = IrisTheme.colors
+    val statusColors = ToraStatusTheme.colors
+    val shape = IrisTheme.shapes.pill
+    val hasSelection = selectedCount > 0
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(60.dp)
+            .then(
+                if (!colors.isDark) {
+                    Modifier.softShadow(
+                        shape = shape,
+                        blur = 16.dp,
+                        color = Color.Black.copy(alpha = 0.09f),
+                        offsetY = 4.dp
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .glass(shape, GlassDefaults.bottomBar(), backdrop)
+            .clip(shape)
+            .padding(start = 6.dp, end = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        IrisIconButton(
+            icon = IrisIcons.Close,
+            onClick = onExitSelection,
+            contentDescription = "선택 취소",
+            style = IconButtonStyle.Plain,
+            size = 34.dp,
+            tint = colors.contentSecondary
+        )
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            ToraOdometerText(
+                count = selectedCount,
+                style = IrisTheme.typography.headline.copy(
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = colors.accentText
+            )
+            IrisText(
+                text = "건",
+                style = IrisTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.content,
+                maxLines = 1
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            ToraStatusPill(
+                text = if (allSelected) "해제" else "전체",
+                backgroundColor = statusColors.accentSoft,
+                contentColor = colors.accentText,
+                onClick = onToggleSelectAll
+            )
+        }
+        if (showPinAction) {
+            SelectionActionItem(
+                icon = SolarBoldDuotoneIcons.Pin.primary,
+                label = "고정",
+                tint = colors.content,
+                enabled = hasSelection,
+                onClick = onPinSelected
+            )
+        }
+        SelectionActionItem(
+            icon = ToraCustomIcons.ArchiveBox.primary,
+            label = archiveLabel,
+            tint = colors.accentText,
+            enabled = hasSelection,
+            onClick = onArchiveSelected
+        )
+        SelectionActionItem(
+            icon = IrisIcons.Trash,
+            label = "삭제",
+            tint = colors.destructive,
+            enabled = hasSelection,
+            onClick = onDeleteSelected
+        )
+    }
+}
+
+@Composable
+private fun SelectionActionItem(
+    icon: ImageVector,
+    label: String,
+    tint: Color,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .alpha(if (enabled) 1f else 0.35f)
+            .clip(IrisTheme.shapes.small)
+            .irisClickable(onClick = onClick, enabled = enabled, role = Role.Button)
+            .padding(horizontal = 9.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(1.dp)
+    ) {
+        IrisIcon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = tint,
+            size = 18.dp
+        )
+        IrisText(
+            text = label,
+            style = IrisTheme.typography.tabLabel.copy(
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold
+            ),
+            color = tint,
+            maxLines = 1
+        )
+    }
+}

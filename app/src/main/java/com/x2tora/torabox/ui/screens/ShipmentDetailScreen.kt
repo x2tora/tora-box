@@ -61,6 +61,7 @@ import com.x2tora.torabox.ui.designsystem.IrisPullToRefresh
 import com.x2tora.torabox.ui.designsystem.TimelineEventSkeleton
 import com.x2tora.torabox.ui.designsystem.ToraStageRouteStepper
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
+import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
@@ -89,7 +90,6 @@ import dev.irisui.navigation.IrisBackButton
 import dev.irisui.navigation.IrisChip
 import dev.irisui.navigation.IrisScaffold
 import dev.irisui.navigation.IrisTopBar
-import dev.irisui.navigation.titleScrollOffset
 import dev.irisui.popups.IrisBottomSheet
 import dev.irisui.popups.IrisDialog
 import dev.irisui.popups.IrisInputDialog
@@ -137,7 +137,6 @@ fun ShipmentDetailScreen(
     val pipeline = carrier?.stagePipeline.orEmpty()
     val irisHaptics = LocalColorOSHaptics.current
     val listState = rememberLazyListState()
-    val scrollOffset = listState.titleScrollOffset()
 
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf(false) }
@@ -224,16 +223,10 @@ fun ShipmentDetailScreen(
                         contentDescription = "편집",
                         style = IconButtonStyle.Glass
                     )
-                    IrisIconButton(
-                        icon = IrisIcons.More,
-                        onClick = { showMoreSheet = true },
-                        contentDescription = "더보기",
-                        style = IconButtonStyle.Glass
-                    )
                 }
             )
         },
-        topBlurAlpha = { (scrollOffset() / 24f).coerceIn(0f, 1f) }
+        topBlurAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) }
     ) { padding ->
         IrisPullToRefresh(
             isRefreshing = isRefreshing,
@@ -481,6 +474,7 @@ fun ShipmentDetailScreen(
                                 ) {
                                     IrisSecondaryButton(
                                         text = if (shipment.isPinned) "고정 해제" else "상단 고정",
+                                        compact = true,
                                         onClick = {
                                             onTogglePin(shipment.id)
                                             onNotify(if (shipment.isPinned) "상단 고정을 해제했습니다" else "홈 상단에 고정했습니다")
@@ -489,16 +483,18 @@ fun ShipmentDetailScreen(
                                     )
                                     IrisSecondaryButton(
                                         text = if (shipment.isArchived) "복원" else "보관",
+                                        compact = true,
                                         onClick = {
                                             onToggleArchive(shipment.id)
                                             onNotify(if (shipment.isArchived) "활성 목록으로 복원했습니다" else "보관함으로 이동했습니다")
                                         },
-                                        modifier = Modifier.weight(0.9f)
+                                        modifier = Modifier.weight(0.85f)
                                     )
                                     IrisPrimaryButton(
                                         text = "더보기",
+                                        compact = true,
                                         onClick = { showMoreSheet = true },
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(0.95f)
                                     )
                                 }
                             }
@@ -615,6 +611,7 @@ fun ShipmentDetailScreen(
                                     ) {
                                         IrisSecondaryButton(
                                             text = if (isRefreshing) "조회 중..." else "다시 조회",
+                                            compact = true,
                                             enabled = !isRefreshing,
                                             onClick = { onRefresh(shipment.id) },
                                             modifier = Modifier.weight(1f)
@@ -622,6 +619,7 @@ fun ShipmentDetailScreen(
                                         if (carrier != null) {
                                             IrisPrimaryButton(
                                                 text = "공식 웹 조회",
+                                                compact = true,
                                                 onClick = {
                                                     val url = KoreanCarrierCatalog.buildTrackingUrl(carrier, shipment.waybillNumber)
                                                     runCatching {

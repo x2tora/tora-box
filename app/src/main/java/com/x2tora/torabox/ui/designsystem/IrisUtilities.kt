@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.x2tora.torabox.ui.designsystem.icons.ToraIconSpec
@@ -218,9 +220,11 @@ fun ToraStatusPill(
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
     leadingToraIcon: ToraIconSpec? = null,
+    minHeight: Dp = Dp.Unspecified,
     onClick: (() -> Unit)? = null
 ) {
     val shape = IrisTheme.shapes.pill
+    val minHeightMod = if (minHeight != Dp.Unspecified) Modifier.defaultMinSize(minHeight = minHeight) else Modifier
     val interactionMod = if (onClick != null) {
         Modifier
             .touchMotion(shape = shape, dragAxes = TouchDragAxes.None)
@@ -234,6 +238,7 @@ fun ToraStatusPill(
     }
     Row(
         modifier = modifier
+            .then(minHeightMod)
             .then(interactionMod)
             .padding(
                 horizontal = if (onClick != null) 12.dp else 9.dp,

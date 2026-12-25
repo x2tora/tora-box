@@ -49,6 +49,7 @@ import com.x2tora.torabox.model.TrackingResult
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
 import com.x2tora.torabox.ui.components.ToraIconPickerSheet
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
+import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
@@ -73,8 +74,8 @@ import dev.irisui.inputs.IrisTextField
 import dev.irisui.navigation.IrisBackButton
 import dev.irisui.navigation.IrisChip
 import dev.irisui.navigation.IrisChipRow
-import dev.irisui.navigation.IrisLargeTitleScaffold
-import dev.irisui.navigation.titleScrollOffset
+import dev.irisui.navigation.IrisScaffold
+import dev.irisui.navigation.IrisTopBar
 import dev.irisui.popups.IrisBottomSheet
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -234,18 +235,22 @@ fun AddEditShipmentScreen(
         )
     }
 
-    IrisLargeTitleScaffold(
-        title = "새 송장 등록",
-        scrollOffset = listState.titleScrollOffset(),
-        navigationIcon = { IrisBackButton(onClick = { if (isDirty) showDiscardConfirm = true else onBack() }) },
-        actions = {
-            IrisIconButton(
-                icon = IrisIcons.Check,
-                onClick = ::saveAction,
-                contentDescription = "저장",
-                style = IconButtonStyle.Filled
+    IrisScaffold(
+        topBar = {
+            IrisTopBar(
+                title = "새 송장 등록",
+                navigationIcon = { IrisBackButton(onClick = { if (isDirty) showDiscardConfirm = true else onBack() }) },
+                actions = {
+                    IrisIconButton(
+                        icon = IrisIcons.Check,
+                        onClick = ::saveAction,
+                        contentDescription = "저장",
+                        style = IconButtonStyle.Filled
+                    )
+                }
             )
-        }
+        },
+        topBlurAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) }
     ) { padding ->
         Box(
             modifier = Modifier
@@ -262,17 +267,11 @@ fun AddEditShipmentScreen(
                         .fillMaxSize()
                         .imePadding(),
                     contentPadding = PaddingValues(
-                        top = padding.calculateTopPadding(),
+                        top = padding.calculateTopPadding() + 10.dp,
                         bottom = padding.calculateBottomPadding() + 36.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    item(key = "large_title") {
-                        Box(Modifier.padding(horizontal = (sidePad - 16.dp).coerceAtLeast(0.dp))) {
-                            LargeTitle()
-                        }
-                    }
-
                     item(key = "waybill_card") {
                         Column {
                             IrisSectionHeader(
