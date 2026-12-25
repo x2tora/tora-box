@@ -38,7 +38,7 @@ import com.x2tora.torabox.ui.components.EmptyDataBanner
 import com.x2tora.torabox.ui.designsystem.ToraStageRouteStepper
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
 import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
-import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
+import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
@@ -153,7 +153,7 @@ fun CarrierDirectoryScreen(
                     item(key = "directory_empty") {
                         Box(Modifier.padding(horizontal = sidePad)) {
                             EmptyDataBanner(
-                                icon = ToraCustomIcons.HubWarehouse,
+                                icon = SolarBoldDuotoneIcons.HubWarehouse,
                                 title = "일치하는 택배사가 없습니다",
                                 subtitle = "다른 검색어나 분류를 선택해 보세요",
                                 actionLabel = "전체 택배사 보기",

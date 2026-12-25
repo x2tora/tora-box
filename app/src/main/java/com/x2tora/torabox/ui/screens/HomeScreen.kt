@@ -60,7 +60,6 @@ import com.x2tora.torabox.ui.designsystem.ShipmentCardSkeleton
 import com.x2tora.torabox.ui.designsystem.ToraOdometerText
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
-import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
@@ -70,7 +69,6 @@ import dev.irisui.buttons.IrisIconButton
 import dev.irisui.content.IrisCard
 import dev.irisui.content.IrisDivider
 import dev.irisui.core.IrisIcon
-import dev.irisui.core.IrisIcons
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 import dev.irisui.effects.IrisHaptic
@@ -96,7 +94,6 @@ fun HomeScreen(
     onOpenShipmentDetail: (String) -> Unit,
     onRefreshAllActive: () -> Unit,
     onLoadSampleShipments: () -> Unit,
-    onNavigateToSmartDetect: () -> Unit,
     onNotify: (String) -> Unit,
     isSearchVisible: Boolean = false,
     onCloseSearch: () -> Unit = {},
@@ -104,11 +101,6 @@ fun HomeScreen(
     selectedIds: Set<String> = emptySet(),
     onEnterSelectionMode: (String) -> Unit = {},
     onToggleSelect: (String) -> Unit = {},
-    onSelectAll: (List<String>) -> Unit = {},
-    onClearSelection: () -> Unit = {},
-    onArchiveSelected: () -> Unit = {},
-    onRequestDeleteSelected: () -> Unit = {},
-    onOpenScanner: () -> Unit = {},
     onArchiveAllDelivered: () -> Unit = {},
     onSwipeArchive: (String) -> Unit = {},
     onTogglePin: (String) -> Unit = {},
@@ -299,7 +291,7 @@ fun HomeScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     ToraDuotoneIcon(
-                                        icon = ToraCustomIcons.WaybillSlip,
+                                        icon = SolarBoldDuotoneIcons.WaybillSlip,
                                         contentDescription = null,
                                         size = 20.dp,
                                         primaryColor = colors.accent,
@@ -329,7 +321,7 @@ fun HomeScreen(
                                     }
                                 )
                                 IrisIconButton(
-                                    icon = IrisIcons.Close,
+                                    icon = SolarBoldDuotoneIcons.Close.vector,
                                     onClick = onDismissClipboardBanner,
                                     contentDescription = "닫기",
                                     style = IconButtonStyle.Plain,
@@ -363,7 +355,7 @@ fun HomeScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     ToraDuotoneIcon(
-                                        icon = ToraCustomIcons.SmsParseBubble,
+                                        icon = SolarBoldDuotoneIcons.SmsParse,
                                         contentDescription = null,
                                         size = 20.dp,
                                         primaryColor = statusColors.delivered,
@@ -397,7 +389,7 @@ fun HomeScreen(
                                     onClick = { onAcceptPendingCapture(latestPending) }
                                 )
                                 IrisIconButton(
-                                    icon = IrisIcons.Close,
+                                    icon = SolarBoldDuotoneIcons.Close.vector,
                                     onClick = { onDismissPendingCapture(latestPending.id) },
                                     contentDescription = "무시",
                                     style = IconButtonStyle.Plain,
@@ -666,7 +658,7 @@ fun HomeScreen(
                     item(key = "empty_home") {
                         Box(Modifier.padding(horizontal = sidePad)) {
                             EmptyDataBanner(
-                                icon = ToraCustomIcons.ParcelBox,
+                                icon = SolarBoldDuotoneIcons.ParcelBox,
                                 title = "추적 중인 택배가 없습니다",
                                 subtitle = "하단 '등록' 버튼을 누르거나 바코드를 스캔해\n택배사와 배송 현황을 자동으로 불러오세요",
                                 actionLabel = "송장 등록하기",
@@ -680,7 +672,7 @@ fun HomeScreen(
                     item(key = "empty_filter") {
                         Box(Modifier.padding(horizontal = sidePad)) {
                             EmptyDataBanner(
-                                icon = ToraCustomIcons.ParcelBox,
+                                icon = SolarBoldDuotoneIcons.ParcelBox,
                                 title = "조건에 맞는 배송이 없습니다",
                                 subtitle = "다른 상태나 검색어를 선택해 확인해 보세요",
                                 actionLabel = "전체 보기",
@@ -995,7 +987,7 @@ private fun AccordionGroupHeader(
                 )
             }
             IrisIcon(
-                imageVector = IrisIcons.ChevronRight,
+                imageVector = SolarBoldDuotoneIcons.ChevronRight.vector,
                 contentDescription = if (expanded) "접기" else "펼치기",
                 tint = colors.contentSecondary,
                 size = 18.dp,
@@ -1029,7 +1021,7 @@ private fun shareShipmentSummary(context: Context, shipment: ShipmentRecord) {
 }
 
 private fun swipeActionIcon(action: SwipeActionOption) = when (action) {
-    SwipeActionOption.ARCHIVE -> ToraCustomIcons.ArchiveBox
+    SwipeActionOption.ARCHIVE -> SolarBoldDuotoneIcons.ArchiveBox
     SwipeActionOption.PIN -> SolarBoldDuotoneIcons.Pin
     SwipeActionOption.DELETE -> SolarBoldDuotoneIcons.Delete
 }

@@ -50,7 +50,6 @@ import com.x2tora.torabox.ui.components.AppUpdateUiState
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
 import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
-import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
 import dev.irisui.buttons.IrisPrimaryButton
@@ -60,7 +59,6 @@ import dev.irisui.content.IrisGroupedList
 import dev.irisui.content.IrisIconTile
 import dev.irisui.content.IrisListItem
 import dev.irisui.content.IrisSectionHeader
-import dev.irisui.core.IrisIcons
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 import dev.irisui.effects.rememberIrisFlingBehavior
@@ -243,7 +241,7 @@ fun MoreSettingsScreen(
                                 IrisListItem(
                                     headline = "테마 모드",
                                     supporting = "ColorOS 17 글래스 팔레트 적용",
-                                    leading = { IrisIconTile(IrisIcons.Sun, Color(0xFF0080FF)) },
+                                    leading = { IrisIconTile(SolarBoldDuotoneIcons.Sun.vector, Color(0xFF0080FF)) },
                                     value = state.settings.themeOption.label,
                                     showDropdown = true,
                                     highlighted = themeMenuOpen,
@@ -255,7 +253,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "AMOLED 순수 블랙",
                                 supporting = "다크 모드에서 완전한 검은색(#000000) 배경 사용",
-                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Theme.primary, Color(0xFF5856D6)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Theme.vector, Color(0xFF5856D6)) },
                                 trailing = {
                                     IrisSwitch(
                                         checked = state.settings.amoledBlackEnabled,
@@ -282,7 +280,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "대화면 듀얼 칼럼 보기",
                                 supporting = "태블릿·폴더블에서 좌우 2단 분할 표시",
-                                leading = { IrisIconTile(IrisIcons.Tune, Color(0xFF34C759)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Tune.vector, Color(0xFF34C759)) },
                                 trailing = {
                                     IrisSwitch(
                                         checked = state.settings.wideDualLayoutEnabled,
@@ -319,7 +317,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "앱 실행 시 자동 새로고침",
                                 supporting = "진행 중인 배송 현황을 자동으로 업데이트",
-                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Refresh.primary, Color(0xFF0080FF)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Refresh.vector, Color(0xFF0080FF)) },
                                 trailing = {
                                     IrisSwitch(
                                         checked = state.settings.autoRefreshOnLaunch,
@@ -332,7 +330,7 @@ fun MoreSettingsScreen(
                         item {
                             IrisListItem(
                                 headline = "클립보드 송장번호 자동 감지",
-                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Paste.primary, Color(0xFF32ADE6)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Paste.vector, Color(0xFF32ADE6)) },
                                 trailing = {
                                     IrisSwitch(
                                         checked = state.settings.autoDetectClipboardWaybill,
@@ -356,7 +354,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "백그라운드 배송 알림",
                                 supporting = "집하·이동·배송출발·완료 단계 변경 시 알림",
-                                leading = { IrisIconTile(IrisIcons.BellFilled, Color(0xFFFF9500)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Bell.vector, Color(0xFFFF9500)) },
                                 trailing = {
                                     IrisSwitch(
                                         checked = state.settings.backgroundSyncEnabled,
@@ -388,7 +386,7 @@ fun MoreSettingsScreen(
                                 ) {
                                     IrisListItem(
                                         headline = "자동 조회 주기",
-                                        leading = { IrisIconTile(IrisIcons.Stopwatch, Color(0xFFFF9500)) },
+                                        leading = { IrisIconTile(SolarBoldDuotoneIcons.Stopwatch.vector, Color(0xFFFF9500)) },
                                         value = intervalLabels[selectedIntervalIndex],
                                         showDropdown = true,
                                         highlighted = intervalMenuOpen,
@@ -418,7 +416,7 @@ fun MoreSettingsScreen(
                             ) {
                                 IrisListItem(
                                     headline = "배송완료 자동 보관",
-                                    leading = { IrisIconTile(ToraCustomIcons.ArchiveBox.primary, Color(0xFF00A859)) },
+                                    leading = { IrisIconTile(SolarBoldDuotoneIcons.ArchiveBox.vector, Color(0xFF00A859)) },
                                     value = archiveLabels[selectedArchiveIndex],
                                     showDropdown = true,
                                     highlighted = archiveMenuOpen,
@@ -432,7 +430,7 @@ fun MoreSettingsScreen(
                                 supporting = if (state.settings.sweetTrackerApiKey.isBlank()) {
                                     "미설정 · 주요 택배사는 키 없이도 직접 조회 가능"
                                 } else "설정됨 · 73개 국내 택배사 확장 조회 사용",
-                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Lock.primary, Color(0xFF636366)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Lock.vector, Color(0xFF636366)) },
                                 showChevron = true,
                                 onClick = { showSweetTrackerDialog = true }
                             )
@@ -441,7 +439,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "Delivery Tracker 엔드포인트",
                                 supporting = state.settings.customTrackerEndpoint,
-                                leading = { IrisIconTile(IrisIcons.Globe, Color(0xFF007AFF)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Globe.vector, Color(0xFF007AFF)) },
                                 showChevron = true,
                                 onClick = { showEndpointDialog = true }
                             )
@@ -450,7 +448,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "지원 택배사 도감 (109종)",
                                 supporting = "각 택배사별 배송 진행단계·고객센터·송장 규칙 확인",
-                                leading = { IrisIconTile(ToraCustomIcons.HubWarehouse.primary, Color(0xFF5856D6)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.HubWarehouse.vector, Color(0xFF5856D6)) },
                                 showChevron = true,
                                 onClick = onOpenCarrierDirectory
                             )
@@ -459,7 +457,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "샘플 배송 데이터 추가",
                                 supporting = "CJ대한통운 · 우체국 · GS반값택배 예시 확인",
-                                leading = { IrisIconTile(ToraCustomIcons.ParcelBox.primary, Color(0xFF34C759)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.ParcelBox.vector, Color(0xFF34C759)) },
                                 showChevron = true,
                                 onClick = {
                                     onLoadSampleShipments()
@@ -495,7 +493,7 @@ fun MoreSettingsScreen(
                                 } else {
                                     "권한 허용 필요 · 탭하여 시스템 알림 접근 설정 열기"
                                 },
-                                leading = { IrisIconTile(ToraCustomIcons.SmsParseBubble.primary, Color(0xFF34C759)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.SmsParse.vector, Color(0xFF34C759)) },
                                 trailing = {
                                     IrisSwitch(
                                         checked = state.settings.autoCaptureNotificationsEnabled && listenerGranted,
@@ -514,7 +512,7 @@ fun MoreSettingsScreen(
                                     } else {
                                         "꺼짐 · 홈 상단 대기함 배너에서 확인 후 등록"
                                     },
-                                    leading = { IrisIconTile(ToraCustomIcons.WaybillSlip.primary, Color(0xFF0080FF)) },
+                                    leading = { IrisIconTile(SolarBoldDuotoneIcons.WaybillSlip.vector, Color(0xFF0080FF)) },
                                     trailing = {
                                         IrisSwitch(
                                             checked = state.settings.autoCaptureRegisterImmediately,
@@ -536,7 +534,7 @@ fun MoreSettingsScreen(
                                         "${enabledAppNames.size}개 선택 · ${enabledAppNames.take(3).joinToString(", ")}" +
                                             if (enabledAppNames.size > 3) " 외 ${enabledAppNames.size - 3}개" else ""
                                     },
-                                    leading = { IrisIconTile(IrisIcons.GridFilled, Color(0xFF5856D6)) },
+                                    leading = { IrisIconTile(SolarBoldDuotoneIcons.AppsGrid.vector, Color(0xFF5856D6)) },
                                     showChevron = true,
                                     onClick = { showCaptureAppsDialog = true }
                                 )
@@ -561,7 +559,7 @@ fun MoreSettingsScreen(
                                 } else {
                                     selectedPhaseNames.joinToString(" · ")
                                 },
-                                leading = { IrisIconTile(IrisIcons.Bell, Color(0xFFFF9500)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Bell.vector, Color(0xFFFF9500)) },
                                 showChevron = true,
                                 onClick = { showNotifyPhasesDialog = true }
                             )
@@ -572,7 +570,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "야간 방해금지 (${quietStart}시 ~ ${quietEnd}시)",
                                 supporting = "설정한 야간 시간에는 푸시 알림을 보내지 않습니다",
-                                leading = { IrisIconTile(IrisIcons.AlarmFilled, Color(0xFF5856D6)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.MoonSleep.vector, Color(0xFF5856D6)) },
                                 trailing = {
                                     IrisSwitch(
                                         checked = state.settings.quietHoursEnabled,
@@ -593,7 +591,7 @@ fun MoreSettingsScreen(
                                 IrisListItem(
                                     headline = "방해금지 시간대 변경",
                                     supporting = "${quietStart}시 00분 ~ 다음날 ${quietEnd}시 00분",
-                                    leading = { IrisIconTile(IrisIcons.Stopwatch, Color(0xFF5856D6)) },
+                                    leading = { IrisIconTile(SolarBoldDuotoneIcons.Stopwatch.vector, Color(0xFF5856D6)) },
                                     showChevron = true,
                                     onClick = { showQuietHoursDialog = true }
                                 )
@@ -603,7 +601,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "정체·반송·통관보류 이상 감지",
                                 supporting = "48시간 정체, 오분류, 반송, 통관 보류 감지 시 즉시 알림",
-                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Warning.primary, statusColors.error) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Warning.vector, statusColors.error) },
                                 trailing = {
                                     IrisSwitch(
                                         checked = state.settings.notifyAnomalies,
@@ -626,7 +624,7 @@ fun MoreSettingsScreen(
                                 IrisListItem(
                                     headline = "상태바·잠금화면 Live Updates",
                                     supporting = "배송출발·고정 배송을 상태바 칩과 진행바로 실시간 표시",
-                                    leading = { IrisIconTile(ToraCustomIcons.DeliveryTruck.primary, Color(0xFF0080FF)) },
+                                    leading = { IrisIconTile(SolarBoldDuotoneIcons.DeliveryTruck.vector, Color(0xFF0080FF)) },
                                     trailing = {
                                         IrisSwitch(
                                             checked = state.settings.liveUpdatesEnabled,
@@ -641,7 +639,7 @@ fun MoreSettingsScreen(
                                     IrisListItem(
                                         headline = "승격 알림(Live Updates) 시스템 허용",
                                         supporting = "상태바 칩 노출을 위해 시스템 설정에서 허용해 주세요",
-                                        leading = { IrisIconTile(SolarBoldDuotoneIcons.Info.primary, Color(0xFFFF9500)) },
+                                        leading = { IrisIconTile(SolarBoldDuotoneIcons.Info.vector, Color(0xFFFF9500)) },
                                         showChevron = true,
                                         onClick = { LiveUpdateNotificationManager.openPromotionSettings(context) }
                                     )
@@ -667,7 +665,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "개인통관고유부호 (PCCC)",
                                 supporting = maskedPccc,
-                                leading = { IrisIconTile(ToraCustomIcons.CustomsPlane.primary, Color(0xFF0080FF)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.CustomsPlane.vector, Color(0xFF0080FF)) },
                                 showChevron = true,
                                 onClick = { showPcccDialog = true }
                             )
@@ -687,7 +685,7 @@ fun MoreSettingsScreen(
                                 } else {
                                     "기기에 생체인증 또는 화면 잠금이 설정되어 있지 않습니다"
                                 },
-                                leading = { IrisIconTile(SolarBoldDuotoneIcons.ShieldCheck.primary, Color(0xFF00A859)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.ShieldCheck.vector, Color(0xFF00A859)) },
                                 trailing = {
                                     IrisSwitch(
                                         checked = state.settings.biometricLockEnabled,
@@ -701,7 +699,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "공동현관 · 부재 안내 문구",
                                 supporting = state.settings.doorLockHint.ifBlank { "미설정 · '부재 메시지 복사'에 자동 포함" },
-                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Notes.primary, Color(0xFF32ADE6)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Notes.vector, Color(0xFF32ADE6)) },
                                 showChevron = true,
                                 onClick = { showDoorLockDialog = true }
                             )
@@ -724,7 +722,7 @@ fun MoreSettingsScreen(
                             ) {
                                 IrisListItem(
                                     headline = "오른쪽 스와이프 동작",
-                                    leading = { IrisIconTile(ToraCustomIcons.ArchiveBox.primary, Color(0xFF00A859)) },
+                                    leading = { IrisIconTile(SolarBoldDuotoneIcons.ArchiveBox.vector, Color(0xFF00A859)) },
                                     value = state.settings.swipeRightAction.label,
                                     showDropdown = true,
                                     highlighted = swipeRightMenuOpen,
@@ -750,7 +748,7 @@ fun MoreSettingsScreen(
                             ) {
                                 IrisListItem(
                                     headline = "왼쪽 스와이프 동작",
-                                    leading = { IrisIconTile(IrisIcons.Trash, statusColors.error) },
+                                    leading = { IrisIconTile(SolarBoldDuotoneIcons.Delete.vector, statusColors.error) },
                                     value = state.settings.swipeLeftAction.label,
                                     showDropdown = true,
                                     highlighted = swipeLeftMenuOpen,
@@ -772,7 +770,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "자동 로컬 스냅샷 백업",
                                 supporting = "변경 시 최근 7개 시점 스냅샷을 기기 내부에 자동 보관",
-                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Backup.primary, Color(0xFF0080FF)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Backup.vector, Color(0xFF0080FF)) },
                                 trailing = {
                                     IrisSwitch(
                                         checked = state.settings.autoLocalBackupEnabled,
@@ -786,7 +784,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "로컬 스냅샷 관리 · 시점 복원",
                                 supporting = "SQLite DB 저장소 보호 · 최근 스냅샷에서 즉시 복원",
-                                leading = { IrisIconTile(IrisIcons.Stopwatch, Color(0xFF5856D6)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Stopwatch.vector, Color(0xFF5856D6)) },
                                 showChevron = true,
                                 onClick = {
                                     snapshotsList = onListLocalSnapshots()
@@ -797,7 +795,7 @@ fun MoreSettingsScreen(
                         item {
                             IrisListItem(
                                 headline = "JSON 백업 내보내기",
-                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Backup.primary, Color(0xFF34C759)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Backup.vector, Color(0xFF34C759)) },
                                 showChevron = true,
                                 onClick = {
                                     val today = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
@@ -808,7 +806,7 @@ fun MoreSettingsScreen(
                         item {
                             IrisListItem(
                                 headline = "JSON 백업 가져오기",
-                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Import.primary, Color(0xFF32ADE6)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Import.vector, Color(0xFF32ADE6)) },
                                 showChevron = true,
                                 onClick = {
                                     importFileLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
@@ -818,7 +816,7 @@ fun MoreSettingsScreen(
                         item {
                             IrisListItem(
                                 headline = "클립보드 백업 · 복원",
-                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Copy.primary, Color(0xFF636366)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Copy.vector, Color(0xFF636366)) },
                                 showChevron = true,
                                 onClick = { showPasteRestoreDialog = true }
                             )
@@ -827,7 +825,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "모든 배송 데이터 초기화",
                                 supporting = "테마·기본 설정은 유지됩니다",
-                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Reset.primary, statusColors.error) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Reset.vector, statusColors.error) },
                                 showChevron = true,
                                 onClick = { showResetConfirm = true }
                             )
@@ -850,7 +848,7 @@ fun MoreSettingsScreen(
                                     !updateUiState.lastStatusNote.isNullOrBlank() -> "v${BuildConfig.VERSION_NAME} · ${updateUiState.lastStatusNote}"
                                     else -> "v${BuildConfig.VERSION_NAME}"
                                 },
-                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Refresh.primary, Color(0xFF0080FF)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Refresh.vector, Color(0xFF0080FF)) },
                                 showChevron = true,
                                 onClick = onCheckForUpdate
                             )
@@ -859,7 +857,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "오픈소스 라이선스",
                                 supporting = "Iris UI (Apache 2.0) · Solar Icons · Wanted Sans",
-                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Info.primary, Color(0xFF636366)) },
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.Info.vector, Color(0xFF636366)) },
                                 showChevron = true,
                                 onClick = { showLicenseDialog = true }
                             )
@@ -868,7 +866,7 @@ fun MoreSettingsScreen(
                             IrisListItem(
                                 headline = "토라박스 (ToraBox)",
                                 supporting = "v${BuildConfig.VERSION_NAME} · Iris UI (ColorOS 17)",
-                                leading = { IrisIconTile(ToraCustomIcons.ToraBoxMark.primary, Color(0xFF0080FF)) }
+                                leading = { IrisIconTile(SolarBoldDuotoneIcons.BoxMinimal.vector, Color(0xFF0080FF)) }
                             )
                         }
                     }

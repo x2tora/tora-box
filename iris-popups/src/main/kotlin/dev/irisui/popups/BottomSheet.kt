@@ -13,15 +13,24 @@ import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import dev.irisui.core.IrisEasing
@@ -51,6 +60,7 @@ import kotlinx.coroutines.launch
  * Bottom sheet. It slides up from the bottom, can be dragged down to dismiss (with rubber band
  * resistance upwards and a springy return) and dims the page behind it.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun IrisBottomSheet(
     visible: Boolean,
@@ -75,6 +85,14 @@ fun IrisBottomSheet(
     var sheetHeight by remember { mutableFloatStateOf(0f) }
     var rawDrag by remember { mutableFloatStateOf(0f) }
     val overscrollLimit = with(LocalDensity.current) { 72.dp.toPx() }
+    val bottomBleed = 88.dp
+
+    LaunchedEffect(visible) {
+        if (visible) {
+            rawDrag = 0f
+            dragOffset.snapTo(0f)
+        }
+    }
 
     OverlayPortal {
         BackHandler(enabled = visible) { onDismissRequest() }
@@ -94,7 +112,19 @@ fun IrisBottomSheet(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .then(if (fullHeight) Modifier.fillMaxHeight().statusBarsPadding() else Modifier.statusBarsPadding().padding(top = 24.dp))
-                    .onSizeChanged { sheetHeight = it.height.toFloat() }
+                    .layout { measurable, constraints ->
+                        val bleedPx = bottomBleed.roundToPx()
+                        val expandedMinH = if (constraints.minHeight > 0) constraints.minHeight + bleedPx else 0
+                        val expandedMaxH = if (constraints.hasBoundedHeight) constraints.maxHeight + bleedPx else constraints.maxHeight
+                        val placeable = measurable.measure(
+                            constraints.copy(minHeight = expandedMinH, maxHeight = expandedMaxH),
+                        )
+                        val visibleH = (placeable.height - bleedPx).coerceAtLeast(0)
+                        sheetHeight = visibleH.toFloat()
+                        layout(placeable.width, visibleH) {
+                            placeable.place(0, 0)
+                        }
+                    }
                     .graphicsLayer {
                         val h = if (sheetHeight > 0f) sheetHeight else 2400f
                         translationY = (1f - transition.progress.value) * h + dragOffset.value
@@ -148,7 +178,13 @@ fun IrisBottomSheet(
                             .background(colors.content.copy(alpha = 0.22f)),
                     )
                 }
-                Column(Modifier.navigationBarsPadding(), content = content)
+                Column(
+                    Modifier.windowInsetsPadding(
+                        WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom),
+                    ),
+                    content = content,
+                )
+                Spacer(Modifier.height(bottomBleed))
             }
         }
     }

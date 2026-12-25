@@ -1,7 +1,6 @@
 package com.x2tora.torabox.ui.theme
 
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
-import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraIconSpec
 
 data class ToraCatalogIconItem(
@@ -21,22 +20,22 @@ object ToraBoxIconCatalog {
         ToraIconCategory(
             label = "택배·물류",
             items = listOf(
-                ToraCatalogIconItem("box", "일반 택배", ToraCustomIcons.ParcelBox),
-                ToraCatalogIconItem("truck", "간선·차량", ToraCustomIcons.DeliveryTruck),
-                ToraCatalogIconItem("cargo", "물류·허브", ToraCustomIcons.HubWarehouse),
+                ToraCatalogIconItem("box", "일반 택배", SolarBoldDuotoneIcons.ParcelBox),
+                ToraCatalogIconItem("truck", "간선·차량", SolarBoldDuotoneIcons.DeliveryTruck),
+                ToraCatalogIconItem("cargo", "물류·허브", SolarBoldDuotoneIcons.HubWarehouse),
                 ToraCatalogIconItem("mail", "우편·등기", SolarBoldDuotoneIcons.Mail),
-                ToraCatalogIconItem("globe", "국제·직구", ToraCustomIcons.CustomsPlane),
-                ToraCatalogIconItem("bolt", "당일·새벽", SolarBoldDuotoneIcons.Timer),
-                ToraCatalogIconItem("plane", "특송·항공", ToraCustomIcons.CustomsPlane),
-                ToraCatalogIconItem("scan", "송장·바코드", ToraCustomIcons.BarcodeFrame)
+                ToraCatalogIconItem("globe", "국제·직구", SolarBoldDuotoneIcons.Globe),
+                ToraCatalogIconItem("bolt", "당일·새벽", SolarBoldDuotoneIcons.Bolt),
+                ToraCatalogIconItem("plane", "특송·항공", SolarBoldDuotoneIcons.CustomsPlane),
+                ToraCatalogIconItem("scan", "송장·바코드", SolarBoldDuotoneIcons.BarcodeScan)
             )
         ),
         ToraIconCategory(
             label = "물품·쇼핑",
             items = listOf(
-                ToraCatalogIconItem("store", "스토어·편의점", ToraCustomIcons.ArchiveBox),
+                ToraCatalogIconItem("store", "스토어·편의점", SolarBoldDuotoneIcons.Shop),
                 ToraCatalogIconItem("promotions", "쇼핑·선물", SolarBoldDuotoneIcons.Gift),
-                ToraCatalogIconItem("screen_mirroring", "전자기기", ToraCustomIcons.ToraBoxMark),
+                ToraCatalogIconItem("screen_mirroring", "전자기기", SolarBoldDuotoneIcons.Devices),
                 ToraCatalogIconItem("notes", "도서·문구", SolarBoldDuotoneIcons.Notes),
                 ToraCatalogIconItem("favorites", "생활·뷰티", SolarBoldDuotoneIcons.Star),
                 ToraCatalogIconItem("bank_cards", "중고거래", SolarBoldDuotoneIcons.Card),
@@ -49,7 +48,7 @@ object ToraBoxIconCatalog {
             items = listOf(
                 ToraCatalogIconItem("home", "집·문앞", SolarBoldDuotoneIcons.Home),
                 ToraCatalogIconItem("location", "픽업·거점", SolarBoldDuotoneIcons.Location),
-                ToraCatalogIconItem("tasks", "문앞 완료", ToraCustomIcons.DoorDelivered),
+                ToraCatalogIconItem("tasks", "문앞 완료", SolarBoldDuotoneIcons.VerifiedCheck),
                 ToraCatalogIconItem("alarm", "도착 알림", SolarBoldDuotoneIcons.Alarm)
             )
         )
@@ -63,7 +62,7 @@ object ToraBoxIconCatalog {
         return if (byId.containsKey(cleaned)) cleaned else "box"
     }
 
-    fun resolveIcon(key: String, fallback: ToraIconSpec = ToraCustomIcons.ParcelBox): ToraIconSpec =
+    fun resolveIcon(key: String, fallback: ToraIconSpec = SolarBoldDuotoneIcons.ParcelBox): ToraIconSpec =
         byId[key.trim()]?.icon ?: fallback
 
     fun resolveLabel(key: String): String =

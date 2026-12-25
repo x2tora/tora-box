@@ -56,7 +56,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import com.x2tora.torabox.domain.WaybillDetector
-import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
+import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
 import dev.irisui.buttons.IrisPrimaryButton
@@ -259,7 +259,7 @@ fun BarcodeScannerScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             ToraDuotoneIcon(
-                                icon = ToraCustomIcons.BarcodeFrame,
+                                icon = SolarBoldDuotoneIcons.BarcodeScan,
                                 contentDescription = null,
                                 size = 32.dp,
                                 primaryColor = colors.accent,

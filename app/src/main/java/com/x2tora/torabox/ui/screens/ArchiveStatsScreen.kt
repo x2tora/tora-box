@@ -51,7 +51,7 @@ import com.x2tora.torabox.ui.components.phaseSemanticColor
 import com.x2tora.torabox.ui.designsystem.IrisPullToRefresh
 import com.x2tora.torabox.ui.designsystem.ToraOdometerText
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
-import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
+import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
 import dev.irisui.buttons.IconButtonStyle
@@ -61,7 +61,6 @@ import dev.irisui.content.IrisDivider
 import dev.irisui.content.IrisListItem
 import dev.irisui.content.IrisSectionHeader
 import dev.irisui.core.IrisIcon
-import dev.irisui.core.IrisIcons
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 import dev.irisui.effects.IrisHaptic
@@ -91,10 +90,6 @@ fun ArchiveStatsScreen(
     selectedIds: Set<String> = emptySet(),
     onEnterSelectionMode: (String) -> Unit = {},
     onToggleSelect: (String) -> Unit = {},
-    onSelectAll: (List<String>) -> Unit = {},
-    onClearSelection: () -> Unit = {},
-    onRestoreSelected: () -> Unit = {},
-    onRequestDeleteSelected: () -> Unit = {},
     onToggleArchiveSingle: (String) -> Unit = {},
     onRequestDeleteSingle: (ShipmentRecord) -> Unit = {}
 ) {
@@ -290,7 +285,7 @@ fun ArchiveStatsScreen(
                         item(key = "history_empty") {
                             Box(Modifier.padding(horizontal = sidePad)) {
                                 EmptyDataBanner(
-                                    icon = ToraCustomIcons.ArchiveBox,
+                                    icon = SolarBoldDuotoneIcons.ArchiveBox,
                                     title = "표시할 배송 기록이 없습니다",
                                     subtitle = "물품명이나 보낸이, 송장번호로\n이전 배송 내역을 빠르게 찾을 수 있습니다"
                                 )
@@ -372,7 +367,7 @@ fun ArchiveStatsScreen(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         IrisIconButton(
-                                            icon = IrisIcons.Back,
+                                            icon = SolarBoldDuotoneIcons.AltArrowLeft.vector,
                                             onClick = { shiftReportMonth(-1) },
                                             contentDescription = "이전 달",
                                             style = IconButtonStyle.Glass,
@@ -388,7 +383,7 @@ fun ArchiveStatsScreen(
                                             modifier = Modifier.padding(horizontal = 6.dp)
                                         )
                                         IrisIconButton(
-                                            icon = IrisIcons.ChevronRight,
+                                            icon = SolarBoldDuotoneIcons.ChevronRight.vector,
                                             onClick = { shiftReportMonth(1) },
                                             contentDescription = "다음 달",
                                             style = IconButtonStyle.Glass,
@@ -593,7 +588,7 @@ fun ArchiveStatsScreen(
                                                 )
                                             }
                                             IrisIcon(
-                                                imageVector = IrisIcons.ChevronRight,
+                                                imageVector = SolarBoldDuotoneIcons.ChevronRight.vector,
                                                 contentDescription = null,
                                                 tint = colors.contentTertiary,
                                                 size = 16.dp

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,12 +35,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
-import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
 import dev.irisui.buttons.IconButtonStyle
 import dev.irisui.buttons.IrisIconButton
 import dev.irisui.core.IrisIcon
-import dev.irisui.core.IrisIcons
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 import dev.irisui.effects.Backdrop
@@ -146,141 +145,163 @@ fun IrisToraBottomBar(
     )
 
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(60.dp)
-            .then(
-                if (!colors.isDark) {
-                    Modifier.softShadow(
-                        shape = shape,
-                        blur = 16.dp,
-                        color = Color.Black.copy(alpha = 0.09f),
-                        offsetY = 4.dp
-                    )
-                } else {
-                    Modifier
-                }
-            )
-            .touchMotion(shape = shape, yieldToConsumers = false, highlightAlpha = 0f)
-            .glass(shape, GlassDefaults.bottomBar(), backdrop)
-            .clip(shape)
-            .touchGlow(strength = 0.135f, radius = 140.dp)
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight()
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .widthIn(min = 248.dp, max = 276.dp)
+                .fillMaxWidth(0.76f)
+                .height(58.dp)
+                .then(
+                    if (!colors.isDark) {
+                        Modifier.softShadow(
+                            shape = shape,
+                            blur = 16.dp,
+                            color = Color.Black.copy(alpha = 0.09f),
+                            offsetY = 4.dp
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
+                .glass(shape, GlassDefaults.bottomBar(), backdrop)
+                .clip(shape)
+                .touchGlow(strength = 0.12f, radius = 110.dp)
         ) {
-            Column(
+            Row(
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
                     .fillMaxHeight()
-                    .clip(shape)
-                    .irisClickable(onClick = onSelectHome, role = Role.Tab),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    IrisIcon(
-                        imageVector = ToraCustomIcons.ParcelBox.primary,
-                        contentDescription = "배송",
-                        tint = homeTint,
-                        size = 22.dp
-                    )
-                    if (outForDeliveryCount > 0) {
-                        val badgeLabel = if (outForDeliveryCount > 99) "99+" else outForDeliveryCount.toString()
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .offset(x = 9.dp, y = (-4).dp)
-                                .defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
-                                .background(colors.destructiveContainer, shape)
-                                .padding(horizontal = if (badgeLabel.length > 1) 4.dp else 0.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            IrisText(
-                                text = badgeLabel,
-                                style = IrisTheme.typography.tabLabel.copy(
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                color = Color.White,
-                                maxLines = 1
-                            )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .touchMotion(
+                            shape = shape,
+                            dragAxes = TouchDragAxes.None,
+                            claimAxes = TouchDragAxes.None,
+                            highlightAlpha = 0f
+                        )
+                        .clip(shape)
+                        .irisClickable(onClick = onSelectHome, role = Role.Tab),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        IrisIcon(
+                            imageVector = SolarBoldDuotoneIcons.ParcelBox.vector,
+                            contentDescription = "배송",
+                            tint = homeTint,
+                            size = 21.dp
+                        )
+                        if (outForDeliveryCount > 0) {
+                            val badgeLabel = if (outForDeliveryCount > 99) "99+" else outForDeliveryCount.toString()
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 9.dp, y = (-4).dp)
+                                    .defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
+                                    .background(colors.destructiveContainer, shape)
+                                    .padding(horizontal = if (badgeLabel.length > 1) 4.dp else 0.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                IrisText(
+                                    text = badgeLabel,
+                                    style = IrisTheme.typography.tabLabel.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = Color.White,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
-                }
-                Spacer(modifier = Modifier.height(1.dp))
-                IrisText(
-                    text = "배송",
-                    style = IrisTheme.typography.tabLabel.copy(
-                        fontWeight = if (homeSelected) FontWeight.Bold else FontWeight.Medium
-                    ),
-                    color = homeTint,
-                    maxLines = 1
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .height(42.dp)
-                    .touchMotion(shape = shape, dragAxes = TouchDragAxes.None, highlightAlpha = 0f)
-                    .clip(shape)
-                    .background(centerBrush)
-                    .buttonRim(shape, 0.30f)
-                    .touchGlow(strength = 0.28f)
-                    .irisClickable(onClick = onOpenQuickAdd, role = Role.Button)
-                    .padding(horizontal = 20.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    IrisIcon(
-                        imageVector = IrisIcons.Plus,
-                        contentDescription = null,
-                        tint = colors.onAccent,
-                        size = 18.dp
-                    )
+                    Spacer(modifier = Modifier.height(1.dp))
                     IrisText(
-                        text = "등록",
-                        style = IrisTheme.typography.label.copy(
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.SemiBold
+                        text = "배송",
+                        style = IrisTheme.typography.tabLabel.copy(
+                            fontWeight = if (homeSelected) FontWeight.Bold else FontWeight.Medium
                         ),
-                        color = colors.onAccent,
+                        color = homeTint,
                         maxLines = 1
                     )
                 }
-            }
 
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(shape)
-                    .irisClickable(onClick = onSelectArchive, role = Role.Tab),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                IrisIcon(
-                    imageVector = ToraCustomIcons.ArchiveBox.primary,
-                    contentDescription = "보관함",
-                    tint = archiveTint,
-                    size = 22.dp
-                )
-                Spacer(modifier = Modifier.height(1.dp))
-                IrisText(
-                    text = "보관함",
-                    style = IrisTheme.typography.tabLabel.copy(
-                        fontWeight = if (archiveSelected) FontWeight.Bold else FontWeight.Medium
-                    ),
-                    color = archiveTint,
-                    maxLines = 1
-                )
+                Box(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .touchMotion(
+                            shape = shape,
+                            dragAxes = TouchDragAxes.None,
+                            claimAxes = TouchDragAxes.None,
+                            highlightAlpha = 0f
+                        )
+                        .clip(shape)
+                        .background(centerBrush)
+                        .buttonRim(shape, 0.30f)
+                        .touchGlow(strength = 0.24f, radius = 64.dp)
+                        .irisClickable(onClick = onOpenQuickAdd, role = Role.Button)
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        IrisIcon(
+                            imageVector = SolarBoldDuotoneIcons.Add.vector,
+                            contentDescription = null,
+                            tint = colors.onAccent,
+                            size = 18.dp
+                        )
+                        IrisText(
+                            text = "등록",
+                            style = IrisTheme.typography.label.copy(
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = colors.onAccent,
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .touchMotion(
+                            shape = shape,
+                            dragAxes = TouchDragAxes.None,
+                            claimAxes = TouchDragAxes.None,
+                            highlightAlpha = 0f
+                        )
+                        .clip(shape)
+                        .irisClickable(onClick = onSelectArchive, role = Role.Tab),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    IrisIcon(
+                        imageVector = SolarBoldDuotoneIcons.ArchiveBox.vector,
+                        contentDescription = "보관함",
+                        tint = archiveTint,
+                        size = 21.dp
+                    )
+                    Spacer(modifier = Modifier.height(1.dp))
+                    IrisText(
+                        text = "보관함",
+                        style = IrisTheme.typography.tabLabel.copy(
+                            fontWeight = if (archiveSelected) FontWeight.Bold else FontWeight.Medium
+                        ),
+                        color = archiveTint,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }
@@ -309,86 +330,92 @@ fun IrisSelectionBar(
     val shape = IrisTheme.shapes.pill
     val hasSelection = selectedCount > 0
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(60.dp)
-            .then(
-                if (!colors.isDark) {
-                    Modifier.softShadow(
-                        shape = shape,
-                        blur = 16.dp,
-                        color = Color.Black.copy(alpha = 0.09f),
-                        offsetY = 4.dp
-                    )
-                } else {
-                    Modifier
-                }
-            )
-            .glass(shape, GlassDefaults.bottomBar(), backdrop)
-            .clip(shape)
-            .padding(start = 6.dp, end = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
     ) {
-        IrisIconButton(
-            icon = IrisIcons.Close,
-            onClick = onExitSelection,
-            contentDescription = "선택 취소",
-            style = IconButtonStyle.Plain,
-            size = 34.dp,
-            tint = colors.contentSecondary
-        )
         Row(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .widthIn(max = 420.dp)
+                .fillMaxWidth()
+                .height(58.dp)
+                .then(
+                    if (!colors.isDark) {
+                        Modifier.softShadow(
+                            shape = shape,
+                            blur = 16.dp,
+                            color = Color.Black.copy(alpha = 0.09f),
+                            offsetY = 4.dp
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
+                .glass(shape, GlassDefaults.bottomBar(), backdrop)
+                .clip(shape)
+                .padding(start = 6.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            ToraOdometerText(
-                count = selectedCount,
-                style = IrisTheme.typography.headline.copy(
-                    fontSize = 15.5.sp,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = colors.accentText
+            IrisIconButton(
+                icon = SolarBoldDuotoneIcons.Close.vector,
+                onClick = onExitSelection,
+                contentDescription = "선택 취소",
+                style = IconButtonStyle.Plain,
+                size = 34.dp,
+                tint = colors.contentSecondary
             )
-            IrisText(
-                text = "건",
-                style = IrisTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.content,
-                maxLines = 1
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            ToraStatusPill(
-                text = if (allSelected) "해제" else "전체",
-                backgroundColor = statusColors.accentSoft,
-                contentColor = colors.accentText,
-                onClick = onToggleSelectAll
-            )
-        }
-        if (showPinAction) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                ToraOdometerText(
+                    count = selectedCount,
+                    style = IrisTheme.typography.headline.copy(
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = colors.accentText
+                )
+                IrisText(
+                    text = "건",
+                    style = IrisTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.content,
+                    maxLines = 1
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                ToraStatusPill(
+                    text = if (allSelected) "해제" else "전체",
+                    backgroundColor = statusColors.accentSoft,
+                    contentColor = colors.accentText,
+                    onClick = onToggleSelectAll
+                )
+            }
+            if (showPinAction) {
+                SelectionActionItem(
+                    icon = SolarBoldDuotoneIcons.Pin.vector,
+                    label = "고정",
+                    tint = colors.content,
+                    enabled = hasSelection,
+                    onClick = onPinSelected
+                )
+            }
             SelectionActionItem(
-                icon = SolarBoldDuotoneIcons.Pin.primary,
-                label = "고정",
-                tint = colors.content,
+                icon = SolarBoldDuotoneIcons.ArchiveBox.vector,
+                label = archiveLabel,
+                tint = colors.accentText,
                 enabled = hasSelection,
-                onClick = onPinSelected
+                onClick = onArchiveSelected
+            )
+            SelectionActionItem(
+                icon = SolarBoldDuotoneIcons.Delete.vector,
+                label = "삭제",
+                tint = colors.destructive,
+                enabled = hasSelection,
+                onClick = onDeleteSelected
             )
         }
-        SelectionActionItem(
-            icon = ToraCustomIcons.ArchiveBox.primary,
-            label = archiveLabel,
-            tint = colors.accentText,
-            enabled = hasSelection,
-            onClick = onArchiveSelected
-        )
-        SelectionActionItem(
-            icon = IrisIcons.Trash,
-            label = "삭제",
-            tint = colors.destructive,
-            enabled = hasSelection,
-            onClick = onDeleteSelected
-        )
     }
 }
 

@@ -21,7 +21,8 @@ import dev.irisui.core.IrisTheme
 @Immutable
 data class ToraIconSpec(
     val primary: ImageVector,
-    val secondary: ImageVector? = null
+    val secondary: ImageVector? = null,
+    val vector: ImageVector = primary
 )
 
 internal data class ToraPathData(
@@ -50,6 +51,45 @@ internal fun buildToraVector(
         )
     }
     return builder.build()
+}
+
+internal fun buildSolarDuotoneSpec(
+    name: String,
+    primaryPaths: List<ToraPathData>,
+    secondaryPaths: List<ToraPathData> = emptyList(),
+    secondaryAlpha: Float = 0.45f,
+    viewportSize: Float = 24f
+): ToraIconSpec {
+    val primary = buildToraVector("${name}Primary", primaryPaths, viewportSize)
+    val secondary = if (secondaryPaths.isEmpty()) null else buildToraVector("${name}Secondary", secondaryPaths, viewportSize)
+    val compositeBuilder = ImageVector.Builder(
+        name = name,
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = viewportSize,
+        viewportHeight = viewportSize
+    )
+    secondaryPaths.forEach { p ->
+        compositeBuilder.addPath(
+            pathData = PathParser().parsePathString(p.pathData).toNodes(),
+            pathFillType = if (p.evenOdd) PathFillType.EvenOdd else PathFillType.NonZero,
+            fill = SolidColor(Color.Black),
+            fillAlpha = secondaryAlpha
+        )
+    }
+    primaryPaths.forEach { p ->
+        compositeBuilder.addPath(
+            pathData = PathParser().parsePathString(p.pathData).toNodes(),
+            pathFillType = if (p.evenOdd) PathFillType.EvenOdd else PathFillType.NonZero,
+            fill = SolidColor(Color.Black),
+            fillAlpha = 1f
+        )
+    }
+    return ToraIconSpec(
+        primary = primary,
+        secondary = secondary,
+        vector = compositeBuilder.build()
+    )
 }
 
 /**

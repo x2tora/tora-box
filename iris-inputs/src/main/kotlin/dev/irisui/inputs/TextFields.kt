@@ -198,14 +198,12 @@ fun IrisUnderlineTextField(
                             Modifier
                                 .padding(start = 10.dp)
                                 .size(18.dp)
-                                .clip(IrisTheme.shapes.pill)
-                                .background(colors.content.copy(alpha = 0.6f))
                                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                                     onValueChange("")
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            IrisIcon(IrisIcons.Close, "Clear", tint = colors.background, size = 10.dp)
+                            IrisIcon(IrisIcons.Close, "Clear", tint = colors.contentSecondary, size = 18.dp)
                         }
                     }
                 }
@@ -302,14 +300,12 @@ fun IrisSearchBar(
                         Box(
                             Modifier
                                 .size(20.dp)
-                                .clip(shape)
-                                .background(colors.contentTertiary)
                                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                                     onQueryChange("")
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            IrisIcon(IrisIcons.Close, "Clear", tint = colors.background, size = 12.dp)
+                            IrisIcon(IrisIcons.Close, "Clear", tint = colors.contentSecondary, size = 20.dp)
                         }
                     }
                 }

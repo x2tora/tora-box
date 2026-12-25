@@ -58,7 +58,6 @@ import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.ui.designsystem.ToraCompactRouteTrack
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
-import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.designsystem.icons.ToraIconSpec
 import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
@@ -71,7 +70,6 @@ import dev.irisui.buttons.IrisPrimaryButton
 import dev.irisui.buttons.IrisSecondaryButton
 import dev.irisui.content.IrisCard
 import dev.irisui.core.IrisEasing
-import dev.irisui.core.IrisIcons
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 import dev.irisui.core.SmoothRoundedCornerShape
@@ -510,7 +508,7 @@ fun ShipmentSummaryCard(
                                     IrisMenuDivider()
                                     IrisMenuItem(
                                         "삭제",
-                                        icon = IrisIcons.Trash,
+                                        icon = SolarBoldDuotoneIcons.Delete.vector,
                                         destructive = true,
                                         onClick = onDelete
                                     )
@@ -518,7 +516,7 @@ fun ShipmentSummaryCard(
                             }
                         ) {
                             IrisIconButton(
-                                icon = IrisIcons.More,
+                                icon = SolarBoldDuotoneIcons.MoreVert.vector,
                                 onClick = { showQuickMenu = true },
                                 contentDescription = "추가 작업",
                                 style = IconButtonStyle.Plain,
@@ -617,7 +615,7 @@ fun SwipeableShipmentCard(
     enabled: Boolean,
     rightActionLabel: String = "보관",
     leftActionLabel: String = "삭제",
-    rightActionIcon: ToraIconSpec = ToraCustomIcons.ArchiveBox,
+    rightActionIcon: ToraIconSpec = SolarBoldDuotoneIcons.ArchiveBox,
     leftActionIcon: ToraIconSpec = SolarBoldDuotoneIcons.Delete,
     onSwipeRight: () -> Unit,
     onSwipeLeft: () -> Unit,

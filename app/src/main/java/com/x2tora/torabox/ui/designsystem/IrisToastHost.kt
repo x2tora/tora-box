@@ -1,16 +1,12 @@
 package com.x2tora.torabox.ui.designsystem
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -25,11 +21,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.irisui.buttons.IrisTextButton
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
+import dev.irisui.core.OverlayPortal
 import dev.irisui.effects.GlassDefaults
 import dev.irisui.effects.glass
 import dev.irisui.effects.softShadow
@@ -83,33 +81,43 @@ fun IrisToastHost(
     val token = hostState.token
     val colors = IrisTheme.colors
     val shapes = IrisTheme.shapes
-    val motion = IrisTheme.motion
+    var displayed by remember { mutableStateOf<IrisToastMessage?>(null) }
+    val progress = remember { Animatable(0f) }
 
     LaunchedEffect(token, message) {
-        val active = message ?: return@LaunchedEffect
-        delay(active.durationMs)
-        if (hostState.token == token) {
-            hostState.dismiss()
+        if (message != null) {
+            displayed = message
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(dampingRatio = 0.86f, stiffness = 380f)
+            )
+            delay(message.durationMs)
+            if (hostState.token == token) {
+                hostState.dismiss()
+            }
+        } else if (displayed != null) {
+            progress.animateTo(0f, tween(160))
+            displayed = null
         }
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        AnimatedVisibility(
-            visible = message != null,
-            enter = slideInVertically(
-                animationSpec = spring<IntOffset>(dampingRatio = 0.86f, stiffness = 380f)
-            ) { it / 2 } + fadeIn(motion.fade()),
-            exit = slideOutVertically { it / 2 } + fadeOut(motion.fade())
+    val active = displayed ?: return
+    OverlayPortal {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(modifier)
+                .padding(horizontal = 20.dp),
+            contentAlignment = Alignment.BottomCenter
         ) {
-            val active = message ?: return@AnimatedVisibility
             Row(
                 modifier = Modifier
                     .widthIn(max = 460.dp)
+                    .graphicsLayer {
+                        val p = progress.value
+                        alpha = p.coerceIn(0f, 1f)
+                        translationY = (1f - p) * 28.dp.toPx()
+                    }
                     .then(
                         if (!colors.isDark) {
                             Modifier.softShadow(
@@ -123,7 +131,12 @@ fun IrisToastHost(
                         }
                     )
                     .glass(shapes.pill, GlassDefaults.popup())
-                    .padding(start = 18.dp, end = if (active.actionLabel != null) 8.dp else 18.dp, top = 10.dp, bottom = 10.dp),
+                    .padding(
+                        start = 18.dp,
+                        end = if (active.actionLabel != null) 8.dp else 18.dp,
+                        top = 10.dp,
+                        bottom = 10.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {

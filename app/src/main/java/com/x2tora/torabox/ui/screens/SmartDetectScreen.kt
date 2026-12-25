@@ -39,7 +39,7 @@ import com.x2tora.torabox.ui.components.EmptyDataBanner
 import com.x2tora.torabox.ui.designsystem.ToraCompactRouteTrack
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
 import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
-import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
+import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
@@ -51,7 +51,6 @@ import dev.irisui.buttons.IrisPrimaryButton
 import dev.irisui.content.IrisCard
 import dev.irisui.content.IrisDivider
 import dev.irisui.content.IrisSectionHeader
-import dev.irisui.core.IrisIcons
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 import dev.irisui.effects.rememberIrisFlingBehavior
@@ -156,7 +155,7 @@ fun SmartDetectScreen(
                                 trailing = if (rawText.isNotEmpty()) {
                                     {
                                         IrisIconButton(
-                                            icon = IrisIcons.Close,
+                                            icon = SolarBoldDuotoneIcons.Close.vector,
                                             onClick = { rawText = "" },
                                             contentDescription = "지우기",
                                             style = IconButtonStyle.Plain,
@@ -433,7 +432,7 @@ fun SmartDetectScreen(
                 } else {
                     item(key = "rec_empty") {
                         EmptyDataBanner(
-                            icon = ToraCustomIcons.SmsParseBubble,
+                            icon = SolarBoldDuotoneIcons.SmsParse,
                             title = "분석할 송장번호를 입력해 보세요",
                             subtitle = "12자리(CJ·롯데·한진 체크섬), 13자리(우체국·대신·경동·UPU), 11자리(로젠), 14자리(쿠팡), 직구 송장(LP/1Z)을 자동 분석합니다"
                         )

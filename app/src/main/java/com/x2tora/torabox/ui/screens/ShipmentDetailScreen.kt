@@ -63,7 +63,6 @@ import com.x2tora.torabox.ui.designsystem.ToraStageRouteStepper
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
 import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
-import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
@@ -79,7 +78,6 @@ import dev.irisui.content.IrisGroupedList
 import dev.irisui.content.IrisListIcon
 import dev.irisui.content.IrisListItem
 import dev.irisui.content.IrisSectionHeader
-import dev.irisui.core.IrisIcons
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 import dev.irisui.effects.IrisHaptic
@@ -211,14 +209,14 @@ fun ShipmentDetailScreen(
                 navigationIcon = { IrisBackButton(safeBack) },
                 actions = {
                     IrisIconButton(
-                        icon = SolarBoldDuotoneIcons.Refresh.primary,
+                        icon = SolarBoldDuotoneIcons.Refresh.vector,
                         onClick = { onRefresh(shipment.id) },
                         contentDescription = "배송 새로고침",
                         style = IconButtonStyle.Glass,
                         tint = if (isRefreshing) colors.accent else Color.Unspecified
                     )
                     IrisIconButton(
-                        icon = SolarBoldDuotoneIcons.Edit.primary,
+                        icon = SolarBoldDuotoneIcons.Edit.vector,
                         onClick = { showEditDialog = true },
                         contentDescription = "편집",
                         style = IconButtonStyle.Glass
@@ -714,7 +712,7 @@ fun ShipmentDetailScreen(
                     } else if (shipment.events.isEmpty()) {
                         item(key = "timeline_empty") {
                             EmptyDataBanner(
-                                icon = ToraCustomIcons.DeliveryTruck,
+                                icon = SolarBoldDuotoneIcons.DeliveryTruck,
                                 title = "아직 등록된 이동 이력이 없습니다",
                                 subtitle = "아래로 당기거나 새로고침 버튼을 눌러\n최신 배송 단계를 불러오세요",
                                 actionLabel = if (isRefreshing) "조회 중..." else "지금 배송 조회하기",
@@ -1025,7 +1023,7 @@ fun ShipmentDetailScreen(
                         IrisListItem(
                             headline = if (shipment.isLiveUpdatePinned) "실시간 알림 고정 해제" else "실시간 알림 (Live Update) 고정",
                             supporting = "상태바 칩과 잠금화면 진행바로 실시간 추적",
-                            leading = { IrisListIcon(ToraCustomIcons.DeliveryTruck.primary, colors.accent) },
+                            leading = { IrisListIcon(SolarBoldDuotoneIcons.DeliveryTruck.vector, colors.accent) },
                             onClick = {
                                 showMoreSheet = false
                                 onToggleLiveUpdate(shipment.id)
@@ -1041,7 +1039,7 @@ fun ShipmentDetailScreen(
                     IrisListItem(
                         headline = "이름 · 물품명 · 메모 편집",
                         supporting = "별칭이나 보낸이 정보를 직접 수정합니다",
-                        leading = { IrisListIcon(SolarBoldDuotoneIcons.Edit.primary, colors.accent) },
+                        leading = { IrisListIcon(SolarBoldDuotoneIcons.Edit.vector, colors.accent) },
                         onClick = {
                             showMoreSheet = false
                             showEditDialog = true
@@ -1052,7 +1050,7 @@ fun ShipmentDetailScreen(
                     IrisListItem(
                         headline = "이미지 카드로 공유",
                         supporting = "경로선 포함 요약 카드를 PNG 이미지로 공유합니다",
-                        leading = { IrisListIcon(SolarBoldDuotoneIcons.Share.primary, statusColors.transit) },
+                        leading = { IrisListIcon(SolarBoldDuotoneIcons.Share.vector, statusColors.transit) },
                         onClick = {
                             showMoreSheet = false
                             ShipmentShareRenderer.shareShipmentCardImage(context, shipment, isDarkTheme)
@@ -1064,7 +1062,7 @@ fun ShipmentDetailScreen(
                     IrisListItem(
                         headline = "QR 코드 공유",
                         supporting = "다른 기기의 토라박스 스캐너로 바로 등록합니다",
-                        leading = { IrisListIcon(ToraCustomIcons.BarcodeFrame.primary, colors.content) },
+                        leading = { IrisListIcon(SolarBoldDuotoneIcons.QrCode.vector, colors.content) },
                         onClick = {
                             showMoreSheet = false
                             showQrDialog = true
@@ -1075,7 +1073,7 @@ fun ShipmentDetailScreen(
                     IrisListItem(
                         headline = "부재 메시지 복사",
                         supporting = if (doorLockHint.isNotBlank()) "출입 안내 포함 문구를 복사합니다" else "문 앞 배송 요청 문구를 복사합니다",
-                        leading = { IrisListIcon(SolarBoldDuotoneIcons.Copy.primary, statusColors.delivered) },
+                        leading = { IrisListIcon(SolarBoldDuotoneIcons.Copy.vector, statusColors.delivered) },
                         onClick = {
                             showMoreSheet = false
                             val msg = buildString {
@@ -1094,7 +1092,7 @@ fun ShipmentDetailScreen(
                     IrisListItem(
                         headline = if (shipment.photoUris.isEmpty()) "수령 · 영수증 사진 첨부" else "사진 추가 첨부 (현재 ${shipment.photoUris.size}장)",
                         supporting = "기기 내부 사진 URI를 안전하게 연결합니다",
-                        leading = { IrisListIcon(SolarBoldDuotoneIcons.Photos.primary, statusColors.outForDelivery) },
+                        leading = { IrisListIcon(SolarBoldDuotoneIcons.Photos.vector, statusColors.outForDelivery) },
                         onClick = {
                             showMoreSheet = false
                             photoPickerLauncher.launch(arrayOf("image/*"))
@@ -1106,7 +1104,7 @@ fun ShipmentDetailScreen(
                         IrisListItem(
                             headline = "택배사 공식 웹 조회 열기",
                             supporting = carrier.nameKo,
-                            leading = { IrisListIcon(IrisIcons.Globe, colors.accent) },
+                            leading = { IrisListIcon(SolarBoldDuotoneIcons.Globe.vector, colors.accent) },
                             showChevron = true,
                             onClick = {
                                 showMoreSheet = false
@@ -1124,7 +1122,7 @@ fun ShipmentDetailScreen(
                     IrisListItem(
                         headline = "송장 삭제",
                         supporting = "배송 기록과 추적 이력을 완전히 삭제합니다",
-                        leading = { IrisListIcon(IrisIcons.Trash, statusColors.error) },
+                        leading = { IrisListIcon(SolarBoldDuotoneIcons.Delete.vector, statusColors.error) },
                         onClick = {
                             showMoreSheet = false
                             showDeleteConfirm = true

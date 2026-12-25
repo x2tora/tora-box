@@ -18,12 +18,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
@@ -65,7 +72,6 @@ import com.x2tora.torabox.ui.designsystem.IrisToastHost
 import com.x2tora.torabox.ui.designsystem.IrisToraBottomBar
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
-import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.rememberIrisToastHostState
 import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
@@ -79,7 +85,6 @@ import dev.irisui.buttons.IrisSecondaryButton
 import dev.irisui.content.IrisCard
 import dev.irisui.content.IrisDivider
 import dev.irisui.core.IrisEasing
-import dev.irisui.core.IrisIcons
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 import dev.irisui.inputs.IrisTextField
@@ -106,6 +111,7 @@ sealed interface AppRoute {
     data object Settings : AppRoute
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MainScaffoldScreen(
     viewModel: ToraBoxViewModel,
@@ -372,8 +378,9 @@ fun MainScaffoldScreen(
         IrisToastHost(
             hostState = toastHostState,
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)
+                )
                 .padding(bottom = 84.dp)
         )
     }
@@ -495,14 +502,14 @@ private fun MainTabsHost(
                 actions = {
                     if (selectedTab == 0) {
                         IrisIconButton(
-                            icon = IrisIcons.Search,
+                            icon = SolarBoldDuotoneIcons.Search.vector,
                             onClick = { isHomeSearchVisible = !isHomeSearchVisible },
                             contentDescription = "배송 검색",
                             style = IconButtonStyle.Glass,
                             tint = if (isHomeSearchVisible) colors.accent else Color.Unspecified
                         )
                         IrisIconButton(
-                            icon = ToraCustomIcons.BarcodeFrame.primary,
+                            icon = SolarBoldDuotoneIcons.BarcodeScan.vector,
                             onClick = {
                                 showQuickAddSheet = false
                                 onOpenScanner()
@@ -512,7 +519,7 @@ private fun MainTabsHost(
                         )
                     }
                     IrisIconButton(
-                        icon = IrisIcons.Tune,
+                        icon = SolarBoldDuotoneIcons.Settings.vector,
                         onClick = {
                             showQuickAddSheet = false
                             onOpenSettings()
@@ -649,30 +656,11 @@ private fun MainTabsHost(
                         viewModel.loadSampleShipments()
                         notify("샘플 배송 3건을 추가했습니다")
                     },
-                    onNavigateToSmartDetect = onOpenSmartDetect,
                     onNotify = notify,
                     isSelectionMode = isSelectionMode,
                     selectedIds = selectedIds,
                     onEnterSelectionMode = enterSelectionMode,
                     onToggleSelect = toggleSelection,
-                    onSelectAll = { ids ->
-                        isSelectionMode = ids.isNotEmpty()
-                        selectedIds = ids.toSet()
-                    },
-                    onClearSelection = clearSelection,
-                    onArchiveSelected = {
-                        val targets = selectedIds
-                        val count = targets.size
-                        viewModel.archiveShipments(targets, archived = true)
-                        clearSelection()
-                        notifyWithUndo("${count}건을 보관함으로 이동했어요") {
-                            viewModel.archiveShipments(targets, archived = false)
-                        }
-                    },
-                    onRequestDeleteSelected = {
-                        if (selectedIds.isNotEmpty()) showBatchDeleteConfirm = true
-                    },
-                    onOpenScanner = onOpenScanner,
                     onArchiveAllDelivered = {
                         val deliveredIds = state.shipments
                             .filter { !it.isArchived && it.currentPhase == StandardDeliveryPhase.DELIVERED }
@@ -724,23 +712,6 @@ private fun MainTabsHost(
                     selectedIds = selectedIds,
                     onEnterSelectionMode = enterSelectionMode,
                     onToggleSelect = toggleSelection,
-                    onSelectAll = { ids ->
-                        isSelectionMode = ids.isNotEmpty()
-                        selectedIds = ids.toSet()
-                    },
-                    onClearSelection = clearSelection,
-                    onRestoreSelected = {
-                        val targets = selectedIds
-                        val count = targets.size
-                        viewModel.archiveShipments(targets, archived = false)
-                        clearSelection()
-                        notifyWithUndo("${count}건을 배송 목록으로 복원했어요") {
-                            viewModel.archiveShipments(targets, archived = true)
-                        }
-                    },
-                    onRequestDeleteSelected = {
-                        if (selectedIds.isNotEmpty()) showBatchDeleteConfirm = true
-                    },
                     onToggleArchiveSingle = { id ->
                         val target = state.shipments.find { it.id == id }
                         val toArchived = target?.isArchived == false
@@ -829,7 +800,7 @@ private fun MainTabsHost(
                     trailing = if (quickSheetInput.isNotEmpty()) {
                         {
                             IrisIconButton(
-                                icon = IrisIcons.Close,
+                                icon = SolarBoldDuotoneIcons.Close.vector,
                                 onClick = { quickSheetInput = "" },
                                 contentDescription = "지우기",
                                 style = IconButtonStyle.Plain,
@@ -841,7 +812,7 @@ private fun MainTabsHost(
                     modifier = Modifier.weight(1f)
                 )
                 IrisIconButton(
-                    icon = SolarBoldDuotoneIcons.Paste.primary,
+                    icon = SolarBoldDuotoneIcons.Paste.vector,
                     onClick = {
                         val clip = clipboardManager.getText()?.text.orEmpty()
                         if (clip.isBlank()) {
@@ -952,7 +923,7 @@ private fun MainTabsHost(
             ) {
                 IrisSecondaryButton(
                     text = "바코드 스캔",
-                    leadingIcon = ToraCustomIcons.BarcodeFrame.primary,
+                    leadingIcon = SolarBoldDuotoneIcons.BarcodeScan.vector,
                     compact = true,
                     onClick = {
                         showQuickAddSheet = false
@@ -963,7 +934,7 @@ private fun MainTabsHost(
                 )
                 IrisSecondaryButton(
                     text = "문자 분석",
-                    leadingIcon = ToraCustomIcons.SmsParseBubble.primary,
+                    leadingIcon = SolarBoldDuotoneIcons.SmsParse.vector,
                     compact = true,
                     onClick = {
                         showQuickAddSheet = false
@@ -974,7 +945,7 @@ private fun MainTabsHost(
                 )
                 IrisSecondaryButton(
                     text = "직접 입력",
-                    leadingIcon = ToraCustomIcons.WaybillSlip.primary,
+                    leadingIcon = SolarBoldDuotoneIcons.WaybillSlip.vector,
                     compact = true,
                     onClick = {
                         showQuickAddSheet = false

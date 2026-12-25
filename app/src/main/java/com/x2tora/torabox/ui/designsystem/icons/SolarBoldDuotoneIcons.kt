@@ -1,7 +1,5 @@
 package com.x2tora.torabox.ui.designsystem.icons
 
-import androidx.compose.ui.graphics.vector.ImageVector
-
 /**
  * Solar Icons (Bold Duotone) vector definitions.
  * Source: https://github.com/480-Design/Solar-Icon-Set (via Iconify solar:*-bold-duotone)
@@ -9,649 +7,777 @@ import androidx.compose.ui.graphics.vector.ImageVector
  * https://creativecommons.org/licenses/by/4.0/
  */
 object SolarBoldDuotoneIcons {
-    val Home: ToraIconSpec by lazy { ToraIconSpec(primary = buildHomePrimary(), secondary = buildHomeSecondary()) }
-    val Add: ToraIconSpec by lazy { ToraIconSpec(primary = buildAddPrimary(), secondary = buildAddSecondary()) }
-    val Folder: ToraIconSpec by lazy { ToraIconSpec(primary = buildFolderPrimary(), secondary = buildFolderSecondary()) }
-    val Settings: ToraIconSpec by lazy { ToraIconSpec(primary = buildSettingsPrimary(), secondary = buildSettingsSecondary()) }
-    val Search: ToraIconSpec by lazy { ToraIconSpec(primary = buildSearchPrimary(), secondary = buildSearchSecondary()) }
-    val Back: ToraIconSpec by lazy { ToraIconSpec(primary = buildBackPrimary(), secondary = buildBackSecondary()) }
-    val Close: ToraIconSpec by lazy { ToraIconSpec(primary = buildClosePrimary(), secondary = buildCloseSecondary()) }
-    val Clear: ToraIconSpec by lazy { ToraIconSpec(primary = buildClearPrimary(), secondary = buildClearSecondary()) }
-    val Refresh: ToraIconSpec by lazy { ToraIconSpec(primary = buildRefreshPrimary(), secondary = buildRefreshSecondary()) }
-    val Edit: ToraIconSpec by lazy { ToraIconSpec(primary = buildEditPrimary(), secondary = buildEditSecondary()) }
-    val Delete: ToraIconSpec by lazy { ToraIconSpec(primary = buildDeletePrimary(), secondary = buildDeleteSecondary()) }
-    val Copy: ToraIconSpec by lazy { ToraIconSpec(primary = buildCopyPrimary(), secondary = buildCopySecondary()) }
-    val Paste: ToraIconSpec by lazy { ToraIconSpec(primary = buildPastePrimary(), secondary = buildPasteSecondary()) }
-    val Pin: ToraIconSpec by lazy { ToraIconSpec(primary = buildPinPrimary(), secondary = buildPinSecondary()) }
-    val Phone: ToraIconSpec by lazy { ToraIconSpec(primary = buildPhonePrimary(), secondary = buildPhoneSecondary()) }
-    val Location: ToraIconSpec by lazy { ToraIconSpec(primary = buildLocationPrimary(), secondary = buildLocationSecondary()) }
-    val Link: ToraIconSpec by lazy { ToraIconSpec(primary = buildLinkPrimary(), secondary = buildLinkSecondary()) }
-    val Info: ToraIconSpec by lazy { ToraIconSpec(primary = buildInfoPrimary(), secondary = buildInfoSecondary()) }
-    val Lock: ToraIconSpec by lazy { ToraIconSpec(primary = buildLockPrimary(), secondary = buildLockSecondary()) }
-    val Alarm: ToraIconSpec by lazy { ToraIconSpec(primary = buildAlarmPrimary(), secondary = buildAlarmSecondary()) }
-    val Timer: ToraIconSpec by lazy { ToraIconSpec(primary = buildTimerPrimary(), secondary = buildTimerSecondary()) }
-    val Backup: ToraIconSpec by lazy { ToraIconSpec(primary = buildBackupPrimary(), secondary = buildBackupSecondary()) }
-    val Import: ToraIconSpec by lazy { ToraIconSpec(primary = buildImportPrimary(), secondary = buildImportSecondary()) }
-    val Photos: ToraIconSpec by lazy { ToraIconSpec(primary = buildPhotosPrimary(), secondary = buildPhotosSecondary()) }
-    val Notes: ToraIconSpec by lazy { ToraIconSpec(primary = buildNotesPrimary(), secondary = buildNotesSecondary()) }
-    val Check: ToraIconSpec by lazy { ToraIconSpec(primary = buildCheckPrimary(), secondary = buildCheckSecondary()) }
-    val ChevronRight: ToraIconSpec by lazy { ToraIconSpec(primary = buildChevronRightPrimary(), secondary = buildChevronRightSecondary()) }
-    val Tune: ToraIconSpec by lazy { ToraIconSpec(primary = buildTunePrimary(), secondary = buildTuneSecondary()) }
-    val Theme: ToraIconSpec by lazy { ToraIconSpec(primary = buildThemePrimary(), secondary = buildThemeSecondary()) }
-    val Star: ToraIconSpec by lazy { ToraIconSpec(primary = buildStarPrimary(), secondary = buildStarSecondary()) }
-    val Bell: ToraIconSpec by lazy { ToraIconSpec(primary = buildBellPrimary(), secondary = buildBellSecondary()) }
-    val Share: ToraIconSpec by lazy { ToraIconSpec(primary = buildSharePrimary(), secondary = buildShareSecondary()) }
-    val Reset: ToraIconSpec by lazy { ToraIconSpec(primary = buildResetPrimary(), secondary = buildResetSecondary()) }
-    val Card: ToraIconSpec by lazy { ToraIconSpec(primary = buildCardPrimary(), secondary = buildCardSecondary()) }
-    val Tag: ToraIconSpec by lazy { ToraIconSpec(primary = buildTagPrimary(), secondary = buildTagSecondary()) }
-    val ShieldCheck: ToraIconSpec by lazy { ToraIconSpec(primary = buildShieldCheckPrimary(), secondary = buildShieldCheckSecondary()) }
-    val Gift: ToraIconSpec by lazy { ToraIconSpec(primary = buildGiftPrimary(), secondary = buildGiftSecondary()) }
-    val Bag: ToraIconSpec by lazy { ToraIconSpec(primary = buildBagPrimary(), secondary = buildBagSecondary()) }
-    val Mail: ToraIconSpec by lazy { ToraIconSpec(primary = buildMailPrimary(), secondary = buildMailSecondary()) }
-    val Warning: ToraIconSpec by lazy { ToraIconSpec(primary = buildWarningPrimary(), secondary = buildWarningSecondary()) }
-    val MoreVert: ToraIconSpec by lazy { ToraIconSpec(primary = buildMoreVertPrimary(), secondary = buildMoreVertSecondary()) }
+    val Home: ToraIconSpec by lazy { buildHome() }
+    val Add: ToraIconSpec by lazy { buildAdd() }
+    val Folder: ToraIconSpec by lazy { buildFolder() }
+    val Settings: ToraIconSpec by lazy { buildSettings() }
+    val Search: ToraIconSpec by lazy { buildSearch() }
+    val Back: ToraIconSpec by lazy { buildBack() }
+    val AltArrowLeft: ToraIconSpec by lazy { buildAltArrowLeft() }
+    val Close: ToraIconSpec by lazy { buildClose() }
+    val Refresh: ToraIconSpec by lazy { buildRefresh() }
+    val Edit: ToraIconSpec by lazy { buildEdit() }
+    val Delete: ToraIconSpec by lazy { buildDelete() }
+    val Copy: ToraIconSpec by lazy { buildCopy() }
+    val Paste: ToraIconSpec by lazy { buildPaste() }
+    val Pin: ToraIconSpec by lazy { buildPin() }
+    val Phone: ToraIconSpec by lazy { buildPhone() }
+    val Location: ToraIconSpec by lazy { buildLocation() }
+    val Info: ToraIconSpec by lazy { buildInfo() }
+    val Lock: ToraIconSpec by lazy { buildLock() }
+    val Alarm: ToraIconSpec by lazy { buildAlarm() }
+    val Timer: ToraIconSpec by lazy { buildTimer() }
+    val Stopwatch: ToraIconSpec by lazy { buildStopwatch() }
+    val Backup: ToraIconSpec by lazy { buildBackup() }
+    val Import: ToraIconSpec by lazy { buildImport() }
+    val Photos: ToraIconSpec by lazy { buildPhotos() }
+    val Notes: ToraIconSpec by lazy { buildNotes() }
+    val Check: ToraIconSpec by lazy { buildCheck() }
+    val VerifiedCheck: ToraIconSpec by lazy { buildVerifiedCheck() }
+    val ChevronRight: ToraIconSpec by lazy { buildChevronRight() }
+    val Tune: ToraIconSpec by lazy { buildTune() }
+    val Theme: ToraIconSpec by lazy { buildTheme() }
+    val Sun: ToraIconSpec by lazy { buildSun() }
+    val MoonSleep: ToraIconSpec by lazy { buildMoonSleep() }
+    val Star: ToraIconSpec by lazy { buildStar() }
+    val Bell: ToraIconSpec by lazy { buildBell() }
+    val Share: ToraIconSpec by lazy { buildShare() }
+    val Reset: ToraIconSpec by lazy { buildReset() }
+    val Card: ToraIconSpec by lazy { buildCard() }
+    val ShieldCheck: ToraIconSpec by lazy { buildShieldCheck() }
+    val Gift: ToraIconSpec by lazy { buildGift() }
+    val Bag: ToraIconSpec by lazy { buildBag() }
+    val Mail: ToraIconSpec by lazy { buildMail() }
+    val Warning: ToraIconSpec by lazy { buildWarning() }
+    val MoreVert: ToraIconSpec by lazy { buildMoreVert() }
+    val ParcelBox: ToraIconSpec by lazy { buildParcelBox() }
+    val BoxMinimal: ToraIconSpec by lazy { buildBoxMinimal() }
+    val DeliveryTruck: ToraIconSpec by lazy { buildDeliveryTruck() }
+    val HubWarehouse: ToraIconSpec by lazy { buildHubWarehouse() }
+    val WaybillSlip: ToraIconSpec by lazy { buildWaybillSlip() }
+    val BarcodeScan: ToraIconSpec by lazy { buildBarcodeScan() }
+    val QrCode: ToraIconSpec by lazy { buildQrCode() }
+    val SmsParse: ToraIconSpec by lazy { buildSmsParse() }
+    val ArchiveBox: ToraIconSpec by lazy { buildArchiveBox() }
+    val Shop: ToraIconSpec by lazy { buildShop() }
+    val CustomsPlane: ToraIconSpec by lazy { buildCustomsPlane() }
+    val Globe: ToraIconSpec by lazy { buildGlobe() }
+    val AppsGrid: ToraIconSpec by lazy { buildAppsGrid() }
+    val Devices: ToraIconSpec by lazy { buildDevices() }
+    val Bolt: ToraIconSpec by lazy { buildBolt() }
 }
 
-private fun buildHomePrimary(): ImageVector = buildToraVector(
-    name = "HomePrimary",
-    paths = listOf(
-        ToraPathData("M11.25 18C11.25 18.4142 11.5858 18.75 12 18.75C12.4142 18.75 12.75 18.4142 12.75 18V15C12.75 14.5858 12.4142 14.25 12 14.25C11.5858 14.25 11.25 14.5858 11.25 15V18Z", evenOdd = false),
-    )
+private fun buildHome(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Home",
+    primaryPaths = listOf(
+        ToraPathData("M11.25 18C11.25 18.4142 11.5858 18.75 12 18.75C12.4142 18.75 12.75 18.4142 12.75 18V15C12.75 14.5858 12.4142 14.25 12 14.25C11.5858 14.25 11.25 14.5858 11.25 15V18Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M2 12.2039C2 9.91549 2 8.77128 2.5192 7.82274C3.0384 6.87421 3.98695 6.28551 5.88403 5.10813L7.88403 3.86687C9.88939 2.62229 10.8921 2 12 2C13.1079 2 14.1106 2.62229 16.116 3.86687L18.116 5.10812C20.0131 6.28551 20.9616 6.87421 21.4808 7.82274C22 8.77128 22 9.91549 22 12.2039V13.725C22 17.6258 22 19.5763 20.8284 20.7881C19.6569 22 17.7712 22 14 22H10C6.22876 22 4.34315 22 3.17157 20.7881C2 19.5763 2 17.6258 2 13.725V12.2039Z"),
+    ),
 )
 
-private fun buildHomeSecondary(): ImageVector = buildToraVector(
-    name = "HomeSecondary",
-    paths = listOf(
-        ToraPathData("M2 12.2039C2 9.91549 2 8.77128 2.5192 7.82274C3.0384 6.87421 3.98695 6.28551 5.88403 5.10813L7.88403 3.86687C9.88939 2.62229 10.8921 2 12 2C13.1079 2 14.1106 2.62229 16.116 3.86687L18.116 5.10812C20.0131 6.28551 20.9616 6.87421 21.4808 7.82274C22 8.77128 22 9.91549 22 12.2039V13.725C22 17.6258 22 19.5763 20.8284 20.7881C19.6569 22 17.7712 22 14 22H10C6.22876 22 4.34315 22 3.17157 20.7881C2 19.5763 2 17.6258 2 13.725V12.2039Z", evenOdd = false),
-    )
+private fun buildAdd(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Add",
+    primaryPaths = listOf(
+        ToraPathData("M12.75 9C12.75 8.58579 12.4142 8.25 12 8.25C11.5858 8.25 11.25 8.58579 11.25 9L11.25 11.25H9C8.58579 11.25 8.25 11.5858 8.25 12C8.25 12.4142 8.58579 12.75 9 12.75H11.25V15C11.25 15.4142 11.5858 15.75 12 15.75C12.4142 15.75 12.75 15.4142 12.75 15L12.75 12.75H15C15.4142 12.75 15.75 12.4142 15.75 12C15.75 11.5858 15.4142 11.25 15 11.25H12.75V9Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"),
+    ),
 )
 
-private fun buildAddPrimary(): ImageVector = buildToraVector(
-    name = "AddPrimary",
-    paths = listOf(
-        ToraPathData("M12.75 9C12.75 8.58579 12.4142 8.25 12 8.25C11.5858 8.25 11.25 8.58579 11.25 9L11.25 11.25H9C8.58579 11.25 8.25 11.5858 8.25 12C8.25 12.4142 8.58579 12.75 9 12.75H11.25V15C11.25 15.4142 11.5858 15.75 12 15.75C12.4142 15.75 12.75 15.4142 12.75 15L12.75 12.75H15C15.4142 12.75 15.75 12.4142 15.75 12C15.75 11.5858 15.4142 11.25 15 11.25H12.75V9Z", evenOdd = false),
-    )
+private fun buildFolder(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Folder",
+    primaryPaths = listOf(
+        ToraPathData("M18 9.25C18.4142 9.25 18.75 9.58579 18.75 10C18.75 10.4142 18.4142 10.75 18 10.75H13C12.5858 10.75 12.25 10.4142 12.25 10C12.25 9.58579 12.5858 9.25 13 9.25H18Z"),
+        ToraPathData("M16.5 3C16.9642 3 17.1967 2.99976 17.3916 3.02539C18.7378 3.20262 19.7974 4.26221 19.9746 5.6084C19.9949 5.76258 19.9991 5.94008 20 6.2373C19.1592 5.99982 17.9811 6 16.2021 6H15.8291C14.6754 6 14.0981 5.9999 13.5605 5.84668C13.2653 5.76251 12.9802 5.64439 12.7119 5.49512C12.2237 5.22336 11.8155 4.8155 11 4L10.4502 3.4502C10.2349 3.2349 10.1042 3.10392 9.98828 3H16.5Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M2 6.94975C2 6.06722 2 5.62595 2.06935 5.25839C2.37464 3.64031 3.64031 2.37464 5.25839 2.06935C5.62595 2 6.06722 2 6.94975 2C7.33642 2 7.52976 2 7.71557 2.01738C8.51665 2.09229 9.27652 2.40704 9.89594 2.92051C10.0396 3.03961 10.1763 3.17633 10.4497 3.44975L11 4C11.8158 4.81578 12.2237 5.22367 12.7121 5.49543C12.9804 5.64471 13.2651 5.7626 13.5604 5.84678C14.0979 6 14.6747 6 15.8284 6H16.2021C18.8345 6 20.1506 6 21.0062 6.76946C21.0849 6.84024 21.1598 6.91514 21.2305 6.99383C22 7.84935 22 9.16554 22 11.7979V14C22 17.7712 22 19.6569 20.8284 20.8284C19.6569 22 17.7712 22 14 22H10C6.22876 22 4.34315 22 3.17157 20.8284C2 19.6569 2 17.7712 2 14V6.94975Z"),
+    ),
 )
 
-private fun buildAddSecondary(): ImageVector = buildToraVector(
-    name = "AddSecondary",
-    paths = listOf(
-        ToraPathData("M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z", evenOdd = false),
-    )
+private fun buildSettings(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Settings",
+    primaryPaths = listOf(
+        ToraPathData("M15.5222 12C15.5222 13.6569 14.1689 15 12.4994 15C10.8299 15 9.47656 13.6569 9.47656 12C9.47656 10.3431 10.8299 9 12.4994 9C14.1689 9 15.5222 10.3431 15.5222 12Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData(
+            "M14.2788 2.15224C13.9085 2 13.439 2 12.5 2C11.561 2 11.0915 2 10.7212 2.15224C10.2274 2.35523 9.83509 2.74458 9.63056 3.23463C9.53719 3.45834 9.50065 3.7185 9.48635 4.09799C9.46534 4.65568 9.17716 5.17189 8.69017 5.45093C8.20318 5.72996 7.60864 5.71954 7.11149 5.45876C6.77318 5.2813 6.52789 5.18262 6.28599 5.15102C5.75609 5.08178 5.22018 5.22429 4.79616 5.5472C4.47814 5.78938 4.24339 6.1929 3.7739 6.99993C3.30441 7.80697 3.06967 8.21048 3.01735 8.60491C2.94758 9.1308 3.09118 9.66266 3.41655 10.0835C3.56506 10.2756 3.77377 10.437 4.0977 10.639C4.57391 10.936 4.88032 11.4419 4.88029 12C4.88026 12.5581 4.57386 13.0639 4.0977 13.3608C3.77372 13.5629 3.56497 13.7244 3.41645 13.9165C3.09108 14.3373 2.94749 14.8691 3.01725 15.395C3.06957 15.7894 3.30432 16.193 3.7738 17C4.24329 17.807 4.47804 18.2106 4.79606 18.4527C5.22008 18.7756 5.75599 18.9181 6.28589 18.8489C6.52778 18.8173 6.77305 18.7186 7.11133 18.5412C7.60852 18.2804 8.2031 18.27 8.69012 18.549C9.17714 18.8281 9.46533 19.3443 9.48635 19.9021C9.50065 20.2815 9.53719 20.5417 9.63056 20.7654C9.83509 21.2554 10.2274 21.6448 10.7212 21.8478C11.0915 22 11.561 22 12.5 22C13.439 22 13.9085 22 14.2788 21.8478C14.7726 21.6448 15.1649 21.2554 15.3694 20.7654C15.4628 20.5417 15.4994 20.2815 15.5137 19.902C15.5347 19.3443 15.8228 18.8281 16.3098 18.549C16.7968 18.2699 17.3914 18.2804 17.8886 18.5412C18.2269 18.7186 18.4721 18.8172 18.714 18.8488C19.2439 18.9181 19.7798 18.7756 20.2038 18.4527C20.5219 18.2105 20.7566 17.807 21.2261 16.9999C21.6956 16.1929 21.9303 15.7894 21.9827 15.395C22.0524 14.8691 21.9088 14.3372 21.5835 13.9164C21.4349 13.7243 21.2262 13.5628 20.9022 13.3608C20.4261 13.0639 20.1197 12.558 20.1197 11.9999C20.1197 11.4418 20.4261 10.9361 20.9022 10.6392C21.2263 10.4371 21.435 10.2757 21.5836 10.0835C21.9089 9.66273 22.0525 9.13087 21.9828 8.60497C21.9304 8.21055 21.6957 7.80703 21.2262 7C20.7567 6.19297 20.522 5.78945 20.2039 5.54727C19.7799 5.22436 19.244 5.08185 18.7141 5.15109C18.4722 5.18269 18.2269 5.28136 17.8887 5.4588C17.3915 5.71959 16.7969 5.73002 16.3099 5.45096C15.8229 5.17191 15.5347 4.65566 15.5136 4.09794C15.4993 3.71848 15.4628 3.45833 15.3694 3.23463C15.1649 2.74458 14.7726 2.35523 14.2788 2.15224Z",
+            evenOdd = true,
+        ),
+    ),
 )
 
-private fun buildFolderPrimary(): ImageVector = buildToraVector(
-    name = "FolderPrimary",
-    paths = listOf(
-        ToraPathData("M18 9.25C18.4142 9.25 18.75 9.58579 18.75 10C18.75 10.4142 18.4142 10.75 18 10.75H13C12.5858 10.75 12.25 10.4142 12.25 10C12.25 9.58579 12.5858 9.25 13 9.25H18Z", evenOdd = false),
-        ToraPathData("M16.5 3C16.9642 3 17.1967 2.99976 17.3916 3.02539C18.7378 3.20262 19.7974 4.26221 19.9746 5.6084C19.9949 5.76258 19.9991 5.94008 20 6.2373C19.1592 5.99982 17.9811 6 16.2021 6H15.8291C14.6754 6 14.0981 5.9999 13.5605 5.84668C13.2653 5.76251 12.9802 5.64439 12.7119 5.49512C12.2237 5.22336 11.8155 4.8155 11 4L10.4502 3.4502C10.2349 3.2349 10.1042 3.10392 9.98828 3H16.5Z", evenOdd = false),
-    )
+private fun buildSearch(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Search",
+    primaryPaths = listOf(
+        ToraPathData("m17.1 18.122l3.666 3.666a.723.723 0 0 0 1.023-1.022L18.122 17.1a9 9 0 0 1-1.022 1.022"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M20.313 11.157a9.157 9.157 0 1 1-18.313 0a9.157 9.157 0 0 1 18.313 0"),
+    ),
 )
 
-private fun buildFolderSecondary(): ImageVector = buildToraVector(
-    name = "FolderSecondary",
-    paths = listOf(
-        ToraPathData("M2 6.94975C2 6.06722 2 5.62595 2.06935 5.25839C2.37464 3.64031 3.64031 2.37464 5.25839 2.06935C5.62595 2 6.06722 2 6.94975 2C7.33642 2 7.52976 2 7.71557 2.01738C8.51665 2.09229 9.27652 2.40704 9.89594 2.92051C10.0396 3.03961 10.1763 3.17633 10.4497 3.44975L11 4C11.8158 4.81578 12.2237 5.22367 12.7121 5.49543C12.9804 5.64471 13.2651 5.7626 13.5604 5.84678C14.0979 6 14.6747 6 15.8284 6H16.2021C18.8345 6 20.1506 6 21.0062 6.76946C21.0849 6.84024 21.1598 6.91514 21.2305 6.99383C22 7.84935 22 9.16554 22 11.7979V14C22 17.7712 22 19.6569 20.8284 20.8284C19.6569 22 17.7712 22 14 22H10C6.22876 22 4.34315 22 3.17157 20.8284C2 19.6569 2 17.7712 2 14V6.94975Z", evenOdd = false),
-    )
+/** solar:arrow-left-bold-duotone */
+private fun buildBack(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Back",
+    primaryPaths = listOf(
+        ToraPathData("M10.75 18C10.75 18.3034 10.5673 18.5768 10.287 18.6929C10.0068 18.809 9.68417 18.7449 9.46967 18.5304L3.46967 12.5304C3.32902 12.3897 3.25 12.1989 3.25 12C3.25 11.8011 3.32902 11.6103 3.46967 11.4697L9.46967 5.46969C9.68417 5.25519 10.0068 5.19103 10.287 5.30711C10.5673 5.4232 10.75 5.69668 10.75 6.00002V18Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M20.75 12C20.75 11.5858 20.4142 11.25 20 11.25H10.75V12.75H20C20.4142 12.75 20.75 12.4142 20.75 12Z", evenOdd = true),
+    ),
 )
 
-private fun buildSettingsPrimary(): ImageVector = buildToraVector(
-    name = "SettingsPrimary",
-    paths = listOf(
-        ToraPathData("M15.5222 12C15.5222 13.6569 14.1689 15 12.4994 15C10.8299 15 9.47656 13.6569 9.47656 12C9.47656 10.3431 10.8299 9 12.4994 9C14.1689 9 15.5222 10.3431 15.5222 12Z", evenOdd = false),
-    )
+/** solar:alt-arrow-left-bold-duotone */
+private fun buildAltArrowLeft(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "AltArrowLeft",
+    primaryPaths = listOf(
+        ToraPathData("M11.5956 8.30273L8.16485 11.6296C7.94505 11.8428 7.94505 12.1573 8.16485 12.3704L14.7953 18.8001C15.2091 19.2013 16 18.9581 16 18.4297V12.7071L11.5956 8.30273Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M16 11.2929L16 5.5703C16 5.04189 15.2091 4.79869 14.7953 5.1999L12.3136 7.60648L16 11.2929Z"),
+    ),
 )
 
-private fun buildSettingsSecondary(): ImageVector = buildToraVector(
-    name = "SettingsSecondary",
-    paths = listOf(
-        ToraPathData("M14.2788 2.15224C13.9085 2 13.439 2 12.5 2C11.561 2 11.0915 2 10.7212 2.15224C10.2274 2.35523 9.83509 2.74458 9.63056 3.23463C9.53719 3.45834 9.50065 3.7185 9.48635 4.09799C9.46534 4.65568 9.17716 5.17189 8.69017 5.45093C8.20318 5.72996 7.60864 5.71954 7.11149 5.45876C6.77318 5.2813 6.52789 5.18262 6.28599 5.15102C5.75609 5.08178 5.22018 5.22429 4.79616 5.5472C4.47814 5.78938 4.24339 6.1929 3.7739 6.99993C3.30441 7.80697 3.06967 8.21048 3.01735 8.60491C2.94758 9.1308 3.09118 9.66266 3.41655 10.0835C3.56506 10.2756 3.77377 10.437 4.0977 10.639C4.57391 10.936 4.88032 11.4419 4.88029 12C4.88026 12.5581 4.57386 13.0639 4.0977 13.3608C3.77372 13.5629 3.56497 13.7244 3.41645 13.9165C3.09108 14.3373 2.94749 14.8691 3.01725 15.395C3.06957 15.7894 3.30432 16.193 3.7738 17C4.24329 17.807 4.47804 18.2106 4.79606 18.4527C5.22008 18.7756 5.75599 18.9181 6.28589 18.8489C6.52778 18.8173 6.77305 18.7186 7.11133 18.5412C7.60852 18.2804 8.2031 18.27 8.69012 18.549C9.17714 18.8281 9.46533 19.3443 9.48635 19.9021C9.50065 20.2815 9.53719 20.5417 9.63056 20.7654C9.83509 21.2554 10.2274 21.6448 10.7212 21.8478C11.0915 22 11.561 22 12.5 22C13.439 22 13.9085 22 14.2788 21.8478C14.7726 21.6448 15.1649 21.2554 15.3694 20.7654C15.4628 20.5417 15.4994 20.2815 15.5137 19.902C15.5347 19.3443 15.8228 18.8281 16.3098 18.549C16.7968 18.2699 17.3914 18.2804 17.8886 18.5412C18.2269 18.7186 18.4721 18.8172 18.714 18.8488C19.2439 18.9181 19.7798 18.7756 20.2038 18.4527C20.5219 18.2105 20.7566 17.807 21.2261 16.9999C21.6956 16.1929 21.9303 15.7894 21.9827 15.395C22.0524 14.8691 21.9088 14.3372 21.5835 13.9164C21.4349 13.7243 21.2262 13.5628 20.9022 13.3608C20.4261 13.0639 20.1197 12.558 20.1197 11.9999C20.1197 11.4418 20.4261 10.9361 20.9022 10.6392C21.2263 10.4371 21.435 10.2757 21.5836 10.0835C21.9089 9.66273 22.0525 9.13087 21.9828 8.60497C21.9304 8.21055 21.6957 7.80703 21.2262 7C20.7567 6.19297 20.522 5.78945 20.2039 5.54727C19.7799 5.22436 19.244 5.08185 18.7141 5.15109C18.4722 5.18269 18.2269 5.28136 17.8887 5.4588C17.3915 5.71959 16.7969 5.73002 16.3099 5.45096C15.8229 5.17191 15.5347 4.65566 15.5136 4.09794C15.4993 3.71848 15.4628 3.45833 15.3694 3.23463C15.1649 2.74458 14.7726 2.35523 14.2788 2.15224Z", evenOdd = true),
-    )
+private fun buildClose(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Close",
+    primaryPaths = listOf(
+        ToraPathData("M8.96967 8.96967C9.26256 8.67678 9.73744 8.67678 10.0303 8.96967L12 10.9394L13.9697 8.96969C14.2626 8.6768 14.7374 8.6768 15.0303 8.96969C15.3232 9.26258 15.3232 9.73746 15.0303 10.0304L13.0607 12L15.0303 13.9696C15.3232 14.2625 15.3232 14.7374 15.0303 15.0303C14.7374 15.3232 14.2625 15.3232 13.9696 15.0303L12 13.0607L10.0304 15.0303C9.73746 15.3232 9.26258 15.3232 8.96969 15.0303C8.6768 14.7374 8.6768 14.2626 8.96969 13.9697L10.9394 12L8.96967 10.0303C8.67678 9.73744 8.67678 9.26256 8.96967 8.96967Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"),
+    ),
 )
 
-private fun buildSearchPrimary(): ImageVector = buildToraVector(
-    name = "SearchPrimary",
-    paths = listOf(
-        ToraPathData("m17.1 18.122l3.666 3.666a.723.723 0 0 0 1.023-1.022L18.122 17.1a9 9 0 0 1-1.022 1.022", evenOdd = false),
-    )
+private fun buildRefresh(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Refresh",
+    primaryPaths = listOf(
+        ToraPathData("M12.0789 2.25C7.2854 2.25 3.34478 5.913 2.96055 10.5833H2.00002C1.69614 10.5833 1.42229 10.7667 1.30655 11.0477C1.19081 11.3287 1.25606 11.6517 1.47178 11.8657L3.15159 13.5324C3.444 13.8225 3.91567 13.8225 4.20808 13.5324L5.88789 11.8657C6.10361 11.6517 6.16886 11.3287 6.05312 11.0477C5.93738 10.7667 5.66353 10.5833 5.35965 10.5833H4.4668C4.84652 6.75167 8.10479 3.75 12.0789 3.75C14.8484 3.75 17.2727 5.20845 18.6156 7.39279C18.8325 7.74565 19.2944 7.85585 19.6473 7.63892C20.0002 7.42199 20.1104 6.96007 19.8934 6.60721C18.2871 3.99427 15.3873 2.25 12.0789 2.25Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M20.8412 10.4666C20.5491 10.1778 20.0789 10.1778 19.7868 10.4666L18.1005 12.1333C17.8842 12.3471 17.8185 12.6703 17.934 12.9517C18.0496 13.233 18.3236 13.4167 18.6278 13.4167H19.5269C19.1456 17.2462 15.876 20.25 11.8828 20.25C9.10034 20.25 6.66595 18.7903 5.31804 16.6061C5.10051 16.2536 4.63841 16.1442 4.28591 16.3618C3.93342 16.5793 3.82401 17.0414 4.04154 17.3939C5.65416 20.007 8.56414 21.75 11.8828 21.75C16.6907 21.75 20.6476 18.0892 21.0332 13.4167H22.0002C22.3044 13.4167 22.5784 13.233 22.694 12.9517C22.8096 12.6703 22.7438 12.3471 22.5275 12.1333L20.8412 10.4666Z"),
+    ),
 )
 
-private fun buildSearchSecondary(): ImageVector = buildToraVector(
-    name = "SearchSecondary",
-    paths = listOf(
-        ToraPathData("M20.313 11.157a9.157 9.157 0 1 1-18.313 0a9.157 9.157 0 0 1 18.313 0", evenOdd = false),
-    )
+private fun buildEdit(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Edit",
+    primaryPaths = listOf(
+        ToraPathData("M13.9261 14.3018C14.1711 14.1107 14.3933 13.8885 14.8377 13.4441L20.378 7.90374C20.512 7.7698 20.4507 7.53909 20.2717 7.477C19.6178 7.25011 18.767 6.82414 17.9713 6.02835C17.1755 5.23257 16.7495 4.38186 16.5226 3.72788C16.4605 3.54892 16.2298 3.48761 16.0959 3.62156L10.5555 9.16192C10.1111 9.60634 9.88888 9.82854 9.69778 10.0736C9.47235 10.3626 9.27908 10.6753 9.12139 11.0062C8.98771 11.2867 8.88834 11.5848 8.68959 12.181L8.43278 12.9515L8.02443 14.1765L7.64153 15.3252C7.54373 15.6186 7.6201 15.9421 7.8388 16.1608C8.0575 16.3795 8.38099 16.4559 8.67441 16.3581L9.82308 15.9752L11.0481 15.5668L11.8186 15.31L11.8186 15.31C12.4148 15.1113 12.7129 15.0119 12.9934 14.8782C13.3243 14.7205 13.637 14.5273 13.9261 14.3018Z"),
+        ToraPathData("M22.1127 6.16905C23.2952 4.98656 23.2952 3.06936 22.1127 1.88687C20.9302 0.704377 19.013 0.704377 17.8306 1.88687L17.6524 2.06499C17.4806 2.23687 17.4027 2.47695 17.4456 2.7162C17.4726 2.8667 17.5227 3.08674 17.6138 3.3493C17.796 3.87439 18.14 4.56368 18.788 5.21165C19.4359 5.85961 20.1252 6.20364 20.6503 6.38581C20.9129 6.4769 21.1329 6.52697 21.2834 6.55399C21.5227 6.59693 21.7627 6.51905 21.9346 6.34717L22.1127 6.16905Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M1 12C1 6.81455 1 4.22183 2.61091 2.61091C4.22183 1 6.81455 1 12 1C17.1854 1 19.7782 1 21.3891 2.61091C23 4.22183 23 6.81455 23 12C23 17.1854 23 19.7782 21.3891 21.3891C19.7782 23 17.1854 23 12 23C6.81455 23 4.22183 23 2.61091 21.3891C1 19.7782 1 17.1854 1 12Z"),
+    ),
 )
 
-private fun buildBackPrimary(): ImageVector = buildToraVector(
-    name = "BackPrimary",
-    paths = listOf(
-        ToraPathData("M15.53,4.47 C15.82,4.76 15.82,5.24 15.53,5.53 L9.06,12 L15.53,18.47 C15.82,18.76 15.82,19.24 15.53,19.53 C15.24,19.82 14.76,19.82 14.47,19.53 L7.47,12.53 C7.18,12.24 7.18,11.76 7.47,11.47 L14.47,4.47 C14.76,4.18 15.24,4.18 15.53,4.47 Z", evenOdd = false),
-    )
+private fun buildDelete(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Delete",
+    primaryPaths = listOf(
+        ToraPathData("M9.42578 11.4815C9.83777 11.4383 10.2049 11.7548 10.2461 12.1885L10.7461 17.4522C10.7871 17.8858 10.4862 18.2721 10.0742 18.3154C9.66223 18.3586 9.29511 18.0421 9.25391 17.6084L8.75391 12.3457C8.71269 11.9119 9.01362 11.5248 9.42578 11.4815Z"),
+        ToraPathData("M14.5742 11.4815C14.9864 11.5248 15.2873 11.9119 15.2461 12.3457L14.7461 17.6084C14.7049 18.0422 14.3378 18.3586 13.9258 18.3154C13.5138 18.2721 13.2129 17.8858 13.2539 17.4522L13.7539 12.1885C13.7951 11.7548 14.1623 11.4384 14.5742 11.4815Z"),
+        ToraPathData("M13.7393 2.00002C13.9618 1.99986 14.1558 1.99998 14.3389 2.03322C15.0621 2.16462 15.688 2.67737 16.0264 3.41603C16.112 3.60305 16.1729 3.8126 16.2432 4.05275L16.3584 4.44435C16.3778 4.51052 16.383 4.52913 16.3877 4.54396C16.5678 5.11018 17.1279 5.49355 17.6572 5.50881H20.2285C20.6545 5.50881 20.9999 5.90141 21 6.38576C21 6.87022 20.6546 7.26271 20.2285 7.26271H3.77148C3.34544 7.26271 3 6.87022 3 6.38576C3.00011 5.90141 3.3455 5.50881 3.77148 5.50881H6.43555C6.9649 5.49355 7.43218 5.11018 7.6123 4.54396C7.61702 4.52913 7.6222 4.51055 7.6416 4.44435L7.75684 4.05275C7.82709 3.8126 7.88799 3.60305 7.97363 3.41603C8.31193 2.67739 8.93792 2.16467 9.66113 2.03322C9.84415 1.99999 10.0383 1.99986 10.2607 2.00002H13.7393Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M11.5956 22.0001H12.4044C15.1871 22.0001 16.5785 22.0001 17.4831 21.1142C18.3878 20.2283 18.4803 18.7751 18.6654 15.8686L18.9321 11.6807C19.0326 10.1037 19.0828 9.31524 18.6289 8.81558C18.1751 8.31592 17.4087 8.31592 15.876 8.31592H8.12405C6.59127 8.31592 5.82488 8.31592 5.37105 8.81558C4.91722 9.31524 4.96744 10.1037 5.06788 11.6807L5.33459 15.8686C5.5197 18.7751 5.61225 20.2283 6.51689 21.1142C7.42153 22.0001 8.81289 22.0001 11.5956 22.0001Z"),
+    ),
 )
 
-private fun buildBackSecondary(): ImageVector = buildToraVector(
-    name = "BackSecondary",
-    paths = listOf(
-        ToraPathData("M0,0", evenOdd = false),
-    )
+/** solar:copy-bold-duotone */
+private fun buildCopy(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Copy",
+    primaryPaths = listOf(
+        ToraPathData("M6.59961 11.3974C6.59961 8.67119 6.59961 7.3081 7.44314 6.46118C8.28667 5.61426 9.64432 5.61426 12.3596 5.61426H15.2396C17.9549 5.61426 19.3125 5.61426 20.1561 6.46118C20.9996 7.3081 20.9996 8.6712 20.9996 11.3974V16.2167C20.9996 18.9429 20.9996 20.306 20.1561 21.1529C19.3125 21.9998 17.9549 21.9998 15.2396 21.9998H12.3596C9.64432 21.9998 8.28667 21.9998 7.44314 21.1529C6.59961 20.306 6.59961 18.9429 6.59961 16.2167V11.3974Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M4.17157 3.17157C3 4.34315 3 6.22876 3 10V12C3 15.7712 3 17.6569 4.17157 18.8284C4.78913 19.446 5.6051 19.738 6.79105 19.8761C6.59961 19.0353 6.59961 17.8796 6.59961 16.2167V11.3974C6.59961 8.6712 6.59961 7.3081 7.44314 6.46118C8.28667 5.61426 9.64432 5.61426 12.3596 5.61426H15.2396C16.8915 5.61426 18.0409 5.61426 18.8777 5.80494C18.7403 4.61146 18.4484 3.79154 17.8284 3.17157C16.6569 2 14.7712 2 11 2C7.22876 2 5.34315 2 4.17157 3.17157Z"),
+    ),
 )
 
-private fun buildClosePrimary(): ImageVector = buildToraVector(
-    name = "ClosePrimary",
-    paths = listOf(
-        ToraPathData("M8.96967 8.96967C9.26256 8.67678 9.73744 8.67678 10.0303 8.96967L12 10.9394L13.9697 8.96969C14.2626 8.6768 14.7374 8.6768 15.0303 8.96969C15.3232 9.26258 15.3232 9.73746 15.0303 10.0304L13.0607 12L15.0303 13.9696C15.3232 14.2625 15.3232 14.7374 15.0303 15.0303C14.7374 15.3232 14.2625 15.3232 13.9696 15.0303L12 13.0607L10.0304 15.0303C9.73746 15.3232 9.26258 15.3232 8.96969 15.0303C8.6768 14.7374 8.6768 14.2626 8.96969 13.9697L10.9394 12L8.96967 10.0303C8.67678 9.73744 8.67678 9.26256 8.96967 8.96967Z", evenOdd = false),
-    )
+private fun buildPaste(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Paste",
+    primaryPaths = listOf(
+        ToraPathData("M12.5 17.25C12.9142 17.25 13.25 17.5858 13.25 18C13.25 18.4142 12.9142 18.75 12.5 18.75H7C6.58579 18.75 6.25 18.4142 6.25 18C6.25 17.5858 6.58579 17.25 7 17.25H12.5Z"),
+        ToraPathData("M15 13.75C15.4142 13.75 15.75 14.0858 15.75 14.5C15.75 14.9142 15.4142 15.25 15 15.25H7C6.58579 15.25 6.25 14.9142 6.25 14.5C6.25 14.0858 6.58579 13.75 7 13.75H15Z"),
+        ToraPathData("M14.5 2C15.3284 2 16 2.67157 16 3.5V4.5C16 5.32843 15.3284 6 14.5 6H9.5C8.67157 6 8 5.32843 8 4.5V3.5C8 2.67157 8.67157 2 9.5 2H14.5Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M21 15.9983V9.99826C21 7.16983 21 5.75562 20.1213 4.87694C19.3529 4.10856 18.175 4.01211 16 4H8C5.82497 4.01211 4.64706 4.10856 3.87868 4.87694C3 5.75562 3 7.16983 3 9.99826V15.9983C3 18.8267 3 20.2409 3.87868 21.1196C4.75736 21.9983 6.17157 21.9983 9 21.9983H15C17.8284 21.9983 19.2426 21.9983 20.1213 21.1196C21 20.2409 21 18.8267 21 15.9983Z"),
+    ),
 )
 
-private fun buildCloseSecondary(): ImageVector = buildToraVector(
-    name = "CloseSecondary",
-    paths = listOf(
-        ToraPathData("M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z", evenOdd = false),
-    )
+private fun buildPin(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Pin",
+    primaryPaths = listOf(
+        ToraPathData("M3.30236 21.7764L7.77841 17.2961L6.69935 16.2163L2.22345 20.6965C1.92552 20.9947 1.92552 21.4782 2.22345 21.7764C2.52138 22.0747 3.00443 22.0747 3.30236 21.7764Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData(
+            "M16.2188 4.83755L19.1835 7.80516C21.1954 9.81905 22.2014 10.826 21.9667 11.9115C21.7319 12.9969 20.4 13.4973 17.7362 14.4981L15.8922 15.191C15.1788 15.459 14.8221 15.593 14.5468 15.8314C14.4262 15.9358 14.3184 16.054 14.2254 16.1835C14.013 16.4795 13.9119 16.8472 13.7095 17.5825C13.2493 19.2551 13.0192 20.0914 12.4713 20.4041C12.2404 20.5358 11.9792 20.6049 11.7134 20.6045C11.0827 20.6036 10.4699 19.9902 9.24441 18.7635L7.77841 17.2961L6.69935 16.2163L5.28476 14.8C4.06698 13.581 3.45809 12.9715 3.45413 12.3446C3.45242 12.0735 3.5228 11.8069 3.65804 11.5721C3.97088 11.0289 4.80107 10.8 6.46145 10.3423C7.19811 10.1392 7.56644 10.0377 7.86251 9.82451C7.99536 9.72887 8.11619 9.61754 8.22239 9.49292C8.45908 9.2152 8.59063 8.85617 8.85373 8.1381L9.5217 6.31506C10.5086 3.62155 11.0021 2.2748 12.0904 2.03468C13.1788 1.79457 14.1921 2.8089 16.2188 4.83755Z",
+            evenOdd = true,
+        ),
+    ),
 )
 
-private fun buildClearPrimary(): ImageVector = buildToraVector(
-    name = "ClearPrimary",
-    paths = listOf(
-        ToraPathData("M11.0303 8.96967C10.7374 8.67678 10.2626 8.67678 9.96967 8.96967C9.67678 9.26256 9.67678 9.73744 9.96967 10.0303L11.9394 12L9.96969 13.9697C9.6768 14.2626 9.6768 14.7374 9.96969 15.0303C10.2626 15.3232 10.7375 15.3232 11.0304 15.0303L13 13.0607L14.9696 15.0303C15.2625 15.3232 15.7374 15.3232 16.0303 15.0303C16.3232 14.7374 16.3232 14.2625 16.0303 13.9697L14.0607 12L16.0303 10.0304C16.3232 9.73746 16.3232 9.26258 16.0303 8.96969C15.7374 8.6768 15.2626 8.6768 14.9697 8.96969L13 10.9394L11.0303 8.96967Z", evenOdd = false),
-    )
+private fun buildPhone(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Phone",
+    primaryPaths = listOf(
+        ToraPathData("M13.2595 1.88008C13.3257 1.47119 13.7122 1.19381 14.1211 1.26001C14.1464 1.26485 14.2279 1.28007 14.2705 1.28958C14.3559 1.30858 14.4749 1.33784 14.6233 1.38106C14.9201 1.46751 15.3347 1.60991 15.8323 1.83805C16.8286 2.2948 18.1544 3.09381 19.5302 4.46961C20.906 5.84541 21.705 7.17122 22.1617 8.1675C22.3899 8.66511 22.5323 9.07972 22.6187 9.3765C22.6619 9.5249 22.6912 9.64393 22.7102 9.72926C22.7197 9.77193 22.7267 9.80619 22.7315 9.8315L22.7373 9.86269C22.8034 10.2716 22.5286 10.6741 22.1197 10.7403C21.712 10.8063 21.3279 10.5303 21.2601 10.1233C21.258 10.1124 21.2522 10.083 21.2461 10.0553C21.2337 9.99994 21.2124 9.91212 21.1786 9.79597C21.1109 9.56363 20.9934 9.2183 20.7982 8.79262C20.4084 7.94232 19.7074 6.76813 18.4695 5.53027C17.2317 4.2924 16.0575 3.59141 15.2072 3.20158C14.7815 3.00642 14.4362 2.88889 14.2038 2.82122C14.0877 2.78739 13.9417 2.75387 13.8863 2.74154C13.4793 2.67372 13.1935 2.2878 13.2595 1.88008Z"),
+        ToraPathData(
+            "M13.4857 5.32954C13.5995 4.93126 14.0146 4.70065 14.4129 4.81444L14.2069 5.53558C14.4129 4.81444 14.4129 4.81444 14.4129 4.81444L14.4144 4.81485L14.4159 4.81529L14.4192 4.81627L14.427 4.81858L14.4468 4.82475C14.4618 4.82957 14.4807 4.83585 14.5031 4.84381C14.548 4.85975 14.6074 4.88242 14.6802 4.91362C14.8259 4.97605 15.0249 5.07248 15.2695 5.21719C15.7589 5.50687 16.4271 5.98805 17.2121 6.77302C17.9971 7.55799 18.4782 8.22618 18.7679 8.71564C18.9126 8.96015 19.009 9.15922 19.0715 9.3049C19.1027 9.37771 19.1254 9.43707 19.1413 9.48198C19.1493 9.50443 19.1555 9.52326 19.1604 9.53834L19.1665 9.55812L19.1688 9.56587L19.1698 9.56921L19.1702 9.57074C19.1702 9.57074 19.1707 9.57218 18.4495 9.77822L19.1707 9.57218C19.2845 9.97046 19.0538 10.3856 18.6556 10.4994C18.2607 10.6122 17.8492 10.3864 17.7313 9.99437L17.7276 9.98359C17.7223 9.96856 17.7113 9.93898 17.6928 9.89578C17.6558 9.80944 17.5887 9.66821 17.4771 9.47962C17.2541 9.10288 16.8514 8.53363 16.1514 7.83368C15.4515 7.13373 14.8822 6.73102 14.5055 6.50805C14.3169 6.39644 14.1757 6.32934 14.0893 6.29234C14.0461 6.27382 14.0165 6.26279 14.0015 6.25746L13.9907 6.25376C13.5987 6.13588 13.3729 5.72443 13.4857 5.32954Z",
+            evenOdd = true,
+        ),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M15.5562 14.5477L15.1007 15.0272C15.1007 15.0272 14.0181 16.167 11.0631 13.0559C8.10812 9.94484 9.1907 8.80507 9.1907 8.80507L9.47752 8.50311C10.1841 7.75924 10.2507 6.56497 9.63424 5.6931L8.37326 3.90961C7.61028 2.8305 6.13596 2.68795 5.26145 3.60864L3.69185 5.26114C3.25823 5.71766 2.96765 6.30945 3.00289 6.96594C3.09304 8.64546 3.81071 12.259 7.81536 16.4752C12.0621 20.9462 16.0468 21.1239 17.6763 20.9631C18.1917 20.9122 18.6399 20.6343 19.0011 20.254L20.4217 18.7584C21.3806 17.7489 21.1102 16.0182 19.8833 15.312L17.9728 14.2123C17.1672 13.7486 16.1858 13.8848 15.5562 14.5477Z"),
+    ),
 )
 
-private fun buildClearSecondary(): ImageVector = buildToraVector(
-    name = "ClearSecondary",
-    paths = listOf(
-        ToraPathData("M6.87114 19.4986C7.80085 20 8.91458 20 11.142 20H13.779C17.6544 20 19.5921 20 20.7961 18.8284C22 17.6569 22 15.7712 22 12C22 8.22876 22 6.34315 20.7961 5.17157C19.5921 4 17.6544 4 13.779 4H11.142C8.91458 4 7.80085 4 6.87114 4.50143C5.94144 5.00286 5.35117 5.92191 4.17061 7.76001L3.48981 8.82001C2.4966 10.3664 2 11.1396 2 12C2 12.8604 2.4966 13.6336 3.48981 15.18L4.17061 16.24C5.35117 18.0781 5.94144 18.9971 6.87114 19.4986Z", evenOdd = false),
-    )
+private fun buildLocation(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Location",
+    primaryPaths = listOf(
+        ToraPathData("M 9.000,10.000 a 3.000,3.000 0 1,0 6.000,0 a 3.000,3.000 0 1,0 -6.000,0 Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M12 2C7.58172 2 4 6.00258 4 10.5C4 14.9622 6.55332 19.8124 10.5371 21.6744C11.4657 22.1085 12.5343 22.1085 13.4629 21.6744C17.4467 19.8124 20 14.9622 20 10.5C20 6.00258 16.4183 2 12 2Z"),
+    ),
 )
 
-private fun buildRefreshPrimary(): ImageVector = buildToraVector(
-    name = "RefreshPrimary",
-    paths = listOf(
-        ToraPathData("M12.0789 2.25C7.2854 2.25 3.34478 5.913 2.96055 10.5833H2.00002C1.69614 10.5833 1.42229 10.7667 1.30655 11.0477C1.19081 11.3287 1.25606 11.6517 1.47178 11.8657L3.15159 13.5324C3.444 13.8225 3.91567 13.8225 4.20808 13.5324L5.88789 11.8657C6.10361 11.6517 6.16886 11.3287 6.05312 11.0477C5.93738 10.7667 5.66353 10.5833 5.35965 10.5833H4.4668C4.84652 6.75167 8.10479 3.75 12.0789 3.75C14.8484 3.75 17.2727 5.20845 18.6156 7.39279C18.8325 7.74565 19.2944 7.85585 19.6473 7.63892C20.0002 7.42199 20.1104 6.96007 19.8934 6.60721C18.2871 3.99427 15.3873 2.25 12.0789 2.25Z", evenOdd = false),
-    )
+private fun buildInfo(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Info",
+    primaryPaths = listOf(
+        ToraPathData("M12 17.75C12.4142 17.75 12.75 17.4142 12.75 17V11C12.75 10.5858 12.4142 10.25 12 10.25C11.5858 10.25 11.25 10.5858 11.25 11V17C11.25 17.4142 11.5858 17.75 12 17.75Z"),
+        ToraPathData("M12 7C12.5523 7 13 7.44771 13 8C13 8.55229 12.5523 9 12 9C11.4477 9 11 8.55229 11 8C11 7.44771 11.4477 7 12 7Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"),
+    ),
 )
 
-private fun buildRefreshSecondary(): ImageVector = buildToraVector(
-    name = "RefreshSecondary",
-    paths = listOf(
-        ToraPathData("M20.8412 10.4666C20.5491 10.1778 20.0789 10.1778 19.7868 10.4666L18.1005 12.1333C17.8842 12.3471 17.8185 12.6703 17.934 12.9517C18.0496 13.233 18.3236 13.4167 18.6278 13.4167H19.5269C19.1456 17.2462 15.876 20.25 11.8828 20.25C9.10034 20.25 6.66595 18.7903 5.31804 16.6061C5.10051 16.2536 4.63841 16.1442 4.28591 16.3618C3.93342 16.5793 3.82401 17.0414 4.04154 17.3939C5.65416 20.007 8.56414 21.75 11.8828 21.75C16.6907 21.75 20.6476 18.0892 21.0332 13.4167H22.0002C22.3044 13.4167 22.5784 13.233 22.694 12.9517C22.8096 12.6703 22.7438 12.3471 22.5275 12.1333L20.8412 10.4666Z", evenOdd = false),
-    )
+private fun buildLock(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Lock",
+    primaryPaths = listOf(
+        ToraPathData("M12 14C13.1046 14 14 14.8954 14 16C14 17.1046 13.1046 18 12 18C10.8954 18 10 17.1046 10 16C10 14.8954 10.8954 14 12 14Z"),
+        ToraPathData("M12 1.25C15.7279 1.25 18.75 4.27208 18.75 8V10.0547C18.3135 10.0221 17.8174 10.0092 17.25 10.0039V8C17.25 5.10051 14.8995 2.75 12 2.75C9.10051 2.75 6.75 5.10051 6.75 8V10.0039C6.18264 10.0092 5.68651 10.0221 5.25 10.0547V8C5.25 4.27208 8.27208 1.25 12 1.25Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M2 16C2 13.1716 2 11.7574 2.87868 10.8787C3.75736 10 5.17157 10 8 10H16C18.8284 10 20.2426 10 21.1213 10.8787C22 11.7574 22 13.1716 22 16C22 18.8284 22 20.2426 21.1213 21.1213C20.2426 22 18.8284 22 16 22H8C5.17157 22 3.75736 22 2.87868 21.1213C2 20.2426 2 18.8284 2 16Z"),
+    ),
 )
 
-private fun buildEditPrimary(): ImageVector = buildToraVector(
-    name = "EditPrimary",
-    paths = listOf(
-        ToraPathData("M13.9261 14.3018C14.1711 14.1107 14.3933 13.8885 14.8377 13.4441L20.378 7.90374C20.512 7.7698 20.4507 7.53909 20.2717 7.477C19.6178 7.25011 18.767 6.82414 17.9713 6.02835C17.1755 5.23257 16.7495 4.38186 16.5226 3.72788C16.4605 3.54892 16.2298 3.48761 16.0959 3.62156L10.5555 9.16192C10.1111 9.60634 9.88888 9.82854 9.69778 10.0736C9.47235 10.3626 9.27908 10.6753 9.12139 11.0062C8.98771 11.2867 8.88834 11.5848 8.68959 12.181L8.43278 12.9515L8.02443 14.1765L7.64153 15.3252C7.54373 15.6186 7.6201 15.9421 7.8388 16.1608C8.0575 16.3795 8.38099 16.4559 8.67441 16.3581L9.82308 15.9752L11.0481 15.5668L11.8186 15.31L11.8186 15.31C12.4148 15.1113 12.7129 15.0119 12.9934 14.8782C13.3243 14.7205 13.637 14.5273 13.9261 14.3018Z", evenOdd = false),
-        ToraPathData("M22.1127 6.16905C23.2952 4.98656 23.2952 3.06936 22.1127 1.88687C20.9302 0.704377 19.013 0.704377 17.8306 1.88687L17.6524 2.06499C17.4806 2.23687 17.4027 2.47695 17.4456 2.7162C17.4726 2.8667 17.5227 3.08674 17.6138 3.3493C17.796 3.87439 18.14 4.56368 18.788 5.21165C19.4359 5.85961 20.1252 6.20364 20.6503 6.38581C20.9129 6.4769 21.1329 6.52697 21.2834 6.55399C21.5227 6.59693 21.7627 6.51905 21.9346 6.34717L22.1127 6.16905Z", evenOdd = false),
-    )
+private fun buildAlarm(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Alarm",
+    primaryPaths = listOf(
+        ToraPathData("M11.9988 8.74671C12.4018 8.74671 12.7282 9.07023 12.7283 9.46937V13.026L14.9471 15.2233C15.232 15.5056 15.232 15.9634 14.9471 16.2457C14.6621 16.5278 14.2008 16.5278 13.9158 16.2457L11.4832 13.8366C11.3464 13.701 11.2693 13.5166 11.2693 13.3248V9.46937C11.2695 9.07031 11.596 8.74684 11.9988 8.74671Z"),
+        ToraPathData("M7.23516 2.10999C7.57686 1.89853 8.02644 2.00107 8.24004 2.33949C8.45358 2.67795 8.35013 3.12391 8.0086 3.33558L4.11602 5.74574C3.77434 5.95693 3.32465 5.85362 3.11114 5.51527C2.89758 5.17677 3.00097 4.73081 3.34258 4.51917L7.23516 2.10999Z"),
+        ToraPathData("M15.7596 2.33949C15.9732 2.00107 16.4228 1.89854 16.7645 2.10999L20.657 4.51917C20.9986 4.73081 21.102 5.17677 20.8885 5.51527C20.675 5.85362 20.2253 5.95693 19.8836 5.74574L15.991 3.33558C15.6495 3.12391 15.546 2.67794 15.7596 2.33949Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M12.0008 22C16.837 22 20.7575 18.1162 20.7575 13.3253C20.7575 8.53446 16.837 4.65069 12.0008 4.65069C7.16463 4.65069 3.24414 8.53446 3.24414 13.3253C3.24414 18.1162 7.16463 22 12.0008 22Z"),
+    ),
 )
 
-private fun buildEditSecondary(): ImageVector = buildToraVector(
-    name = "EditSecondary",
-    paths = listOf(
-        ToraPathData("M1 12C1 6.81455 1 4.22183 2.61091 2.61091C4.22183 1 6.81455 1 12 1C17.1854 1 19.7782 1 21.3891 2.61091C23 4.22183 23 6.81455 23 12C23 17.1854 23 19.7782 21.3891 21.3891C19.7782 23 17.1854 23 12 23C6.81455 23 4.22183 23 2.61091 21.3891C1 19.7782 1 17.1854 1 12Z", evenOdd = false),
-    )
-)
-
-private fun buildDeletePrimary(): ImageVector = buildToraVector(
-    name = "DeletePrimary",
-    paths = listOf(
-        ToraPathData("M9.42578 11.4815C9.83777 11.4383 10.2049 11.7548 10.2461 12.1885L10.7461 17.4522C10.7871 17.8858 10.4862 18.2721 10.0742 18.3154C9.66223 18.3586 9.29511 18.0421 9.25391 17.6084L8.75391 12.3457C8.71269 11.9119 9.01362 11.5248 9.42578 11.4815Z", evenOdd = false),
-        ToraPathData("M14.5742 11.4815C14.9864 11.5248 15.2873 11.9119 15.2461 12.3457L14.7461 17.6084C14.7049 18.0422 14.3378 18.3586 13.9258 18.3154C13.5138 18.2721 13.2129 17.8858 13.2539 17.4522L13.7539 12.1885C13.7951 11.7548 14.1623 11.4384 14.5742 11.4815Z", evenOdd = false),
-        ToraPathData("M13.7393 2.00002C13.9618 1.99986 14.1558 1.99998 14.3389 2.03322C15.0621 2.16462 15.688 2.67737 16.0264 3.41603C16.112 3.60305 16.1729 3.8126 16.2432 4.05275L16.3584 4.44435C16.3778 4.51052 16.383 4.52913 16.3877 4.54396C16.5678 5.11018 17.1279 5.49355 17.6572 5.50881H20.2285C20.6545 5.50881 20.9999 5.90141 21 6.38576C21 6.87022 20.6546 7.26271 20.2285 7.26271H3.77148C3.34544 7.26271 3 6.87022 3 6.38576C3.00011 5.90141 3.3455 5.50881 3.77148 5.50881H6.43555C6.9649 5.49355 7.43218 5.11018 7.6123 4.54396C7.61702 4.52913 7.6222 4.51055 7.6416 4.44435L7.75684 4.05275C7.82709 3.8126 7.88799 3.60305 7.97363 3.41603C8.31193 2.67739 8.93792 2.16467 9.66113 2.03322C9.84415 1.99999 10.0383 1.99986 10.2607 2.00002H13.7393Z", evenOdd = false),
-    )
-)
-
-private fun buildDeleteSecondary(): ImageVector = buildToraVector(
-    name = "DeleteSecondary",
-    paths = listOf(
-        ToraPathData("M11.5956 22.0001H12.4044C15.1871 22.0001 16.5785 22.0001 17.4831 21.1142C18.3878 20.2283 18.4803 18.7751 18.6654 15.8686L18.9321 11.6807C19.0326 10.1037 19.0828 9.31524 18.6289 8.81558C18.1751 8.31592 17.4087 8.31592 15.876 8.31592H8.12405C6.59127 8.31592 5.82488 8.31592 5.37105 8.81558C4.91722 9.31524 4.96744 10.1037 5.06788 11.6807L5.33459 15.8686C5.5197 18.7751 5.61225 20.2283 6.51689 21.1142C7.42153 22.0001 8.81289 22.0001 11.5956 22.0001Z", evenOdd = false),
-    )
-)
-
-private fun buildCopyPrimary(): ImageVector = buildToraVector(
-    name = "CopyPrimary",
-    paths = listOf(
-        ToraPathData("M10.5,8.5 C9.12,8.5 8,9.62 8,11 V19 C8,20.38 9.12,21.5 10.5,21.5 H17.5 C18.88,21.5 20,20.38 20,19 V11 C20,9.62 18.88,8.5 17.5,8.5 H10.5 Z M10.5,10.5 H17.5 C17.78,10.5 18,10.72 18,11 V19 C18,19.28 17.78,19.5 17.5,19.5 H10.5 C10.22,19.5 10,19.28 10,19 V11 C10,10.72 10.22,10.5 10.5,10.5 Z", evenOdd = true),
-    )
-)
-
-private fun buildCopySecondary(): ImageVector = buildToraVector(
-    name = "CopySecondary",
-    paths = listOf(
-        ToraPathData("M6.5,2.5 C5.12,2.5 4,3.62 4,5 V14.5 C4,15.6 4.72,16.54 5.72,16.87 V11 C5.72,8.36 7.86,6.22 10.5,6.22 H15.87 C15.54,5.22 14.6,4.5 13.5,4.5 H6.5 Z", evenOdd = false),
-    )
-)
-
-private fun buildPastePrimary(): ImageVector = buildToraVector(
-    name = "PastePrimary",
-    paths = listOf(
-        ToraPathData("M12.5 17.25C12.9142 17.25 13.25 17.5858 13.25 18C13.25 18.4142 12.9142 18.75 12.5 18.75H7C6.58579 18.75 6.25 18.4142 6.25 18C6.25 17.5858 6.58579 17.25 7 17.25H12.5Z", evenOdd = false),
-        ToraPathData("M15 13.75C15.4142 13.75 15.75 14.0858 15.75 14.5C15.75 14.9142 15.4142 15.25 15 15.25H7C6.58579 15.25 6.25 14.9142 6.25 14.5C6.25 14.0858 6.58579 13.75 7 13.75H15Z", evenOdd = false),
-        ToraPathData("M14.5 2C15.3284 2 16 2.67157 16 3.5V4.5C16 5.32843 15.3284 6 14.5 6H9.5C8.67157 6 8 5.32843 8 4.5V3.5C8 2.67157 8.67157 2 9.5 2H14.5Z", evenOdd = false),
-    )
-)
-
-private fun buildPasteSecondary(): ImageVector = buildToraVector(
-    name = "PasteSecondary",
-    paths = listOf(
-        ToraPathData("M21 15.9983V9.99826C21 7.16983 21 5.75562 20.1213 4.87694C19.3529 4.10856 18.175 4.01211 16 4H8C5.82497 4.01211 4.64706 4.10856 3.87868 4.87694C3 5.75562 3 7.16983 3 9.99826V15.9983C3 18.8267 3 20.2409 3.87868 21.1196C4.75736 21.9983 6.17157 21.9983 9 21.9983H15C17.8284 21.9983 19.2426 21.9983 20.1213 21.1196C21 20.2409 21 18.8267 21 15.9983Z", evenOdd = false),
-    )
-)
-
-private fun buildPinPrimary(): ImageVector = buildToraVector(
-    name = "PinPrimary",
-    paths = listOf(
-        ToraPathData("M3.30236 21.7764L7.77841 17.2961L6.69935 16.2163L2.22345 20.6965C1.92552 20.9947 1.92552 21.4782 2.22345 21.7764C2.52138 22.0747 3.00443 22.0747 3.30236 21.7764Z", evenOdd = false),
-    )
-)
-
-private fun buildPinSecondary(): ImageVector = buildToraVector(
-    name = "PinSecondary",
-    paths = listOf(
-        ToraPathData("M16.2188 4.83755L19.1835 7.80516C21.1954 9.81905 22.2014 10.826 21.9667 11.9115C21.7319 12.9969 20.4 13.4973 17.7362 14.4981L15.8922 15.191C15.1788 15.459 14.8221 15.593 14.5468 15.8314C14.4262 15.9358 14.3184 16.054 14.2254 16.1835C14.013 16.4795 13.9119 16.8472 13.7095 17.5825C13.2493 19.2551 13.0192 20.0914 12.4713 20.4041C12.2404 20.5358 11.9792 20.6049 11.7134 20.6045C11.0827 20.6036 10.4699 19.9902 9.24441 18.7635L7.77841 17.2961L6.69935 16.2163L5.28476 14.8C4.06698 13.581 3.45809 12.9715 3.45413 12.3446C3.45242 12.0735 3.5228 11.8069 3.65804 11.5721C3.97088 11.0289 4.80107 10.8 6.46145 10.3423C7.19811 10.1392 7.56644 10.0377 7.86251 9.82451C7.99536 9.72887 8.11619 9.61754 8.22239 9.49292C8.45908 9.2152 8.59063 8.85617 8.85373 8.1381L9.5217 6.31506C10.5086 3.62155 11.0021 2.2748 12.0904 2.03468C13.1788 1.79457 14.1921 2.8089 16.2188 4.83755Z", evenOdd = true),
-    )
-)
-
-private fun buildPhonePrimary(): ImageVector = buildToraVector(
-    name = "PhonePrimary",
-    paths = listOf(
-        ToraPathData("M13.2595 1.88008C13.3257 1.47119 13.7122 1.19381 14.1211 1.26001C14.1464 1.26485 14.2279 1.28007 14.2705 1.28958C14.3559 1.30858 14.4749 1.33784 14.6233 1.38106C14.9201 1.46751 15.3347 1.60991 15.8323 1.83805C16.8286 2.2948 18.1544 3.09381 19.5302 4.46961C20.906 5.84541 21.705 7.17122 22.1617 8.1675C22.3899 8.66511 22.5323 9.07972 22.6187 9.3765C22.6619 9.5249 22.6912 9.64393 22.7102 9.72926C22.7197 9.77193 22.7267 9.80619 22.7315 9.8315L22.7373 9.86269C22.8034 10.2716 22.5286 10.6741 22.1197 10.7403C21.712 10.8063 21.3279 10.5303 21.2601 10.1233C21.258 10.1124 21.2522 10.083 21.2461 10.0553C21.2337 9.99994 21.2124 9.91212 21.1786 9.79597C21.1109 9.56363 20.9934 9.2183 20.7982 8.79262C20.4084 7.94232 19.7074 6.76813 18.4695 5.53027C17.2317 4.2924 16.0575 3.59141 15.2072 3.20158C14.7815 3.00642 14.4362 2.88889 14.2038 2.82122C14.0877 2.78739 13.9417 2.75387 13.8863 2.74154C13.4793 2.67372 13.1935 2.2878 13.2595 1.88008Z", evenOdd = false),
-        ToraPathData("M13.4857 5.32954C13.5995 4.93126 14.0146 4.70065 14.4129 4.81444L14.2069 5.53558C14.4129 4.81444 14.4129 4.81444 14.4129 4.81444L14.4144 4.81485L14.4159 4.81529L14.4192 4.81627L14.427 4.81858L14.4468 4.82475C14.4618 4.82957 14.4807 4.83585 14.5031 4.84381C14.548 4.85975 14.6074 4.88242 14.6802 4.91362C14.8259 4.97605 15.0249 5.07248 15.2695 5.21719C15.7589 5.50687 16.4271 5.98805 17.2121 6.77302C17.9971 7.55799 18.4782 8.22618 18.7679 8.71564C18.9126 8.96015 19.009 9.15922 19.0715 9.3049C19.1027 9.37771 19.1254 9.43707 19.1413 9.48198C19.1493 9.50443 19.1555 9.52326 19.1604 9.53834L19.1665 9.55812L19.1688 9.56587L19.1698 9.56921L19.1702 9.57074C19.1702 9.57074 19.1707 9.57218 18.4495 9.77822L19.1707 9.57218C19.2845 9.97046 19.0538 10.3856 18.6556 10.4994C18.2607 10.6122 17.8492 10.3864 17.7313 9.99437L17.7276 9.98359C17.7223 9.96856 17.7113 9.93898 17.6928 9.89578C17.6558 9.80944 17.5887 9.66821 17.4771 9.47962C17.2541 9.10288 16.8514 8.53363 16.1514 7.83368C15.4515 7.13373 14.8822 6.73102 14.5055 6.50805C14.3169 6.39644 14.1757 6.32934 14.0893 6.29234C14.0461 6.27382 14.0165 6.26279 14.0015 6.25746L13.9907 6.25376C13.5987 6.13588 13.3729 5.72443 13.4857 5.32954Z", evenOdd = true),
-    )
-)
-
-private fun buildPhoneSecondary(): ImageVector = buildToraVector(
-    name = "PhoneSecondary",
-    paths = listOf(
-        ToraPathData("M15.5562 14.5477L15.1007 15.0272C15.1007 15.0272 14.0181 16.167 11.0631 13.0559C8.10812 9.94484 9.1907 8.80507 9.1907 8.80507L9.47752 8.50311C10.1841 7.75924 10.2507 6.56497 9.63424 5.6931L8.37326 3.90961C7.61028 2.8305 6.13596 2.68795 5.26145 3.60864L3.69185 5.26114C3.25823 5.71766 2.96765 6.30945 3.00289 6.96594C3.09304 8.64546 3.81071 12.259 7.81536 16.4752C12.0621 20.9462 16.0468 21.1239 17.6763 20.9631C18.1917 20.9122 18.6399 20.6343 19.0011 20.254L20.4217 18.7584C21.3806 17.7489 21.1102 16.0182 19.8833 15.312L17.9728 14.2123C17.1672 13.7486 16.1858 13.8848 15.5562 14.5477Z", evenOdd = false),
-    )
-)
-
-private fun buildLocationPrimary(): ImageVector = buildToraVector(
-    name = "LocationPrimary",
-    paths = listOf(
-        ToraPathData("M 9.000,10.000 a 3.000,3.000 0 1,0 6.000,0 a 3.000,3.000 0 1,0 -6.000,0 Z", evenOdd = false),
-    )
-)
-
-private fun buildLocationSecondary(): ImageVector = buildToraVector(
-    name = "LocationSecondary",
-    paths = listOf(
-        ToraPathData("M12 2C7.58172 2 4 6.00258 4 10.5C4 14.9622 6.55332 19.8124 10.5371 21.6744C11.4657 22.1085 12.5343 22.1085 13.4629 21.6744C17.4467 19.8124 20 14.9622 20 10.5C20 6.00258 16.4183 2 12 2Z", evenOdd = false),
-    )
-)
-
-private fun buildLinkPrimary(): ImageVector = buildToraVector(
-    name = "LinkPrimary",
-    paths = listOf(
-        ToraPathData("M8 2.25C4.27208 2.25 1.25 5.27208 1.25 9C1.25 10.7283 1.90054 12.3065 2.96894 13.5002C3.24518 13.8088 3.71933 13.8351 4.02797 13.5589C4.33662 13.2826 4.36288 12.8085 4.08664 12.4998C3.25487 11.5705 2.75 10.3451 2.75 9C2.75 6.10051 5.10051 3.75 8 3.75H12C14.8995 3.75 17.25 6.10051 17.25 9C17.25 11.8995 14.8995 14.25 12 14.25H10C9.58579 14.25 9.25 14.5858 9.25 15C9.25 15.4142 9.58579 15.75 10 15.75H12C15.7279 15.75 18.75 12.7279 18.75 9C18.75 5.27208 15.7279 2.25 12 2.25H8Z", evenOdd = true),
-    )
-)
-
-private fun buildLinkSecondary(): ImageVector = buildToraVector(
-    name = "LinkSecondary",
-    paths = listOf(
-        ToraPathData("M6.75 15C6.75 12.1005 9.10051 9.75 12 9.75H14C14.4142 9.75 14.75 9.41421 14.75 9C14.75 8.58579 14.4142 8.25 14 8.25H12C8.27208 8.25 5.25 11.2721 5.25 15C5.25 18.7279 8.27208 21.75 12 21.75H16C19.7279 21.75 22.75 18.7279 22.75 15C22.75 13.2717 22.0995 11.6935 21.0311 10.4998C20.7548 10.1912 20.2807 10.1649 19.972 10.4411C19.6634 10.7174 19.6371 11.1915 19.9134 11.5002C20.7451 12.4295 21.25 13.6549 21.25 15C21.25 17.8995 18.8995 20.25 16 20.25H12C9.10051 20.25 6.75 17.8995 6.75 15Z", evenOdd = false),
-    )
-)
-
-private fun buildInfoPrimary(): ImageVector = buildToraVector(
-    name = "InfoPrimary",
-    paths = listOf(
-        ToraPathData("M12 17.75C12.4142 17.75 12.75 17.4142 12.75 17V11C12.75 10.5858 12.4142 10.25 12 10.25C11.5858 10.25 11.25 10.5858 11.25 11V17C11.25 17.4142 11.5858 17.75 12 17.75Z", evenOdd = false),
-        ToraPathData("M12 7C12.5523 7 13 7.44771 13 8C13 8.55229 12.5523 9 12 9C11.4477 9 11 8.55229 11 8C11 7.44771 11.4477 7 12 7Z", evenOdd = false),
-    )
-)
-
-private fun buildInfoSecondary(): ImageVector = buildToraVector(
-    name = "InfoSecondary",
-    paths = listOf(
-        ToraPathData("M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z", evenOdd = false),
-    )
-)
-
-private fun buildLockPrimary(): ImageVector = buildToraVector(
-    name = "LockPrimary",
-    paths = listOf(
-        ToraPathData("M12 14C13.1046 14 14 14.8954 14 16C14 17.1046 13.1046 18 12 18C10.8954 18 10 17.1046 10 16C10 14.8954 10.8954 14 12 14Z", evenOdd = false),
-        ToraPathData("M12 1.25C15.7279 1.25 18.75 4.27208 18.75 8V10.0547C18.3135 10.0221 17.8174 10.0092 17.25 10.0039V8C17.25 5.10051 14.8995 2.75 12 2.75C9.10051 2.75 6.75 5.10051 6.75 8V10.0039C6.18264 10.0092 5.68651 10.0221 5.25 10.0547V8C5.25 4.27208 8.27208 1.25 12 1.25Z", evenOdd = false),
-    )
-)
-
-private fun buildLockSecondary(): ImageVector = buildToraVector(
-    name = "LockSecondary",
-    paths = listOf(
-        ToraPathData("M2 16C2 13.1716 2 11.7574 2.87868 10.8787C3.75736 10 5.17157 10 8 10H16C18.8284 10 20.2426 10 21.1213 10.8787C22 11.7574 22 13.1716 22 16C22 18.8284 22 20.2426 21.1213 21.1213C20.2426 22 18.8284 22 16 22H8C5.17157 22 3.75736 22 2.87868 21.1213C2 20.2426 2 18.8284 2 16Z", evenOdd = false),
-    )
-)
-
-private fun buildAlarmPrimary(): ImageVector = buildToraVector(
-    name = "AlarmPrimary",
-    paths = listOf(
-        ToraPathData("M11.9988 8.74671C12.4018 8.74671 12.7282 9.07023 12.7283 9.46937V13.026L14.9471 15.2233C15.232 15.5056 15.232 15.9634 14.9471 16.2457C14.6621 16.5278 14.2008 16.5278 13.9158 16.2457L11.4832 13.8366C11.3464 13.701 11.2693 13.5166 11.2693 13.3248V9.46937C11.2695 9.07031 11.596 8.74684 11.9988 8.74671Z", evenOdd = false),
-        ToraPathData("M7.23516 2.10999C7.57686 1.89853 8.02644 2.00107 8.24004 2.33949C8.45358 2.67795 8.35013 3.12391 8.0086 3.33558L4.11602 5.74574C3.77434 5.95693 3.32465 5.85362 3.11114 5.51527C2.89758 5.17677 3.00097 4.73081 3.34258 4.51917L7.23516 2.10999Z", evenOdd = false),
-        ToraPathData("M15.7596 2.33949C15.9732 2.00107 16.4228 1.89854 16.7645 2.10999L20.657 4.51917C20.9986 4.73081 21.102 5.17677 20.8885 5.51527C20.675 5.85362 20.2253 5.95693 19.8836 5.74574L15.991 3.33558C15.6495 3.12391 15.546 2.67794 15.7596 2.33949Z", evenOdd = false),
-    )
-)
-
-private fun buildAlarmSecondary(): ImageVector = buildToraVector(
-    name = "AlarmSecondary",
-    paths = listOf(
-        ToraPathData("M12.0008 22C16.837 22 20.7575 18.1162 20.7575 13.3253C20.7575 8.53446 16.837 4.65069 12.0008 4.65069C7.16463 4.65069 3.24414 8.53446 3.24414 13.3253C3.24414 18.1162 7.16463 22 12.0008 22Z", evenOdd = false),
-    )
-)
-
-private fun buildTimerPrimary(): ImageVector = buildToraVector(
-    name = "TimerPrimary",
-    paths = listOf(
+private fun buildTimer(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Timer",
+    primaryPaths = listOf(
         ToraPathData("M12 7.25C12.4142 7.25 12.75 7.58579 12.75 8V11.6893L15.0303 13.9697C15.3232 14.2626 15.3232 14.7374 15.0303 15.0303C14.7374 15.3232 14.2626 15.3232 13.9697 15.0303L11.4697 12.5303C11.329 12.3897 11.25 12.1989 11.25 12V8C11.25 7.58579 11.5858 7.25 12 7.25Z", evenOdd = true),
-    )
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"),
+    ),
 )
 
-private fun buildTimerSecondary(): ImageVector = buildToraVector(
-    name = "TimerSecondary",
-    paths = listOf(
-        ToraPathData("M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z", evenOdd = false),
-    )
+/** solar:stopwatch-bold-duotone */
+private fun buildStopwatch(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Stopwatch",
+    primaryPaths = listOf(
+        ToraPathData("M12 8.25C12.4142 8.25 12.75 8.58579 12.75 9V13C12.75 13.4142 12.4142 13.75 12 13.75C11.5858 13.75 11.25 13.4142 11.25 13V9C11.25 8.58579 11.5858 8.25 12 8.25Z"),
+        ToraPathData("M14 1C14.4142 1 14.75 1.33579 14.75 1.75C14.75 2.16421 14.4142 2.5 14 2.5H10C9.58579 2.5 9.25 2.16421 9.25 1.75C9.25 1.33579 9.58579 1 10 1H14Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M12 22C16.9706 22 21 17.9706 21 13C21 8.02944 16.9706 4 12 4C7.02944 4 3 8.02944 3 13C3 17.9706 7.02944 22 12 22Z"),
+    ),
 )
 
-private fun buildBackupPrimary(): ImageVector = buildToraVector(
-    name = "BackupPrimary",
-    paths = listOf(
-        ToraPathData("M12 14C10.1144 14 9.17157 14 8.58579 14.5858C8 15.1716 8 16.1144 8 18C8 19.8856 8 20.8284 8.58579 21.4142C9.17157 22 10.1144 22 12 22C13.8856 22 14.8284 22 15.4142 21.4142C16 20.8284 16 19.8856 16 18C16 16.1144 16 15.1716 15.4142 14.5858C14.8284 14 13.8856 14 12 14ZM13.8047 17.0842L12.4714 15.7508C12.2111 15.4905 11.7889 15.4905 11.5286 15.7508L10.1953 17.0842C9.93491 17.3445 9.93491 17.7666 10.1953 18.027C10.4556 18.2873 10.8777 18.2873 11.1381 18.027L11.3333 17.8317V19.7778C11.3333 20.146 11.6318 20.4444 12 20.4444C12.3682 20.4444 12.6667 20.146 12.6667 19.7778V17.8317L12.8619 18.027C13.1223 18.2873 13.5444 18.2873 13.8047 18.027C14.0651 17.7666 14.0651 17.3445 13.8047 17.0842Z", evenOdd = true),
-    )
+private fun buildBackup(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Backup",
+    primaryPaths = listOf(
+        ToraPathData(
+            "M12 14C10.1144 14 9.17157 14 8.58579 14.5858C8 15.1716 8 16.1144 8 18C8 19.8856 8 20.8284 8.58579 21.4142C9.17157 22 10.1144 22 12 22C13.8856 22 14.8284 22 15.4142 21.4142C16 20.8284 16 19.8856 16 18C16 16.1144 16 15.1716 15.4142 14.5858C14.8284 14 13.8856 14 12 14ZM13.8047 17.0842L12.4714 15.7508C12.2111 15.4905 11.7889 15.4905 11.5286 15.7508L10.1953 17.0842C9.93491 17.3445 9.93491 17.7666 10.1953 18.027C10.4556 18.2873 10.8777 18.2873 11.1381 18.027L11.3333 17.8317V19.7778C11.3333 20.146 11.6318 20.4444 12 20.4444C12.3682 20.4444 12.6667 20.146 12.6667 19.7778V17.8317L12.8619 18.027C13.1223 18.2873 13.5444 18.2873 13.8047 18.027C14.0651 17.7666 14.0651 17.3445 13.8047 17.0842Z",
+            evenOdd = true,
+        ),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M6.50001 18L6.50001 17.9105C6.49991 17.0449 6.49981 16.2512 6.58661 15.6056C6.6822 14.8946 6.90709 14.1432 7.52514 13.5251C8.14319 12.9071 8.89464 12.6822 9.6056 12.5866C10.2512 12.4998 11.0449 12.4999 11.9105 12.5H12.0895C12.9551 12.4999 13.7488 12.4998 14.3944 12.5866C15.1054 12.6822 15.8568 12.9071 16.4749 13.5251C17.0929 14.1432 17.3178 14.8946 17.4134 15.6056C17.4989 16.2417 17.5001 17.0215 17.5 17.8722C20.0726 17.3221 22 15.0599 22 12.3529C22 9.88113 20.393 7.78024 18.1551 7.01498C17.8371 4.19371 15.4159 2 12.4762 2C9.32028 2 6.7619 4.52827 6.7619 7.64706C6.7619 8.33687 6.88706 8.9978 7.11616 9.60887C6.8475 9.55673 6.56983 9.52941 6.28571 9.52941C3.91878 9.52941 2 11.4256 2 13.7647C2 16.1038 3.91878 18 6.28571 18L6.50001 18Z"),
+    ),
 )
 
-private fun buildBackupSecondary(): ImageVector = buildToraVector(
-    name = "BackupSecondary",
-    paths = listOf(
-        ToraPathData("M6.50001 18L6.50001 17.9105C6.49991 17.0449 6.49981 16.2512 6.58661 15.6056C6.6822 14.8946 6.90709 14.1432 7.52514 13.5251C8.14319 12.9071 8.89464 12.6822 9.6056 12.5866C10.2512 12.4998 11.0449 12.4999 11.9105 12.5H12.0895C12.9551 12.4999 13.7488 12.4998 14.3944 12.5866C15.1054 12.6822 15.8568 12.9071 16.4749 13.5251C17.0929 14.1432 17.3178 14.8946 17.4134 15.6056C17.4989 16.2417 17.5001 17.0215 17.5 17.8722C20.0726 17.3221 22 15.0599 22 12.3529C22 9.88113 20.393 7.78024 18.1551 7.01498C17.8371 4.19371 15.4159 2 12.4762 2C9.32028 2 6.7619 4.52827 6.7619 7.64706C6.7619 8.33687 6.88706 8.9978 7.11616 9.60887C6.8475 9.55673 6.56983 9.52941 6.28571 9.52941C3.91878 9.52941 2 11.4256 2 13.7647C2 16.1038 3.91878 18 6.28571 18L6.50001 18Z", evenOdd = false),
-    )
+private fun buildImport(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Import",
+    primaryPaths = listOf(
+        ToraPathData(
+            "M12 22C10.1144 22 9.17157 22 8.58579 21.4142C8 20.8284 8 19.8856 8 18C8 16.1144 8 15.1716 8.58579 14.5858C9.17157 14 10.1144 14 12 14C13.8856 14 14.8284 14 15.4142 14.5858C16 15.1716 16 16.1144 16 18C16 19.8856 16 20.8284 15.4142 21.4142C14.8284 22 13.8856 22 12 22ZM13.8047 18.9158L12.4714 20.2492C12.2111 20.5095 11.7889 20.5095 11.5286 20.2492L10.1953 18.9158C9.93491 18.6555 9.93491 18.2334 10.1953 17.973C10.4556 17.7127 10.8777 17.7127 11.1381 17.973L11.3333 18.1683V16.2222C11.3333 15.854 11.6318 15.5556 12 15.5556C12.3682 15.5556 12.6667 15.854 12.6667 16.2222V18.1683L12.8619 17.973C13.1223 17.7127 13.5444 17.7127 13.8047 17.973C14.0651 18.2334 14.0651 18.6555 13.8047 18.9158Z",
+            evenOdd = true,
+        ),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M6.50001 18L6.50001 17.9105C6.49991 17.0449 6.49981 16.2512 6.58661 15.6056C6.6822 14.8946 6.90709 14.1432 7.52514 13.5251C8.14319 12.9071 8.89464 12.6822 9.6056 12.5866C10.2512 12.4998 11.0449 12.4999 11.9105 12.5H12.0895C12.9551 12.4999 13.7488 12.4998 14.3944 12.5866C15.1054 12.6822 15.8568 12.9071 16.4749 13.5251C17.0929 14.1432 17.3178 14.8946 17.4134 15.6056C17.4989 16.2417 17.5001 17.0215 17.5 17.8722C20.0726 17.3221 22 15.0599 22 12.3529C22 9.88113 20.393 7.78024 18.1551 7.01498C17.8371 4.19371 15.4159 2 12.4762 2C9.32028 2 6.7619 4.52827 6.7619 7.64706C6.7619 8.33687 6.88706 8.9978 7.11616 9.60887C6.8475 9.55673 6.56983 9.52941 6.28571 9.52941C3.91878 9.52941 2 11.4256 2 13.7647C2 16.1038 3.91878 18 6.28571 18L6.50001 18Z"),
+    ),
 )
 
-private fun buildImportPrimary(): ImageVector = buildToraVector(
-    name = "ImportPrimary",
-    paths = listOf(
-        ToraPathData("M12 22C10.1144 22 9.17157 22 8.58579 21.4142C8 20.8284 8 19.8856 8 18C8 16.1144 8 15.1716 8.58579 14.5858C9.17157 14 10.1144 14 12 14C13.8856 14 14.8284 14 15.4142 14.5858C16 15.1716 16 16.1144 16 18C16 19.8856 16 20.8284 15.4142 21.4142C14.8284 22 13.8856 22 12 22ZM13.8047 18.9158L12.4714 20.2492C12.2111 20.5095 11.7889 20.5095 11.5286 20.2492L10.1953 18.9158C9.93491 18.6555 9.93491 18.2334 10.1953 17.973C10.4556 17.7127 10.8777 17.7127 11.1381 17.973L11.3333 18.1683V16.2222C11.3333 15.854 11.6318 15.5556 12 15.5556C12.3682 15.5556 12.6667 15.854 12.6667 16.2222V18.1683L12.8619 17.973C13.1223 17.7127 13.5444 17.7127 13.8047 17.973C14.0651 18.2334 14.0651 18.6555 13.8047 18.9158Z", evenOdd = true),
-    )
+private fun buildPhotos(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Photos",
+    primaryPaths = listOf(
+        ToraPathData("M16 6C17.1046 6 18 6.89543 18 8C18 9.10457 17.1046 10 16 10C14.8954 10 14 9.10457 14 8C14 6.89543 14.8954 6 16 6Z"),
+        ToraPathData(
+            "M12.0576 1.25C14.3657 1.24999 16.1746 1.24974 17.5859 1.43945C19.0307 1.63369 20.1706 2.03976 21.0654 2.93457C21.9602 3.82938 22.3663 4.96933 22.5605 6.41406C22.7503 7.82544 22.75 9.63432 22.75 11.9424V12.0312C22.75 13.9398 22.7501 15.5023 22.6465 16.7744C22.5423 18.0529 22.3284 19.1215 21.8506 20.0088C21.6399 20.4001 21.3807 20.7502 21.0654 21.0654C20.1706 21.9602 19.0307 22.3663 17.5859 22.5605C16.1746 22.7503 14.3657 22.75 12.0576 22.75H11.9424C9.63432 22.75 7.82545 22.7503 6.41406 22.5605C4.96933 22.3663 3.82938 21.9602 2.93457 21.0654C2.14133 20.2722 1.73153 19.2853 1.51367 18.0605C1.29969 16.8575 1.26009 15.3606 1.25195 13.502C1.24989 13.0291 1.25 12.5286 1.25 12.001V11.9424C1.24999 9.63432 1.24974 7.82544 1.43945 6.41406C1.63369 4.96933 2.03976 3.82938 2.93457 2.93457C3.82938 2.03976 4.96933 1.63369 6.41406 1.43945C7.82544 1.24974 9.63432 1.24999 11.9424 1.25H12.0576ZM12 2.75C9.62178 2.75 7.91326 2.75198 6.61328 2.92676C5.33508 3.09865 4.56472 3.42551 3.99512 3.99512C3.42551 4.56472 3.09865 5.33508 2.92676 6.61328C2.75198 7.91326 2.75 9.62177 2.75 12C2.75 12.5287 2.7499 13.0259 2.75195 13.4951C2.76016 15.3691 2.80221 16.7407 2.99024 17.7979C3.17442 18.8333 3.48807 19.4978 3.99512 20.0049C4.56472 20.5745 5.33508 20.9014 6.61328 21.0732C7.91326 21.248 9.62178 21.25 12 21.25C14.3782 21.25 16.0867 21.248 17.3867 21.0732C18.6649 20.9014 19.4353 20.5745 20.0049 20.0049C20.2148 19.795 20.3873 19.5633 20.5303 19.2979C20.8619 18.6819 21.0532 17.8574 21.1514 16.6523C21.2495 15.4479 21.25 13.9457 21.25 12C21.25 9.62177 21.248 7.91326 21.0732 6.61328C20.9014 5.33508 20.5745 4.56472 20.0049 3.99512C19.4353 3.42551 18.6649 3.09865 17.3867 2.92676C16.0867 2.75198 14.3782 2.75 12 2.75Z",
+            evenOdd = true,
+        ),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M20.6065 19.1463L17.776 16.599C16.7365 15.6634 15.1884 15.5702 14.0442 16.3744L13.746 16.5839C12.9508 17.1428 11.869 17.0491 11.1818 16.3618L6.89204 12.0721C6.03583 11.2159 4.66241 11.1702 3.75114 11.9675L2.75 12.8435C2.75028 13.0665 2.75079 13.2835 2.75171 13.4949C2.75991 15.369 2.8018 16.7406 2.98983 17.7978C3.17402 18.8333 3.48739 19.4981 3.99445 20.0052C4.56411 20.5749 5.33483 20.9018 6.61323 21.0736C7.91321 21.2484 9.62143 21.25 11.9997 21.25C14.3779 21.25 16.0861 21.2484 17.3861 21.0736C18.6645 20.9018 19.4352 20.5749 20.0049 20.0052C20.2148 19.7953 20.3869 19.5631 20.5299 19.2976C20.5563 19.2485 20.5818 19.1981 20.6065 19.1463Z"),
+    ),
 )
 
-private fun buildImportSecondary(): ImageVector = buildToraVector(
-    name = "ImportSecondary",
-    paths = listOf(
-        ToraPathData("M6.50001 18L6.50001 17.9105C6.49991 17.0449 6.49981 16.2512 6.58661 15.6056C6.6822 14.8946 6.90709 14.1432 7.52514 13.5251C8.14319 12.9071 8.89464 12.6822 9.6056 12.5866C10.2512 12.4998 11.0449 12.4999 11.9105 12.5H12.0895C12.9551 12.4999 13.7488 12.4998 14.3944 12.5866C15.1054 12.6822 15.8568 12.9071 16.4749 13.5251C17.0929 14.1432 17.3178 14.8946 17.4134 15.6056C17.4989 16.2417 17.5001 17.0215 17.5 17.8722C20.0726 17.3221 22 15.0599 22 12.3529C22 9.88113 20.393 7.78024 18.1551 7.01498C17.8371 4.19371 15.4159 2 12.4762 2C9.32028 2 6.7619 4.52827 6.7619 7.64706C6.7619 8.33687 6.88706 8.9978 7.11616 9.60887C6.8475 9.55673 6.56983 9.52941 6.28571 9.52941C3.91878 9.52941 2 11.4256 2 13.7647C2 16.1038 3.91878 18 6.28571 18L6.50001 18Z", evenOdd = false),
-    )
+private fun buildNotes(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Notes",
+    primaryPaths = listOf(
+        ToraPathData("M13 15.25C13.4142 15.25 13.75 15.5858 13.75 16C13.75 16.4142 13.4142 16.75 13 16.75H8C7.58579 16.75 7.25 16.4142 7.25 16C7.25 15.5858 7.58579 15.25 8 15.25H13Z"),
+        ToraPathData("M16 11.25C16.4142 11.25 16.75 11.5858 16.75 12C16.75 12.4142 16.4142 12.75 16 12.75H8C7.58579 12.75 7.25 12.4142 7.25 12C7.25 11.5858 7.58579 11.25 8 11.25H16Z"),
+        ToraPathData("M16 7.25C16.4142 7.25 16.75 7.58579 16.75 8C16.75 8.41421 16.4142 8.75 16 8.75H8C7.58579 8.75 7.25 8.41421 7.25 8C7.25 7.58579 7.58579 7.25 8 7.25H16Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M3 10C3 6.22876 3 4.34315 4.17157 3.17157C5.34315 2 7.22876 2 11 2H13C16.7712 2 18.6569 2 19.8284 3.17157C21 4.34315 21 6.22876 21 10V14C21 17.7712 21 19.6569 19.8284 20.8284C18.6569 22 16.7712 22 13 22H11C7.22876 22 5.34315 22 4.17157 20.8284C3 19.6569 3 17.7712 3 14V10Z"),
+    ),
 )
 
-private fun buildPhotosPrimary(): ImageVector = buildToraVector(
-    name = "PhotosPrimary",
-    paths = listOf(
-        ToraPathData("M16 6C17.1046 6 18 6.89543 18 8C18 9.10457 17.1046 10 16 10C14.8954 10 14 9.10457 14 8C14 6.89543 14.8954 6 16 6Z", evenOdd = false),
-        ToraPathData("M12.0576 1.25C14.3657 1.24999 16.1746 1.24974 17.5859 1.43945C19.0307 1.63369 20.1706 2.03976 21.0654 2.93457C21.9602 3.82938 22.3663 4.96933 22.5605 6.41406C22.7503 7.82544 22.75 9.63432 22.75 11.9424V12.0312C22.75 13.9398 22.7501 15.5023 22.6465 16.7744C22.5423 18.0529 22.3284 19.1215 21.8506 20.0088C21.6399 20.4001 21.3807 20.7502 21.0654 21.0654C20.1706 21.9602 19.0307 22.3663 17.5859 22.5605C16.1746 22.7503 14.3657 22.75 12.0576 22.75H11.9424C9.63432 22.75 7.82545 22.7503 6.41406 22.5605C4.96933 22.3663 3.82938 21.9602 2.93457 21.0654C2.14133 20.2722 1.73153 19.2853 1.51367 18.0605C1.29969 16.8575 1.26009 15.3606 1.25195 13.502C1.24989 13.0291 1.25 12.5286 1.25 12.001V11.9424C1.24999 9.63432 1.24974 7.82544 1.43945 6.41406C1.63369 4.96933 2.03976 3.82938 2.93457 2.93457C3.82938 2.03976 4.96933 1.63369 6.41406 1.43945C7.82544 1.24974 9.63432 1.24999 11.9424 1.25H12.0576ZM12 2.75C9.62178 2.75 7.91326 2.75198 6.61328 2.92676C5.33508 3.09865 4.56472 3.42551 3.99512 3.99512C3.42551 4.56472 3.09865 5.33508 2.92676 6.61328C2.75198 7.91326 2.75 9.62177 2.75 12C2.75 12.5287 2.7499 13.0259 2.75195 13.4951C2.76016 15.3691 2.80221 16.7407 2.99024 17.7979C3.17442 18.8333 3.48807 19.4978 3.99512 20.0049C4.56472 20.5745 5.33508 20.9014 6.61328 21.0732C7.91326 21.248 9.62178 21.25 12 21.25C14.3782 21.25 16.0867 21.248 17.3867 21.0732C18.6649 20.9014 19.4353 20.5745 20.0049 20.0049C20.2148 19.795 20.3873 19.5633 20.5303 19.2979C20.8619 18.6819 21.0532 17.8574 21.1514 16.6523C21.2495 15.4479 21.25 13.9457 21.25 12C21.25 9.62177 21.248 7.91326 21.0732 6.61328C20.9014 5.33508 20.5745 4.56472 20.0049 3.99512C19.4353 3.42551 18.6649 3.09865 17.3867 2.92676C16.0867 2.75198 14.3782 2.75 12 2.75Z", evenOdd = true),
-    )
+private fun buildCheck(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Check",
+    primaryPaths = listOf(
+        ToraPathData("M16.0303 8.96967C16.3232 9.26256 16.3232 9.73744 16.0303 10.0303L11.0303 15.0303C10.7374 15.3232 10.2626 15.3232 9.96967 15.0303L7.96967 13.0303C7.67678 12.7374 7.67678 12.2626 7.96967 11.9697C8.26256 11.6768 8.73744 11.6768 9.03033 11.9697L10.5 13.4393L12.7348 11.2045L14.9697 8.96967C15.2626 8.67678 15.7374 8.67678 16.0303 8.96967Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z"),
+    ),
 )
 
-private fun buildPhotosSecondary(): ImageVector = buildToraVector(
-    name = "PhotosSecondary",
-    paths = listOf(
-        ToraPathData("M20.6065 19.1463L17.776 16.599C16.7365 15.6634 15.1884 15.5702 14.0442 16.3744L13.746 16.5839C12.9508 17.1428 11.869 17.0491 11.1818 16.3618L6.89204 12.0721C6.03583 11.2159 4.66241 11.1702 3.75114 11.9675L2.75 12.8435C2.75028 13.0665 2.75079 13.2835 2.75171 13.4949C2.75991 15.369 2.8018 16.7406 2.98983 17.7978C3.17402 18.8333 3.48739 19.4981 3.99445 20.0052C4.56411 20.5749 5.33483 20.9018 6.61323 21.0736C7.91321 21.2484 9.62143 21.25 11.9997 21.25C14.3779 21.25 16.0861 21.2484 17.3861 21.0736C18.6645 20.9018 19.4352 20.5749 20.0049 20.0052C20.2148 19.7953 20.3869 19.5631 20.5299 19.2976C20.5563 19.2485 20.5818 19.1981 20.6065 19.1463Z", evenOdd = false),
-    )
+/** solar:verified-check-bold-duotone */
+private fun buildVerifiedCheck(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "VerifiedCheck",
+    primaryPaths = listOf(
+        ToraPathData("M16.374 9.86298C16.6919 9.54515 16.6919 9.02984 16.374 8.71201C16.0562 8.39417 15.5409 8.39417 15.2231 8.71201L10.3728 13.5623L8.77802 11.9674C8.46019 11.6496 7.94488 11.6496 7.62705 11.9674C7.30921 12.2853 7.30921 12.8006 7.62705 13.1184L9.79734 15.2887C10.1152 15.6065 10.6305 15.6065 10.9483 15.2887L16.374 9.86298Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M9.59236 3.20031C9.34886 3.40782 9.2271 3.51158 9.09706 3.59874C8.79896 3.79854 8.46417 3.93721 8.1121 4.00672C7.95851 4.03705 7.79903 4.04977 7.48008 4.07522L7.48007 4.07523C6.67869 4.13918 6.278 4.17115 5.94371 4.28923C5.17051 4.56233 4.56233 5.17051 4.28923 5.94371C4.17115 6.278 4.13918 6.67869 4.07523 7.48007L4.07522 7.48008C4.04977 7.79903 4.03705 7.95851 4.00672 8.1121C3.93721 8.46417 3.79854 8.79896 3.59874 9.09706C3.51158 9.2271 3.40781 9.34887 3.20028 9.59239L3.20027 9.5924C2.67883 10.2043 2.4181 10.5102 2.26522 10.8301C1.91159 11.57 1.91159 12.43 2.26522 13.1699C2.41811 13.4898 2.67883 13.7957 3.20027 14.4076L3.20031 14.4076C3.4078 14.6511 3.51159 14.7729 3.59874 14.9029C3.79854 15.201 3.93721 15.5358 4.00672 15.8879C4.03705 16.0415 4.04977 16.201 4.07522 16.5199L4.07523 16.5199C4.13918 17.3213 4.17115 17.722 4.28923 18.0563C4.56233 18.8295 5.17051 19.4377 5.94371 19.7108C6.27799 19.8288 6.67867 19.8608 7.48 19.9248L7.48008 19.9248C7.79903 19.9502 7.95851 19.963 8.1121 19.9933C8.46417 20.0628 8.79896 20.2015 9.09706 20.4013C9.22711 20.4884 9.34887 20.5922 9.5924 20.7997C10.2043 21.3212 10.5102 21.5819 10.8301 21.7348C11.57 22.0884 12.43 22.0884 13.1699 21.7348C13.4898 21.5819 13.7957 21.3212 14.4076 20.7997C14.6511 20.5922 14.7729 20.4884 14.9029 20.4013C15.201 20.2015 15.5358 20.0628 15.8879 19.9933C16.0415 19.963 16.201 19.9502 16.5199 19.9248L16.52 19.9248C17.3213 19.8608 17.722 19.8288 18.0563 19.7108C18.8295 19.4377 19.4377 18.8295 19.7108 18.0563C19.8288 17.722 19.8608 17.3213 19.9248 16.52L19.9248 16.5199C19.9502 16.201 19.963 16.0415 19.9933 15.8879C20.0628 15.5358 20.2015 15.201 20.4013 14.9029C20.4884 14.7729 20.5922 14.6511 20.7997 14.4076C21.3212 13.7957 21.5819 13.4898 21.7348 13.1699C22.0884 12.43 22.0884 11.57 21.7348 10.8301C21.5819 10.5102 21.3212 10.2043 20.7997 9.5924C20.5922 9.34887 20.4884 9.22711 20.4013 9.09706C20.2015 8.79896 20.0628 8.46417 19.9933 8.1121C19.963 7.95851 19.9502 7.79903 19.9248 7.48008L19.9248 7.48C19.8608 6.67867 19.8288 6.27799 19.7108 5.94371C19.4377 5.17051 18.8295 4.56233 18.0563 4.28923C17.722 4.17115 17.3213 4.13918 16.5199 4.07523L16.5199 4.07522C16.201 4.04977 16.0415 4.03705 15.8879 4.00672C15.5358 3.93721 15.201 3.79854 14.9029 3.59874C14.7729 3.51158 14.6511 3.40781 14.4076 3.20027C13.7957 2.67883 13.4898 2.41811 13.1699 2.26522C12.43 1.91159 11.57 1.91159 10.8301 2.26522C10.5102 2.4181 10.2043 2.67883 9.5924 3.20027L9.59236 3.20031Z"),
+    ),
 )
 
-private fun buildNotesPrimary(): ImageVector = buildToraVector(
-    name = "NotesPrimary",
-    paths = listOf(
-        ToraPathData("M13 15.25C13.4142 15.25 13.75 15.5858 13.75 16C13.75 16.4142 13.4142 16.75 13 16.75H8C7.58579 16.75 7.25 16.4142 7.25 16C7.25 15.5858 7.58579 15.25 8 15.25H13Z", evenOdd = false),
-        ToraPathData("M16 11.25C16.4142 11.25 16.75 11.5858 16.75 12C16.75 12.4142 16.4142 12.75 16 12.75H8C7.58579 12.75 7.25 12.4142 7.25 12C7.25 11.5858 7.58579 11.25 8 11.25H16Z", evenOdd = false),
-        ToraPathData("M16 7.25C16.4142 7.25 16.75 7.58579 16.75 8C16.75 8.41421 16.4142 8.75 16 8.75H8C7.58579 8.75 7.25 8.41421 7.25 8C7.25 7.58579 7.58579 7.25 8 7.25H16Z", evenOdd = false),
-    )
+/** solar:alt-arrow-right-bold-duotone */
+private fun buildChevronRight(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "ChevronRight",
+    primaryPaths = listOf(
+        ToraPathData("M12.4044 8.30273L15.8351 11.6296C16.0549 11.8428 16.0549 12.1573 15.8351 12.3704L9.20467 18.8001C8.79094 19.2013 8 18.9581 8 18.4297V12.7071L12.4044 8.30273Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M8.00012 11.2929L8.00012 5.5703C8.00012 5.04189 8.79106 4.79869 9.20479 5.1999L11.6865 7.60648L8.00012 11.2929Z"),
+    ),
 )
 
-private fun buildNotesSecondary(): ImageVector = buildToraVector(
-    name = "NotesSecondary",
-    paths = listOf(
-        ToraPathData("M3 10C3 6.22876 3 4.34315 4.17157 3.17157C5.34315 2 7.22876 2 11 2H13C16.7712 2 18.6569 2 19.8284 3.17157C21 4.34315 21 6.22876 21 10V14C21 17.7712 21 19.6569 19.8284 20.8284C18.6569 22 16.7712 22 13 22H11C7.22876 22 5.34315 22 4.17157 20.8284C3 19.6569 3 17.7712 3 14V10Z", evenOdd = false),
-    )
+private fun buildTune(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Tune",
+    primaryPaths = listOf(
+        ToraPathData("M9.25 14C10.9069 14 12.25 15.3431 12.25 17C12.25 18.6569 10.9069 20 9.25 20C7.59315 20 6.25 18.6569 6.25 17C6.25 15.3431 7.59315 14 9.25 14Z"),
+        ToraPathData("M14.25 4C12.5931 4 11.25 5.34315 11.25 7C11.25 8.65685 12.5931 10 14.25 10C15.9069 10 17.25 8.65685 17.25 7C17.25 5.34315 15.9069 4 14.25 4Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M17.1658 7.7085C17.2208 7.48132 17.25 7.24405 17.25 6.99997C17.25 6.72602 17.2133 6.46064 17.1445 6.2085H21.75C22.1642 6.2085 22.5 6.54428 22.5 6.9585C22.5 7.37271 22.1642 7.7085 21.75 7.7085L17.1658 7.7085Z"),
+        ToraPathData("M11.3555 6.2085C11.2867 6.46064 11.25 6.72602 11.25 6.99997C11.25 7.24405 11.2791 7.48132 11.3342 7.7085L1.75 7.7085C1.33579 7.7085 1 7.37271 1 6.9585C1 6.54428 1.33579 6.2085 1.75 6.2085H11.3555Z"),
+        ToraPathData("M6.35551 16.2085H1.75C1.33579 16.2085 1 16.5443 1 16.9585C1 17.3727 1.33579 17.7085 1.75 17.7085H6.33416C6.27915 17.4813 6.25 17.2441 6.25 17C6.25 16.726 6.28672 16.4606 6.35551 16.2085Z"),
+        ToraPathData("M12.1658 17.7085H21.75C22.1642 17.7085 22.5 17.3727 22.5 16.9585C22.5 16.5443 22.1642 16.2085 21.75 16.2085H12.1445C12.2133 16.4606 12.25 16.726 12.25 17C12.25 17.2441 12.2209 17.4813 12.1658 17.7085Z"),
+    ),
 )
 
-private fun buildCheckPrimary(): ImageVector = buildToraVector(
-    name = "CheckPrimary",
-    paths = listOf(
-        ToraPathData("M16.0303 8.96967C16.3232 9.26256 16.3232 9.73744 16.0303 10.0303L11.0303 15.0303C10.7374 15.3232 10.2626 15.3232 9.96967 15.0303L7.96967 13.0303C7.67678 12.7374 7.67678 12.2626 7.96967 11.9697C8.26256 11.6768 8.73744 11.6768 9.03033 11.9697L10.5 13.4393L12.7348 11.2045L14.9697 8.96967C15.2626 8.67678 15.7374 8.67678 16.0303 8.96967Z", evenOdd = false),
-    )
+private fun buildTheme(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Theme",
+    primaryPaths = listOf(
+        ToraPathData("M11.085 7a1.5 1.5 0 1 1-3 0a1.5 1.5 0 0 1 3 0M6.5 13a1.5 1.5 0 1 0 0-3a1.5 1.5 0 0 0 0 3m11 0a1.5 1.5 0 1 0 0-3a1.5 1.5 0 0 0 0 3m-3-4.5a1.5 1.5 0 1 0 0-3a1.5 1.5 0 0 0 0 3"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M10.847 21.934C5.867 21.362 2 17.133 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10c0 5.157-3.283 4.733-6.086 4.37c-1.618-.209-3.075-.397-3.652.518c-.395.626.032 1.406.555 1.929a1.673 1.673 0 0 1 0 2.366c-.523.523-1.235.836-1.97.751"),
+    ),
 )
 
-private fun buildCheckSecondary(): ImageVector = buildToraVector(
-    name = "CheckSecondary",
-    paths = listOf(
-        ToraPathData("M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z", evenOdd = false),
-    )
+/** solar:sun-2-bold-duotone */
+private fun buildSun(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Sun",
+    primaryPaths = listOf(
+        ToraPathData("M17 12C17 14.7614 14.7614 17 12 17C9.23858 17 7 14.7614 7 12C7 9.23858 9.23858 7 12 7C14.7614 7 17 9.23858 17 12Z"),
+        ToraPathData(
+            "M12 1.25C12.4142 1.25 12.75 1.58579 12.75 2V4C12.75 4.41421 12.4142 4.75 12 4.75C11.5858 4.75 11.25 4.41421 11.25 4V2C11.25 1.58579 11.5858 1.25 12 1.25ZM1.25 12C1.25 11.5858 1.58579 11.25 2 11.25H4C4.41421 11.25 4.75 11.5858 4.75 12C4.75 12.4142 4.41421 12.75 4 12.75H2C1.58579 12.75 1.25 12.4142 1.25 12ZM19.25 12C19.25 11.5858 19.5858 11.25 20 11.25H22C22.4142 11.25 22.75 11.5858 22.75 12C22.75 12.4142 22.4142 12.75 22 12.75H20C19.5858 12.75 19.25 12.4142 19.25 12ZM12 19.25C12.4142 19.25 12.75 19.5858 12.75 20V22C12.75 22.4142 12.4142 22.75 12 22.75C11.5858 22.75 11.25 22.4142 11.25 22V20C11.25 19.5858 11.5858 19.25 12 19.25Z",
+            evenOdd = true,
+        ),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M3.66919 3.7156C3.94869 3.4099 4.42309 3.38867 4.72879 3.66817L6.95081 5.69975C7.25651 5.97925 7.27774 6.45365 6.99824 6.75935C6.71874 7.06505 6.24434 7.08629 5.93865 6.80679L3.71663 4.7752C3.41093 4.4957 3.38969 4.0213 3.66919 3.7156Z"),
+        ToraPathData("M20.3319 3.7156C20.6114 4.0213 20.5902 4.4957 20.2845 4.7752L18.0624 6.80679C17.7567 7.08629 17.2823 7.06505 17.0028 6.75935C16.7233 6.45365 16.7446 5.97925 17.0503 5.69975L19.2723 3.66817C19.578 3.38867 20.0524 3.4099 20.3319 3.7156Z"),
+        ToraPathData("M17.0261 17.0247C17.319 16.7318 17.7938 16.7319 18.0867 17.0248L20.3087 19.2471C20.6016 19.54 20.6016 20.0148 20.3087 20.3077C20.0158 20.6006 19.5409 20.6006 19.248 20.3076L17.026 18.0854C16.7331 17.7924 16.7332 17.3176 17.0261 17.0247Z"),
+        ToraPathData("M6.97521 17.0249C7.2681 17.3177 7.2681 17.7926 6.97521 18.0855L4.75299 20.3077C4.46009 20.6006 3.98522 20.6006 3.69233 20.3077C3.39943 20.0148 3.39943 19.54 3.69233 19.2471L5.91455 17.0248C6.20744 16.732 6.68232 16.732 6.97521 17.0249Z"),
+    ),
 )
 
-private fun buildChevronRightPrimary(): ImageVector = buildToraVector(
-    name = "ChevronRightPrimary",
-    paths = listOf(
-        ToraPathData("M8.47,4.47 C8.76,4.18 9.24,4.18 9.53,4.47 L16.53,11.47 C16.82,11.76 16.82,12.24 16.53,12.53 L9.53,19.53 C9.24,19.82 8.76,19.82 8.47,19.53 C8.18,19.24 8.18,18.76 8.47,18.47 L14.94,12 L8.47,5.53 C8.18,5.24 8.18,4.76 8.47,4.47 Z", evenOdd = false),
-    )
+/** solar:moon-sleep-bold-duotone */
+private fun buildMoonSleep(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "MoonSleep",
+    primaryPaths = listOf(
+        ToraPathData(
+            "M18 2.75C17.5858 2.75 17.25 2.41421 17.25 2C17.25 1.58579 17.5858 1.25 18 1.25H22C22.3034 1.25 22.5768 1.43273 22.6929 1.71299C22.809 1.99324 22.7449 2.31583 22.5304 2.53033L19.8107 5.25H22C22.4142 5.25 22.75 5.58579 22.75 6C22.75 6.41421 22.4142 6.75 22 6.75H18C17.6967 6.75 17.4232 6.56727 17.3071 6.28701C17.191 6.00676 17.2552 5.68417 17.4697 5.46967L20.1894 2.75H18ZM13.5 8.75C13.0858 8.75 12.75 8.41421 12.75 8C12.75 7.58579 13.0858 7.25 13.5 7.25H16.5C16.8034 7.25 17.0768 7.43273 17.1929 7.71299C17.309 7.99324 17.2449 8.31583 17.0304 8.53033L15.3107 10.25H16.5C16.9142 10.25 17.25 10.5858 17.25 11C17.25 11.4142 16.9142 11.75 16.5 11.75H13.5C13.1967 11.75 12.9232 11.5673 12.8071 11.287C12.691 11.0068 12.7552 10.6842 12.9697 10.4697L14.6894 8.75H13.5Z",
+            evenOdd = true,
+        ),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M12 22C17.5228 22 22 17.5228 22 12C22 11.5373 21.3065 11.4608 21.0672 11.8568C19.9289 13.7406 17.8615 15 15.5 15C11.9101 15 9 12.0899 9 8.5C9 6.13845 10.2594 4.07105 12.1432 2.93276C12.5392 2.69347 12.4627 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"),
+    ),
 )
 
-private fun buildChevronRightSecondary(): ImageVector = buildToraVector(
-    name = "ChevronRightSecondary",
-    paths = listOf(
-        ToraPathData("M0,0", evenOdd = false),
-    )
+private fun buildStar(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Star",
+    primaryPaths = listOf(
+        ToraPathData("M18.4834 16.7674C17.8471 16.9195 17.1829 17 16.5 17C11.8056 17 8 13.1944 8 8.50001C8 8.01653 8.04036 7.54249 8.11791 7.08105C8.08172 7.11586 8.04432 7.14792 8.00494 7.17781C7.72433 7.39083 7.37485 7.46991 6.67589 7.62806L6.03954 7.77204C3.57986 8.32856 2.35002 8.60682 2.05742 9.54774C1.76482 10.4887 2.60325 11.4691 4.2801 13.4299L4.71392 13.9372C5.19042 14.4944 5.42868 14.773 5.53586 15.1177C5.64305 15.4624 5.60703 15.8341 5.53498 16.5776L5.4694 17.2544C5.21588 19.8706 5.08912 21.1787 5.85515 21.7602C6.62117 22.3417 7.77267 21.8116 10.0757 20.7512L10.6715 20.4768C11.3259 20.1755 11.6531 20.0249 12 20.0249C12.3469 20.0249 12.6741 20.1755 13.3285 20.4768L13.9243 20.7512C16.2273 21.8116 17.3788 22.3417 18.1449 21.7602C18.9109 21.1787 18.7841 19.8706 18.5306 17.2544L18.4834 16.7674Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M9.15302 5.40838L8.82532 5.99623C8.46538 6.64194 8.28541 6.96479 8.0048 7.17781C8.04418 7.14791 8.08158 7.11586 8.11777 7.08105C8.04022 7.54249 7.99986 8.01653 7.99986 8.50001C7.99986 13.1944 11.8054 17 16.4999 17C17.1828 17 17.8469 16.9195 18.4833 16.7674L18.4649 16.5776C18.3928 15.8341 18.3568 15.4624 18.464 15.1177C18.5712 14.773 18.8094 14.4944 19.2859 13.9372L19.7198 13.4299C21.3966 11.4691 22.235 10.4886 21.9424 9.54773C21.6498 8.60682 20.42 8.32856 17.9603 7.77203L17.324 7.62805C16.625 7.4699 16.2755 7.39083 15.9949 7.17781C15.7143 6.96479 15.5343 6.64194 15.1744 5.99624L14.8467 5.40837C13.58 3.13612 12.9467 2 11.9999 2C11.053 2 10.4197 3.13613 9.15302 5.40838Z"),
+    ),
 )
 
-private fun buildTunePrimary(): ImageVector = buildToraVector(
-    name = "TunePrimary",
-    paths = listOf(
-        ToraPathData("M9.25 14C10.9069 14 12.25 15.3431 12.25 17C12.25 18.6569 10.9069 20 9.25 20C7.59315 20 6.25 18.6569 6.25 17C6.25 15.3431 7.59315 14 9.25 14Z", evenOdd = false),
-        ToraPathData("M14.25 4C12.5931 4 11.25 5.34315 11.25 7C11.25 8.65685 12.5931 10 14.25 10C15.9069 10 17.25 8.65685 17.25 7C17.25 5.34315 15.9069 4 14.25 4Z", evenOdd = false),
-    )
+private fun buildBell(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Bell",
+    primaryPaths = listOf(
+        ToraPathData("M7.24316 18.5452C7.8941 20.5504 9.77767 22 11.9998 22C14.222 22 16.1055 20.5504 16.7565 18.5452C13.611 19.1355 10.3886 19.1355 7.24316 18.5452Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M18.7491 9V9.7041C18.7491 10.5491 18.9903 11.3752 19.4422 12.0782L20.5496 13.8012C21.5612 15.3749 20.789 17.5139 19.0296 18.0116C14.4273 19.3134 9.57274 19.3134 4.97036 18.0116C3.21105 17.5139 2.43882 15.3749 3.45036 13.8012L4.5578 12.0782C5.00972 11.3752 5.25087 10.5491 5.25087 9.7041V9C5.25087 5.13401 8.27256 2 12 2C15.7274 2 18.7491 5.13401 18.7491 9Z"),
+    ),
 )
 
-private fun buildTuneSecondary(): ImageVector = buildToraVector(
-    name = "TuneSecondary",
-    paths = listOf(
-        ToraPathData("M17.1658 7.7085C17.2208 7.48132 17.25 7.24405 17.25 6.99997C17.25 6.72602 17.2133 6.46064 17.1445 6.2085H21.75C22.1642 6.2085 22.5 6.54428 22.5 6.9585C22.5 7.37271 22.1642 7.7085 21.75 7.7085L17.1658 7.7085Z", evenOdd = false),
-        ToraPathData("M11.3555 6.2085C11.2867 6.46064 11.25 6.72602 11.25 6.99997C11.25 7.24405 11.2791 7.48132 11.3342 7.7085L1.75 7.7085C1.33579 7.7085 1 7.37271 1 6.9585C1 6.54428 1.33579 6.2085 1.75 6.2085H11.3555Z", evenOdd = false),
-        ToraPathData("M6.35551 16.2085H1.75C1.33579 16.2085 1 16.5443 1 16.9585C1 17.3727 1.33579 17.7085 1.75 17.7085H6.33416C6.27915 17.4813 6.25 17.2441 6.25 17C6.25 16.726 6.28672 16.4606 6.35551 16.2085Z", evenOdd = false),
-        ToraPathData("M12.1658 17.7085H21.75C22.1642 17.7085 22.5 17.3727 22.5 16.9585C22.5 16.5443 22.1642 16.2085 21.75 16.2085H12.1445C12.2133 16.4606 12.25 16.726 12.25 17C12.25 17.2441 12.2209 17.4813 12.1658 17.7085Z", evenOdd = false),
-    )
+private fun buildShare(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Share",
+    primaryPaths = listOf(
+        ToraPathData("M17 15.25C18.7949 15.25 20.25 16.7051 20.25 18.5C20.25 20.2949 18.7949 21.75 17 21.75C15.2051 21.75 13.75 20.2949 13.75 18.5C13.75 16.7051 15.2051 15.25 17 15.25Z"),
+        ToraPathData("M7 8.75C8.79493 8.75 10.25 10.2051 10.25 12C10.25 13.7949 8.79493 15.25 7 15.25C5.20507 15.25 3.75 13.7949 3.75 12C3.75 10.2051 5.20507 8.75 7 8.75Z"),
+        ToraPathData("M17 2.25C18.7949 2.25 20.25 3.70507 20.25 5.5C20.25 7.29493 18.7949 8.75 17 8.75C15.2051 8.75 13.75 7.29493 13.75 5.5C13.75 3.70507 15.2051 2.25 17 2.25Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M8.46752 12.9538C8.69332 12.6067 9.1584 12.5084 9.5056 12.7341C11.4412 13.9922 13.3767 15.2504 15.3122 16.5085C15.6595 16.7342 15.7577 17.1993 15.532 17.5466C15.3061 17.8936 14.842 17.992 14.4949 17.7663C12.5592 16.5081 10.6229 15.2501 8.68724 13.9919C8.34017 13.7661 8.24183 13.301 8.46752 12.9538Z"),
+        ToraPathData("M8.46716 11.046C8.24165 10.6988 8.34059 10.2338 8.6878 10.0081C10.6234 8.75003 12.559 7.49199 14.4945 6.23388C14.8418 6.00814 15.3067 6.10723 15.5324 6.45452C15.7579 6.80178 15.6594 7.26586 15.3122 7.49152C13.3765 8.74972 11.4408 10.0085 9.50505 11.2667C9.15778 11.4922 8.69284 11.3932 8.46716 11.046Z"),
+    ),
 )
 
-private fun buildThemePrimary(): ImageVector = buildToraVector(
-    name = "ThemePrimary",
-    paths = listOf(
-        ToraPathData("M11.085 7a1.5 1.5 0 1 1-3 0a1.5 1.5 0 0 1 3 0M6.5 13a1.5 1.5 0 1 0 0-3a1.5 1.5 0 0 0 0 3m11 0a1.5 1.5 0 1 0 0-3a1.5 1.5 0 0 0 0 3m-3-4.5a1.5 1.5 0 1 0 0-3a1.5 1.5 0 0 0 0 3", evenOdd = false),
-    )
+private fun buildReset(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Reset",
+    primaryPaths = listOf(
+        ToraPathData("M18.7212 4.20119C18.7212 3.89785 18.5384 3.62437 18.2582 3.50828C17.9779 3.3922 17.6553 3.45637 17.4408 3.67086L15.9314 5.18028L14.8012 6.3105L13.1982 7.9135C12.9837 8.128 12.9195 8.45059 13.0356 8.73085C13.1517 9.0111 13.4252 9.19383 13.7285 9.19383H17.9712C18.3854 9.19383 18.7212 8.85805 18.7212 8.44383V4.20119Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData(
+            "M6.87348 7.87351C9.01606 5.73093 12.1674 5.20915 14.8007 6.31053L15.9309 5.18031C12.6515 3.53123 8.55119 4.07447 5.81282 6.81285C2.39573 10.2299 2.39573 15.7701 5.81282 19.1872C9.2299 22.6043 14.7701 22.6043 18.1872 19.1872C20.1746 17.1998 21.0057 14.4934 20.6819 11.9074C20.6304 11.4964 20.2555 11.2049 19.8445 11.2564C19.4335 11.3078 19.142 11.6827 19.1935 12.0937C19.4622 14.2401 18.7727 16.4803 17.1265 18.1266C14.2952 20.9579 9.70478 20.9579 6.87348 18.1266C4.04217 15.2953 4.04217 10.7048 6.87348 7.87351Z",
+            evenOdd = true,
+        ),
+    ),
 )
 
-private fun buildThemeSecondary(): ImageVector = buildToraVector(
-    name = "ThemeSecondary",
-    paths = listOf(
-        ToraPathData("M10.847 21.934C5.867 21.362 2 17.133 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10c0 5.157-3.283 4.733-6.086 4.37c-1.618-.209-3.075-.397-3.652.518c-.395.626.032 1.406.555 1.929a1.673 1.673 0 0 1 0 2.366c-.523.523-1.235.836-1.97.751", evenOdd = false),
-    )
+private fun buildCard(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Card",
+    primaryPaths = listOf(
+        ToraPathData(
+            "M16.0449 12.25C16.4777 12.2499 16.8745 12.2496 17.1973 12.293C17.5527 12.3408 17.9283 12.4537 18.2373 12.7627C18.5463 13.0717 18.6592 13.4473 18.707 13.8027C18.7504 14.1255 18.75 14.5223 18.75 14.9551V15.0449C18.75 15.4777 18.7504 15.8745 18.707 16.1973C18.6592 16.5527 18.5463 16.9283 18.2373 17.2373C17.9283 17.5463 17.5527 17.6592 17.1973 17.707C16.8745 17.7504 16.4777 17.7501 16.0449 17.75H15.9551C15.5223 17.7501 15.1255 17.7504 14.8027 17.707C14.4473 17.6592 14.0717 17.5463 13.7627 17.2373C13.4537 16.9283 13.3408 16.5527 13.293 16.1973C13.2496 15.8745 13.2499 15.4777 13.25 15.0449V14.9551C13.2499 14.5223 13.2496 14.1255 13.293 13.8027C13.3408 13.4473 13.4537 13.0717 13.7627 12.7627C14.0717 12.4537 14.4473 12.3408 14.8027 12.293C15.1255 12.2496 15.5223 12.2499 15.9551 12.25H16.0449ZM16 13.75C15.5076 13.75 15.2136 13.752 15.0029 13.7803C14.9064 13.7933 14.8577 13.8084 14.8359 13.8174C14.8309 13.8194 14.8271 13.8213 14.8252 13.8223L14.8232 13.8232L14.8223 13.8252C14.8213 13.8271 14.8194 13.831 14.8174 13.8359C14.8084 13.8577 14.7933 13.9064 14.7803 14.0029C14.752 14.2136 14.75 14.5076 14.75 15C14.75 15.4924 14.752 15.7864 14.7803 15.9971C14.7933 16.0936 14.8084 16.1423 14.8174 16.1641C14.8185 16.1668 14.8203 16.1709 14.8203 16.1709L14.8232 16.1768L14.8252 16.1777C14.8271 16.1787 14.831 16.1806 14.8359 16.1826C14.8577 16.1916 14.9064 16.2067 15.0029 16.2197C15.2136 16.248 15.5076 16.25 16 16.25C16.4924 16.25 16.7864 16.248 16.9971 16.2197C17.0936 16.2067 17.1423 16.1916 17.1641 16.1826C17.169 16.1806 17.1729 16.1787 17.1748 16.1777L17.1768 16.1768L17.1777 16.1748C17.1787 16.1729 17.1806 16.1691 17.1826 16.1641C17.1916 16.1423 17.2067 16.0936 17.2197 15.9971C17.248 15.7864 17.25 15.4924 17.25 15C17.25 14.5076 17.248 14.2136 17.2197 14.0029C17.2067 13.9064 17.1916 13.8577 17.1826 13.8359C17.1806 13.831 17.1787 13.8271 17.1777 13.8252L17.1768 13.8232L17.1748 13.8223C17.1729 13.8213 17.1691 13.8194 17.1641 13.8174C17.1423 13.8084 17.0936 13.7933 16.9971 13.7803C16.7864 13.752 16.4924 13.75 16 13.75Z",
+            evenOdd = true,
+        ),
+        ToraPathData("M10 15.75C10.4142 15.75 10.75 16.0858 10.75 16.5C10.75 16.9142 10.4142 17.25 10 17.25H6C5.58579 17.25 5.25 16.9142 5.25 16.5C5.25 16.0858 5.58579 15.75 6 15.75H10Z"),
+        ToraPathData("M8 12.75C8.41421 12.75 8.75 13.0858 8.75 13.5C8.75 13.9142 8.41421 14.25 8 14.25H6C5.58579 14.25 5.25 13.9142 5.25 13.5C5.25 13.0858 5.58579 12.75 6 12.75H8Z"),
+        ToraPathData("M14.0049 4C17.7858 4 19.677 4.00043 20.8516 5.11621C21.6969 5.91957 21.9337 7.07538 22 9V10H2V9C2.06629 7.07538 2.30305 5.91957 3.14844 5.11621C4.32303 4.00043 6.21416 4 9.99512 4H14.0049Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M9.99976 20H13.9998C17.771 20 19.6566 20 20.8282 18.8284C21.9998 17.6569 21.9998 15.7712 21.9998 12C21.9998 11.5581 21.9981 10.392 21.9962 10H2C1.99811 10.392 1.99976 11.5581 1.99976 12C1.99976 15.7712 1.99976 17.6569 3.17133 18.8284C4.34291 20 6.22852 20 9.99976 20Z"),
+    ),
 )
 
-private fun buildStarPrimary(): ImageVector = buildToraVector(
-    name = "StarPrimary",
-    paths = listOf(
-        ToraPathData("M18.4834 16.7674C17.8471 16.9195 17.1829 17 16.5 17C11.8056 17 8 13.1944 8 8.50001C8 8.01653 8.04036 7.54249 8.11791 7.08105C8.08172 7.11586 8.04432 7.14792 8.00494 7.17781C7.72433 7.39083 7.37485 7.46991 6.67589 7.62806L6.03954 7.77204C3.57986 8.32856 2.35002 8.60682 2.05742 9.54774C1.76482 10.4887 2.60325 11.4691 4.2801 13.4299L4.71392 13.9372C5.19042 14.4944 5.42868 14.773 5.53586 15.1177C5.64305 15.4624 5.60703 15.8341 5.53498 16.5776L5.4694 17.2544C5.21588 19.8706 5.08912 21.1787 5.85515 21.7602C6.62117 22.3417 7.77267 21.8116 10.0757 20.7512L10.6715 20.4768C11.3259 20.1755 11.6531 20.0249 12 20.0249C12.3469 20.0249 12.6741 20.1755 13.3285 20.4768L13.9243 20.7512C16.2273 21.8116 17.3788 22.3417 18.1449 21.7602C18.9109 21.1787 18.7841 19.8706 18.5306 17.2544L18.4834 16.7674Z", evenOdd = false),
-    )
+private fun buildShieldCheck(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "ShieldCheck",
+    primaryPaths = listOf(
+        ToraPathData("M15.0595 10.4995C15.3353 10.1905 15.3085 9.71643 14.9995 9.44055C14.6905 9.16468 14.2164 9.19152 13.9406 9.5005L10.9286 12.8739L10.0595 11.9005C9.78359 11.5915 9.30947 11.5647 9.0005 11.8406C8.69152 12.1164 8.66468 12.5905 8.94055 12.8995L10.3691 14.4995C10.5114 14.6589 10.7149 14.75 10.9286 14.75C11.1422 14.75 11.3457 14.6589 11.488 14.4995L15.0595 10.4995Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M3.37752 5.08241C3 5.62028 3 7.21907 3 10.4167V11.9914C3 17.6294 7.23896 20.3655 9.89856 21.5273C10.62 21.8424 10.9807 22 12 22C13.0193 22 13.38 21.8424 14.1014 21.5273C16.761 20.3655 21 17.6294 21 11.9914V10.4167C21 7.21907 21 5.62028 20.6225 5.08241C20.245 4.54454 18.7417 4.02996 15.7351 3.00079L15.1623 2.80472C13.595 2.26824 12.8114 2 12 2C11.1886 2 10.405 2.26824 8.83772 2.80472L8.26491 3.00079C5.25832 4.02996 3.75503 4.54454 3.37752 5.08241Z"),
+    ),
 )
 
-private fun buildStarSecondary(): ImageVector = buildToraVector(
-    name = "StarSecondary",
-    paths = listOf(
-        ToraPathData("M9.15302 5.40838L8.82532 5.99623C8.46538 6.64194 8.28541 6.96479 8.0048 7.17781C8.04418 7.14791 8.08158 7.11586 8.11777 7.08105C8.04022 7.54249 7.99986 8.01653 7.99986 8.50001C7.99986 13.1944 11.8054 17 16.4999 17C17.1828 17 17.8469 16.9195 18.4833 16.7674L18.4649 16.5776C18.3928 15.8341 18.3568 15.4624 18.464 15.1177C18.5712 14.773 18.8094 14.4944 19.2859 13.9372L19.7198 13.4299C21.3966 11.4691 22.235 10.4886 21.9424 9.54773C21.6498 8.60682 20.42 8.32856 17.9603 7.77203L17.324 7.62805C16.625 7.4699 16.2755 7.39083 15.9949 7.17781C15.7143 6.96479 15.5343 6.64194 15.1744 5.99624L14.8467 5.40837C13.58 3.13612 12.9467 2 11.9999 2C11.053 2 10.4197 3.13613 9.15302 5.40838Z", evenOdd = false),
-    )
+private fun buildGift(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Gift",
+    primaryPaths = listOf(
+        ToraPathData(
+            "M6.91381 11.25H2.00024C2 11.4932 2 11.7431 2 12C2 12.2569 2 12.5068 2.00024 12.75H9.98737C10.0033 12.7502 10.0193 12.7503 10.0354 12.7503H10.163C9.82428 14.1835 8.53669 15.25 7 15.25C6.58579 15.25 6.25 15.5858 6.25 16C6.25 16.4142 6.58579 16.75 7 16.75C8.86003 16.75 10.4704 15.6809 11.25 14.1236V21.9998C11.4932 22 11.7431 22 12 22C12.2569 22 12.5068 22 12.75 21.9998V14.1236C13.5296 15.6809 15.14 16.75 17 16.75C17.4142 16.75 17.75 16.4142 17.75 16C17.75 15.5858 17.4142 15.25 17 15.25C15.4633 15.25 14.1757 14.1835 13.837 12.7503H13.9649C13.9809 12.7503 13.9969 12.7502 14.0129 12.75H21.9998C22 12.5068 22 12.2569 22 12C22 11.7431 22 11.4932 21.9998 11.25H17.0865C17.4373 10.8117 17.6995 10.2947 17.8425 9.7228C18.3807 7.56979 16.4305 5.61958 14.2775 6.15783C13.7055 6.30083 13.1884 6.56307 12.75 6.91404V2.00024C12.5068 2 12.2569 2 12 2C11.7431 2 11.4932 2 11.25 2.00024V6.91381C10.8117 6.56295 10.2947 6.3008 9.7228 6.15783C7.56979 5.61958 5.61958 7.56979 6.15783 9.7228C6.3008 10.2947 6.56296 10.8117 6.91381 11.25ZM11.25 11.25H9.99743C8.86764 11.233 7.88786 10.4582 7.61305 9.359C7.34943 8.30455 8.30455 7.34943 9.359 7.61305C10.4582 7.88785 11.233 8.86763 11.25 9.99741V11.25ZM14.0029 11.25H12.7503V10.0354L12.7502 10.0056C12.7636 8.87236 13.5394 7.88852 14.6413 7.61305C15.6957 7.34943 16.6509 8.30455 16.3872 9.359C16.1124 10.4582 15.1326 11.233 14.0029 11.25Z",
+            evenOdd = true,
+        ),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12Z"),
+    ),
 )
 
-private fun buildBellPrimary(): ImageVector = buildToraVector(
-    name = "BellPrimary",
-    paths = listOf(
-        ToraPathData("M7.24316 18.5452C7.8941 20.5504 9.77767 22 11.9998 22C14.222 22 16.1055 20.5504 16.7565 18.5452C13.611 19.1355 10.3886 19.1355 7.24316 18.5452Z", evenOdd = false),
-    )
+private fun buildBag(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Bag",
+    primaryPaths = listOf(
+        ToraPathData("M9 8.75C9.41421 8.75 9.75 9.08579 9.75 9.5C9.75 9.91421 9.41421 10.25 9 10.25C8.58579 10.25 8.25 9.91421 8.25 9.5C8.25 9.08579 8.58579 8.75 9 8.75Z"),
+        ToraPathData("M15 8.75C15.4142 8.75 15.75 9.08579 15.75 9.5C15.75 9.91421 15.4142 10.25 15 10.25C14.5858 10.25 14.25 9.91421 14.25 9.5C14.25 9.08579 14.5858 8.75 15 8.75Z"),
+        ToraPathData("M12 1.75C14.0711 1.75 15.75 3.42893 15.75 5.5V6.51953C15.75 6.53267 15.7477 6.54562 15.7471 6.55859C15.3115 6.52489 14.8178 6.512 14.25 6.50586V5.5C14.25 4.25736 13.2426 3.25 12 3.25C10.7574 3.25 9.75 4.25736 9.75 5.5V6.50586C9.1809 6.51201 8.68629 6.52476 8.25 6.55859V5.5C8.25 3.42893 9.92893 1.75 12 1.75Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M3.79375 12.5291C4.33092 9.84329 4.5995 8.50036 5.48697 7.63543C5.651 7.47557 5.82845 7.3301 6.01737 7.20061C7.03956 6.5 8.40907 6.5 11.1481 6.5H12.851C15.5901 6.5 16.9596 6.5 17.9818 7.20061C18.1707 7.3301 18.3482 7.47557 18.5122 7.63543C19.3997 8.50036 19.6682 9.84329 20.2054 12.5291C20.9766 16.3851 21.3622 18.3131 20.4745 19.6793C20.3138 19.9267 20.1262 20.1555 19.9152 20.3616C18.7496 21.5 16.7834 21.5 12.851 21.5H11.1481C7.21574 21.5 5.24955 21.5 4.08398 20.3616C3.87293 20.1555 3.68534 19.9267 3.52461 19.6793C2.63695 18.3131 3.02255 16.3851 3.79375 12.5291Z"),
+    ),
 )
 
-private fun buildBellSecondary(): ImageVector = buildToraVector(
-    name = "BellSecondary",
-    paths = listOf(
-        ToraPathData("M18.7491 9V9.7041C18.7491 10.5491 18.9903 11.3752 19.4422 12.0782L20.5496 13.8012C21.5612 15.3749 20.789 17.5139 19.0296 18.0116C14.4273 19.3134 9.57274 19.3134 4.97036 18.0116C3.21105 17.5139 2.43882 15.3749 3.45036 13.8012L4.5578 12.0782C5.00972 11.3752 5.25087 10.5491 5.25087 9.7041V9C5.25087 5.13401 8.27256 2 12 2C15.7274 2 18.7491 5.13401 18.7491 9Z", evenOdd = false),
-    )
+private fun buildMail(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Mail",
+    primaryPaths = listOf(
+        ToraPathData("M19.1284 8.034C19.4784 7.74231 19.5257 7.22209 19.234 6.87206C18.9423 6.52204 18.4221 6.47474 18.0721 6.76643L15.6973 8.74542C14.671 9.60063 13.9585 10.1925 13.357 10.5794C12.7747 10.9539 12.3798 11.0796 12.0002 11.0796C11.6206 11.0796 11.2258 10.9539 10.6435 10.5794C10.0419 10.1925 9.32941 9.60063 8.30315 8.74542L5.92837 6.76643C5.57834 6.47474 5.05812 6.52204 4.76643 6.87206C4.47474 7.22209 4.52204 7.74231 4.87206 8.034L7.28821 10.0475C8.2632 10.86 9.05344 11.5185 9.75091 11.9671C10.4775 12.4344 11.185 12.7296 12.0002 12.7296C12.8154 12.7296 13.523 12.4344 14.2495 11.9671C14.947 11.5185 15.7372 10.86 16.7122 10.0474L19.1284 8.034Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M14.2 3H9.8C5.65164 3 3.57746 3 2.28873 4.31802C1 5.63604 1 7.75736 1 12C1 16.2426 1 18.364 2.28873 19.682C3.57746 21 5.65164 21 9.8 21H14.2C18.3484 21 20.4225 21 21.7113 19.682C23 18.364 23 16.2426 23 12C23 7.75736 23 5.63604 21.7113 4.31802C20.4225 3 18.3484 3 14.2 3Z"),
+    ),
 )
 
-private fun buildSharePrimary(): ImageVector = buildToraVector(
-    name = "SharePrimary",
-    paths = listOf(
-        ToraPathData("M17 15.25C18.7949 15.25 20.25 16.7051 20.25 18.5C20.25 20.2949 18.7949 21.75 17 21.75C15.2051 21.75 13.75 20.2949 13.75 18.5C13.75 16.7051 15.2051 15.25 17 15.25Z", evenOdd = false),
-        ToraPathData("M7 8.75C8.79493 8.75 10.25 10.2051 10.25 12C10.25 13.7949 8.79493 15.25 7 15.25C5.20507 15.25 3.75 13.7949 3.75 12C3.75 10.2051 5.20507 8.75 7 8.75Z", evenOdd = false),
-        ToraPathData("M17 2.25C18.7949 2.25 20.25 3.70507 20.25 5.5C20.25 7.29493 18.7949 8.75 17 8.75C15.2051 8.75 13.75 7.29493 13.75 5.5C13.75 3.70507 15.2051 2.25 17 2.25Z", evenOdd = false),
-    )
+private fun buildWarning(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Warning",
+    primaryPaths = listOf(
+        ToraPathData("M12 7.25C12.4142 7.25 12.75 7.58579 12.75 8V13C12.75 13.4142 12.4142 13.75 12 13.75C11.5858 13.75 11.25 13.4142 11.25 13V8C11.25 7.58579 11.5858 7.25 12 7.25Z"),
+        ToraPathData("M12 17C12.5523 17 13 16.5523 13 16C13 15.4477 12.5523 15 12 15C11.4477 15 11 15.4477 11 16C11 16.5523 11.4477 17 12 17Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M12 3C9.68925 3 8.23007 5.58716 5.31171 10.7615L4.94805 11.4063C2.52291 15.7061 1.31034 17.856 2.40626 19.428C3.50217 21 6.21356 21 11.6363 21H12.3637C17.7864 21 20.4978 21 21.5937 19.428C22.6897 17.856 21.4771 15.7061 19.0519 11.4063L18.6883 10.7615C15.7699 5.58716 14.3107 3 12 3Z"),
+    ),
 )
 
-private fun buildShareSecondary(): ImageVector = buildToraVector(
-    name = "ShareSecondary",
-    paths = listOf(
-        ToraPathData("M8.46752 12.9538C8.69332 12.6067 9.1584 12.5084 9.5056 12.7341C11.4412 13.9922 13.3767 15.2504 15.3122 16.5085C15.6595 16.7342 15.7577 17.1993 15.532 17.5466C15.3061 17.8936 14.842 17.992 14.4949 17.7663C12.5592 16.5081 10.6229 15.2501 8.68724 13.9919C8.34017 13.7661 8.24183 13.301 8.46752 12.9538Z", evenOdd = false),
-        ToraPathData("M8.46716 11.046C8.24165 10.6988 8.34059 10.2338 8.6878 10.0081C10.6234 8.75003 12.559 7.49199 14.4945 6.23388C14.8418 6.00814 15.3067 6.10723 15.5324 6.45452C15.7579 6.80178 15.6594 7.26586 15.3122 7.49152C13.3765 8.74972 11.4408 10.0085 9.50505 11.2667C9.15778 11.4922 8.69284 11.3932 8.46716 11.046Z", evenOdd = false),
-    )
+private fun buildMoreVert(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "MoreVert",
+    primaryPaths = listOf(
+        ToraPathData("M12 7.25C12.9665 7.25 13.75 6.4665 13.75 5.5C13.75 4.5335 12.9665 3.75 12 3.75C11.0335 3.75 10.25 4.5335 10.25 5.5C10.25 6.4665 11.0335 7.25 12 7.25Z"),
+        ToraPathData("M12 20.25C12.9665 20.25 13.75 19.4665 13.75 18.5C13.75 17.5335 12.9665 16.75 12 16.75C11.0335 16.75 10.25 17.5335 10.25 18.5C10.25 19.4665 11.0335 20.25 12 20.25Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M12 13.75C12.9665 13.75 13.75 12.9665 13.75 12C13.75 11.0335 12.9665 10.25 12 10.25C11.0335 10.25 10.25 11.0335 10.25 12C10.25 12.9665 11.0335 13.75 12 13.75Z"),
+    ),
 )
 
-private fun buildResetPrimary(): ImageVector = buildToraVector(
-    name = "ResetPrimary",
-    paths = listOf(
-        ToraPathData("M18.7212 4.20119C18.7212 3.89785 18.5384 3.62437 18.2582 3.50828C17.9779 3.3922 17.6553 3.45637 17.4408 3.67086L15.9314 5.18028L14.8012 6.3105L13.1982 7.9135C12.9837 8.128 12.9195 8.45059 13.0356 8.73085C13.1517 9.0111 13.4252 9.19383 13.7285 9.19383H17.9712C18.3854 9.19383 18.7212 8.85805 18.7212 8.44383V4.20119Z", evenOdd = false),
-    )
+/** solar:box-bold-duotone */
+private fun buildParcelBox(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "ParcelBox",
+    primaryPaths = listOf(
+        ToraPathData("M17.0166 8.65332L21.041 6.6416C21.1786 6.79744 21.2985 6.96157 21.4033 7.13965C21.5529 7.39367 21.665 7.66382 21.749 7.96484L17.75 9.96387V13C17.75 13.4142 17.4142 13.75 17 13.75C16.5859 13.7498 16.25 13.4141 16.25 13V10.7139L12.75 12.4639V21.9043C12.4932 21.9682 12.2488 22 12 22C11.8814 22 11.7639 21.9921 11.6455 21.9775C11.5936 21.9712 11.5416 21.9633 11.4893 21.9541C11.4815 21.9527 11.4736 21.9516 11.4658 21.9502C11.4324 21.9441 11.399 21.9369 11.3652 21.9297C11.3272 21.9215 11.2886 21.9139 11.25 21.9043C10.5321 21.7255 9.71471 21.2966 8.42188 20.6182L6.42188 19.5684C4.27056 18.4394 3.19502 17.8747 2.59766 16.8604C2.00026 15.8458 2 14.5834 2 12.0586V11.9414C2 9.41671 2.00028 8.15413 2.59766 7.13965C2.70253 6.96159 2.82237 6.79743 2.95996 6.6416L12 11.1621L15.3867 9.46875L6.32324 4.4834C6.35604 4.46618 6.38954 4.44912 6.42285 4.43164L7.91602 3.64746L17.0166 8.65332Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M12 2C12.9441 2.0001 13.8219 2.46071 15.5771 3.38184L17.5771 4.43164C19.6806 5.53549 20.7561 6.0997 21.3613 7.07227C21.3751 7.09433 21.3891 7.11715 21.4023 7.13965C21.9997 8.15413 22 9.41671 22 11.9414V12.0586C22 14.5834 21.9997 15.8458 21.4023 16.8604C20.805 17.8747 19.7294 18.4394 17.5781 19.5684L15.5781 20.6182C13.8225 21.5395 12.9443 22 12 22V12L2.6377 7.07227C3.24293 6.09963 4.31839 5.5355 6.42188 4.43164L8.42188 3.38184C10.1775 2.46053 11.0557 2 12 2Z"),
+        ToraPathData("M17.5774 4.43152L15.5774 3.38197C13.8218 2.46066 12.944 2 11.9997 2C11.0554 2 10.1776 2.46066 8.42197 3.38197L6.42197 4.43152C4.31821 5.53552 3.24291 6.09982 2.6377 7.07264L11.9997 12L21.3617 7.07264C20.7564 6.09982 19.6811 5.53552 17.5774 4.43152Z"),
+    ),
 )
 
-private fun buildResetSecondary(): ImageVector = buildToraVector(
-    name = "ResetSecondary",
-    paths = listOf(
-        ToraPathData("M6.87348 7.87351C9.01606 5.73093 12.1674 5.20915 14.8007 6.31053L15.9309 5.18031C12.6515 3.53123 8.55119 4.07447 5.81282 6.81285C2.39573 10.2299 2.39573 15.7701 5.81282 19.1872C9.2299 22.6043 14.7701 22.6043 18.1872 19.1872C20.1746 17.1998 21.0057 14.4934 20.6819 11.9074C20.6304 11.4964 20.2555 11.2049 19.8445 11.2564C19.4335 11.3078 19.142 11.6827 19.1935 12.0937C19.4622 14.2401 18.7727 16.4803 17.1265 18.1266C14.2952 20.9579 9.70478 20.9579 6.87348 18.1266C4.04217 15.2953 4.04217 10.7048 6.87348 7.87351Z", evenOdd = true),
-    )
+/** solar:box-minimalistic-bold-duotone */
+private fun buildBoxMinimal(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "BoxMinimal",
+    primaryPaths = listOf(
+        ToraPathData("M12 12V22C11.0557 22 10.1775 21.5395 8.42188 20.6182L6.42188 19.5684C4.27056 18.4394 3.19502 17.8747 2.59766 16.8604C2.00026 15.8458 2 14.5834 2 12.0586V11.9414C2 9.41671 2.00028 8.15413 2.59766 7.13965C2.61091 7.11715 2.62397 7.09433 2.6377 7.07227L12 12Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M12 2C12.9441 2.0001 13.8219 2.46071 15.5771 3.38184L17.5771 4.43164C19.6806 5.53549 20.7561 6.0997 21.3613 7.07227C21.3751 7.09433 21.3891 7.11715 21.4023 7.13965C21.9997 8.15413 22 9.41671 22 11.9414V12.0586C22 14.5834 21.9997 15.8458 21.4023 16.8604C20.805 17.8747 19.7294 18.4394 17.5781 19.5684L15.5781 20.6182C13.8225 21.5395 12.9443 22 12 22V12L2.6377 7.07227C3.24293 6.09963 4.31839 5.5355 6.42188 4.43164L8.42188 3.38184C10.1775 2.46053 11.0557 2 12 2Z"),
+        ToraPathData("M12 2C12.9441 2.0001 13.8219 2.46071 15.5771 3.38184L17.5771 4.43164C19.6806 5.53549 20.7561 6.0997 21.3613 7.07227L12 12L2.6377 7.07227C3.24293 6.09963 4.31839 5.5355 6.42188 4.43164L8.42188 3.38184C10.1775 2.46053 11.0557 2 12 2Z"),
+    ),
 )
 
-private fun buildCardPrimary(): ImageVector = buildToraVector(
-    name = "CardPrimary",
-    paths = listOf(
-        ToraPathData("M16.0449 12.25C16.4777 12.2499 16.8745 12.2496 17.1973 12.293C17.5527 12.3408 17.9283 12.4537 18.2373 12.7627C18.5463 13.0717 18.6592 13.4473 18.707 13.8027C18.7504 14.1255 18.75 14.5223 18.75 14.9551V15.0449C18.75 15.4777 18.7504 15.8745 18.707 16.1973C18.6592 16.5527 18.5463 16.9283 18.2373 17.2373C17.9283 17.5463 17.5527 17.6592 17.1973 17.707C16.8745 17.7504 16.4777 17.7501 16.0449 17.75H15.9551C15.5223 17.7501 15.1255 17.7504 14.8027 17.707C14.4473 17.6592 14.0717 17.5463 13.7627 17.2373C13.4537 16.9283 13.3408 16.5527 13.293 16.1973C13.2496 15.8745 13.2499 15.4777 13.25 15.0449V14.9551C13.2499 14.5223 13.2496 14.1255 13.293 13.8027C13.3408 13.4473 13.4537 13.0717 13.7627 12.7627C14.0717 12.4537 14.4473 12.3408 14.8027 12.293C15.1255 12.2496 15.5223 12.2499 15.9551 12.25H16.0449ZM16 13.75C15.5076 13.75 15.2136 13.752 15.0029 13.7803C14.9064 13.7933 14.8577 13.8084 14.8359 13.8174C14.8309 13.8194 14.8271 13.8213 14.8252 13.8223L14.8232 13.8232L14.8223 13.8252C14.8213 13.8271 14.8194 13.831 14.8174 13.8359C14.8084 13.8577 14.7933 13.9064 14.7803 14.0029C14.752 14.2136 14.75 14.5076 14.75 15C14.75 15.4924 14.752 15.7864 14.7803 15.9971C14.7933 16.0936 14.8084 16.1423 14.8174 16.1641C14.8185 16.1668 14.8203 16.1709 14.8203 16.1709L14.8232 16.1768L14.8252 16.1777C14.8271 16.1787 14.831 16.1806 14.8359 16.1826C14.8577 16.1916 14.9064 16.2067 15.0029 16.2197C15.2136 16.248 15.5076 16.25 16 16.25C16.4924 16.25 16.7864 16.248 16.9971 16.2197C17.0936 16.2067 17.1423 16.1916 17.1641 16.1826C17.169 16.1806 17.1729 16.1787 17.1748 16.1777L17.1768 16.1768L17.1777 16.1748C17.1787 16.1729 17.1806 16.1691 17.1826 16.1641C17.1916 16.1423 17.2067 16.0936 17.2197 15.9971C17.248 15.7864 17.25 15.4924 17.25 15C17.25 14.5076 17.248 14.2136 17.2197 14.0029C17.2067 13.9064 17.1916 13.8577 17.1826 13.8359C17.1806 13.831 17.1787 13.8271 17.1777 13.8252L17.1768 13.8232L17.1748 13.8223C17.1729 13.8213 17.1691 13.8194 17.1641 13.8174C17.1423 13.8084 17.0936 13.7933 16.9971 13.7803C16.7864 13.752 16.4924 13.75 16 13.75Z", evenOdd = true),
-        ToraPathData("M10 15.75C10.4142 15.75 10.75 16.0858 10.75 16.5C10.75 16.9142 10.4142 17.25 10 17.25H6C5.58579 17.25 5.25 16.9142 5.25 16.5C5.25 16.0858 5.58579 15.75 6 15.75H10Z", evenOdd = false),
-        ToraPathData("M8 12.75C8.41421 12.75 8.75 13.0858 8.75 13.5C8.75 13.9142 8.41421 14.25 8 14.25H6C5.58579 14.25 5.25 13.9142 5.25 13.5C5.25 13.0858 5.58579 12.75 6 12.75H8Z", evenOdd = false),
-        ToraPathData("M14.0049 4C17.7858 4 19.677 4.00043 20.8516 5.11621C21.6969 5.91957 21.9337 7.07538 22 9V10H2V9C2.06629 7.07538 2.30305 5.91957 3.14844 5.11621C4.32303 4.00043 6.21416 4 9.99512 4H14.0049Z", evenOdd = false),
-    )
+/** solar:delivery-bold-duotone */
+private fun buildDeliveryTruck(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "DeliveryTruck",
+    primaryPaths = listOf(
+        ToraPathData("M2.27749 5.24694C2.38823 4.84781 2.80157 4.61402 3.2007 4.72476L4.9044 5.19744C5.82129 5.45183 6.5469 6.15866 6.80003 7.07489L8.95106 14.8609L9.10935 15.4075C9.74249 15.6438 10.2863 16.0866 10.6314 16.6747L10.9414 16.579L19.8115 14.2739C20.2124 14.1697 20.6219 14.4102 20.7261 14.8111C20.8303 15.212 20.5897 15.6214 20.1888 15.7256L11.3515 18.0223L11.0228 18.1238C11.0161 19.3947 10.1392 20.5555 8.81236 20.9003C7.22189 21.3136 5.58709 20.3982 5.16092 18.8556C4.73476 17.313 5.67861 15.7274 7.26908 15.3141C7.3479 15.2936 7.42682 15.2764 7.5057 15.2623L5.35419 7.47433C5.24592 7.08242 4.92897 6.76092 4.50338 6.64284L2.79968 6.17016C2.40054 6.05942 2.16675 5.64608 2.27749 5.24694Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M9.56443 8.73049L10.0789 10.5926C10.5639 12.3481 10.8064 13.2259 11.5194 13.6252C12.2323 14.0244 13.1374 13.7892 14.9474 13.3188L16.8673 12.8199C18.6774 12.3495 19.5824 12.1143 19.9941 11.4227C20.4057 10.7312 20.1632 9.85344 19.6782 8.09788L19.1638 6.2358C18.6788 4.48023 18.4363 3.60244 17.7233 3.20319C17.0103 2.80394 16.1052 3.03915 14.2952 3.50955L12.3753 4.00849C10.5652 4.47889 9.66021 4.71409 9.24856 5.40562C8.83692 6.09714 9.07942 6.97493 9.56443 8.73049Z"),
+    ),
 )
 
-private fun buildCardSecondary(): ImageVector = buildToraVector(
-    name = "CardSecondary",
-    paths = listOf(
-        ToraPathData("M9.99976 20H13.9998C17.771 20 19.6566 20 20.8282 18.8284C21.9998 17.6569 21.9998 15.7712 21.9998 12C21.9998 11.5581 21.9981 10.392 21.9962 10H2C1.99811 10.392 1.99976 11.5581 1.99976 12C1.99976 15.7712 1.99976 17.6569 3.17133 18.8284C4.34291 20 6.22852 20 9.99976 20Z", evenOdd = false),
-    )
+/** solar:buildings-2-bold-duotone */
+private fun buildHubWarehouse(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "HubWarehouse",
+    primaryPaths = listOf(
+        ToraPathData(
+            "M10.75 2H12.75C14.6356 2 15.5784 2 16.1642 2.58579C16.75 3.17157 16.75 4.11438 16.75 6V21.25H18.25H21.25H21.75C22.1642 21.25 22.5 21.5858 22.5 22C22.5 22.4142 22.1642 22.75 21.75 22.75H1.75C1.33579 22.75 1 22.4142 1 22C1 21.5858 1.33579 21.25 1.75 21.25H2.25H5.25H6.75V6C6.75 4.11438 6.75 3.17157 7.33579 2.58579C7.92157 2 8.86438 2 10.75 2ZM11.75 18.25C12.1642 18.25 12.5 18.5858 12.5 19V21.25H11V19C11 18.5858 11.3358 18.25 11.75 18.25ZM9.75 14C9.33579 14 9 14.3358 9 14.75C9 15.1642 9.33579 15.5 9.75 15.5H13.75C14.1642 15.5 14.5 15.1642 14.5 14.75C14.5 14.3358 14.1642 14 13.75 14H9.75ZM9 11.75C9 11.3358 9.33579 11 9.75 11H13.75C14.1642 11 14.5 11.3358 14.5 11.75C14.5 12.1642 14.1642 12.5 13.75 12.5H9.75C9.33579 12.5 9 12.1642 9 11.75ZM9.75 8.5C9.33579 8.5 9 8.83579 9 9.25C9 9.66421 9.33579 10 9.75 10H13.75C14.1642 10 14.5 9.66421 14.5 9.25C14.5 8.83579 14.1642 8.5 13.75 8.5H9.75ZM9 6.25C9 5.83579 9.33579 5.5 9.75 5.5H13.75C14.1642 5.5 14.5 5.83579 14.5 6.25C14.5 6.66421 14.1642 7 13.75 7H9.75C9.33579 7 9 6.66421 9 6.25Z",
+            evenOdd = true,
+        ),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M20.9129 5.88885C21.25 6.3933 21.25 7.09553 21.25 8.49999V21.25H21.75C22.1642 21.25 22.5 21.5858 22.5 22C22.5 22.4142 22.1642 22.75 21.75 22.75H1.75C1.33579 22.75 1 22.4142 1 22C1 21.5858 1.33579 21.25 1.75 21.25H2.25V8.49999C2.25 7.09553 2.25 6.3933 2.58706 5.88885C2.73298 5.67047 2.92048 5.48297 3.13886 5.33705C3.58008 5.04224 5.67561 5.00529 6.75702 5.00066C6.75291 5.29205 6.75294 5.59654 6.75298 5.9105L6.75299 5.99999V7.24999H4.25C3.83579 7.24999 3.5 7.58578 3.5 7.99999C3.5 8.41421 3.83579 8.74999 4.25 8.74999H6.75299V10.25H4.25C3.83579 10.25 3.5 10.5858 3.5 11C3.5 11.4142 3.83579 11.75 4.25 11.75H6.75299V13.25H4.25C3.83579 13.25 3.5 13.5858 3.5 14C3.5 14.4142 3.83579 14.75 4.25 14.75H6.75299V21.25H16.7529V14.75H19.25C19.6642 14.75 20 14.4142 20 14C20 13.5858 19.6642 13.25 19.25 13.25H16.7529V11.75H19.25C19.6642 11.75 20 11.4142 20 11C20 10.5858 19.6642 10.25 19.25 10.25H16.7529V8.74999H19.25C19.6642 8.74999 20 8.41421 20 7.99999C20 7.58578 19.6642 7.24999 19.25 7.24999H16.7529V5.99999L16.7529 5.91051V5.91047C16.753 5.59652 16.753 5.29204 16.7489 5.00066C17.8303 5.00529 19.9199 5.04224 20.3611 5.33705C20.5795 5.48297 20.767 5.67047 20.9129 5.88885Z"),
+    ),
 )
 
-private fun buildTagPrimary(): ImageVector = buildToraVector(
-    name = "TagPrimary",
-    paths = listOf(
-        ToraPathData("M10.1235 7.27135C10.911 8.05894 10.911 9.33587 10.1235 10.1235C9.33587 10.911 8.05894 10.911 7.27135 10.1235C6.48377 9.33587 6.48377 8.05894 7.27135 7.27135C8.05894 6.48377 9.33587 6.48377 10.1235 7.27135Z", evenOdd = false),
-        ToraPathData("M19.0512 12.0514L12.0721 19.0307C11.7793 19.3236 11.3044 19.3236 11.0115 19.0307C10.7186 18.7378 10.7186 18.263 11.0115 17.9701L17.9905 10.9908C18.2834 10.6979 18.7582 10.6979 19.0511 10.9908C19.344 11.2837 19.344 11.7586 19.0512 12.0514Z", evenOdd = false),
-    )
+/** solar:document-text-bold-duotone */
+private fun buildWaybillSlip(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "WaybillSlip",
+    primaryPaths = listOf(
+        ToraPathData("M13 15.25C13.4142 15.25 13.75 15.5858 13.75 16C13.75 16.4142 13.4142 16.75 13 16.75H8C7.58579 16.75 7.25 16.4142 7.25 16C7.25 15.5858 7.58579 15.25 8 15.25H13Z"),
+        ToraPathData("M16 11.25C16.4142 11.25 16.75 11.5858 16.75 12C16.75 12.4142 16.4142 12.75 16 12.75H8C7.58579 12.75 7.25 12.4142 7.25 12C7.25 11.5858 7.58579 11.25 8 11.25H16Z"),
+        ToraPathData("M16 7.25C16.4142 7.25 16.75 7.58579 16.75 8C16.75 8.41421 16.4142 8.75 16 8.75H8C7.58579 8.75 7.25 8.41421 7.25 8C7.25 7.58579 7.58579 7.25 8 7.25H16Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M3 10C3 6.22876 3 4.34315 4.17157 3.17157C5.34315 2 7.22876 2 11 2H13C16.7712 2 18.6569 2 19.8284 3.17157C21 4.34315 21 6.22876 21 10V14C21 17.7712 21 19.6569 19.8284 20.8284C18.6569 22 16.7712 22 13 22H11C7.22876 22 5.34315 22 4.17157 20.8284C3 19.6569 3 17.7712 3 14V10Z"),
+    ),
 )
 
-private fun buildTagSecondary(): ImageVector = buildToraVector(
-    name = "TagSecondary",
-    paths = listOf(
-        ToraPathData("M4.72848 16.1369C3.18295 14.5914 2.41018 13.8186 2.12264 12.816C1.83509 11.8134 2.08083 10.7485 2.57231 8.61875L2.85574 7.39057C3.26922 5.59881 3.47597 4.70292 4.08944 4.08944C4.70292 3.47597 5.5988 3.26922 7.39057 2.85574L8.61875 2.57231C10.7485 2.08083 11.8134 1.83509 12.816 2.12264C13.8186 2.41018 14.5914 3.18295 16.1369 4.72848L17.9665 6.55812L17.9665 6.55813C20.6555 9.24711 22 10.5916 22 12.2623C22 13.933 20.6555 15.2775 17.9665 17.9665L17.9665 17.9665L17.9665 17.9665C15.2775 20.6555 13.933 22 12.2623 22C10.5916 22 9.24711 20.6555 6.55813 17.9665L6.55812 17.9665L4.72848 16.1369Z", evenOdd = false),
-    )
+/** solar:scanner-bold-duotone */
+private fun buildBarcodeScan(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "BarcodeScan",
+    primaryPaths = listOf(
+        ToraPathData("M10.004 5.7517C10.4182 5.7495 10.7522 5.41194 10.75 4.99773C10.7478 4.58353 10.4102 4.24952 9.99602 4.25172C8.91427 4.25745 8.01583 4.28215 7.28261 4.41042C6.53075 4.54195 5.88786 4.79244 5.36144 5.29379C4.90634 5.72721 4.60191 6.16616 4.43626 6.79676C4.28612 7.36833 4.25937 8.07154 4.25231 8.99426C4.24914 9.40846 4.58234 9.74681 4.99654 9.74998C5.41074 9.75315 5.74909 9.41994 5.75226 9.00574C5.75952 8.05697 5.79204 7.53952 5.88704 7.17786C5.96654 6.87522 6.09314 6.66836 6.39592 6.38C6.63788 6.14955 6.96814 5.98821 7.54109 5.88798C8.13268 5.78449 8.91071 5.75749 10.004 5.7517Z"),
+        ToraPathData("M14.0041 4.25172C13.5899 4.24952 13.2523 4.58352 13.2501 4.99773C13.2479 5.41194 13.5819 5.7495 13.9961 5.7517C15.0894 5.7575 15.8674 5.78449 16.4589 5.88799C17.0319 5.98822 17.3621 6.14956 17.6041 6.37999C17.9069 6.66836 18.0335 6.87522 18.113 7.17786C18.208 7.53952 18.2405 8.05697 18.2477 9.00574C18.2509 9.41994 18.5893 9.75315 19.0035 9.74998C19.4177 9.74681 19.7509 9.40846 19.7477 8.99426C19.7406 8.07154 19.7139 7.36833 19.5637 6.79676C19.3981 6.16616 19.0937 5.72721 18.6386 5.29379C18.1121 4.79244 17.4693 4.54196 16.7174 4.41043C15.9842 4.28216 15.0858 4.25746 14.0041 4.25172Z"),
+        ToraPathData("M5 11.2501C4.58579 11.2501 4.25 11.5858 4.25 12.0001C4.25 12.4143 4.58579 12.7501 5 12.7501H19C19.4142 12.7501 19.75 12.4143 19.75 12.0001C19.75 11.5858 19.4142 11.2501 19 11.2501H5Z"),
+        ToraPathData("M5.75226 14.9944C5.74909 14.5802 5.41074 14.247 4.99654 14.2501C4.58234 14.2533 4.24914 14.5916 4.25231 15.0058C4.25937 15.9286 4.28612 16.6318 4.43626 17.2034C4.60191 17.8339 4.90634 18.2729 5.36144 18.7063C5.88785 19.2077 6.53073 19.4581 7.28258 19.5897C8.01578 19.718 8.91421 19.7427 9.99593 19.7484C10.4101 19.7506 10.7477 19.4166 10.7499 19.0024C10.7521 18.5882 10.4181 18.2506 10.0039 18.2484C8.91065 18.2426 8.13264 18.2156 7.54107 18.1121C6.96814 18.0119 6.63788 17.8506 6.39592 17.6201C6.09314 17.3318 5.96654 17.1249 5.88704 16.8223C5.79204 16.4606 5.75952 15.9431 5.75226 14.9944Z"),
+        ToraPathData("M19.7477 15.0058C19.7509 14.5916 19.4177 14.2533 19.0035 14.2501C18.5893 14.247 18.2509 14.5802 18.2477 14.9944C18.2405 15.9431 18.208 16.4606 18.113 16.8223C18.0335 17.1249 17.9069 17.3318 17.6041 17.6201C17.3621 17.8506 17.0319 18.0119 16.4589 18.1121C15.8674 18.2156 15.0894 18.2426 13.9961 18.2484C13.5819 18.2506 13.2479 18.5882 13.2501 19.0024C13.2523 19.4166 13.5899 19.7506 14.0041 19.7484C15.0858 19.7427 15.9842 19.718 16.7174 19.5897C17.4693 19.4581 18.1121 19.2077 18.6386 18.7063C19.0937 18.2729 19.3981 17.8339 19.5637 17.2034C19.7139 16.6318 19.7406 15.9286 19.7477 15.0058Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M3.46447 3.46447C2 4.92893 2 7.28595 2 12C2 16.714 2 19.0711 3.46447 20.5355C4.92893 22 7.28595 22 12 22C16.714 22 19.0711 22 20.5355 20.5355C22 19.0711 22 16.714 22 12C22 7.28595 22 4.92893 20.5355 3.46447C19.0711 2 16.714 2 12 2C7.28595 2 4.92893 2 3.46447 3.46447Z"),
+    ),
 )
 
-private fun buildShieldCheckPrimary(): ImageVector = buildToraVector(
-    name = "ShieldCheckPrimary",
-    paths = listOf(
-        ToraPathData("M15.0595 10.4995C15.3353 10.1905 15.3085 9.71643 14.9995 9.44055C14.6905 9.16468 14.2164 9.19152 13.9406 9.5005L10.9286 12.8739L10.0595 11.9005C9.78359 11.5915 9.30947 11.5647 9.0005 11.8406C8.69152 12.1164 8.66468 12.5905 8.94055 12.8995L10.3691 14.4995C10.5114 14.6589 10.7149 14.75 10.9286 14.75C11.1422 14.75 11.3457 14.6589 11.488 14.4995L15.0595 10.4995Z", evenOdd = false),
-    )
+/** solar:qr-code-bold-duotone */
+private fun buildQrCode(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "QrCode",
+    primaryPaths = listOf(
+        ToraPathData("M17.5 16.0005C17.9659 16.0005 18.199 15.9996 18.3828 16.0757C18.6278 16.1772 18.8223 16.3726 18.9238 16.6177C18.9998 16.8013 19 17.0341 19 17.4995C19 17.9652 18.9998 18.1986 18.9238 18.3823C18.8223 18.6274 18.6278 18.8228 18.3828 18.9243C18.199 19.0004 17.9659 18.9995 17.5 18.9995C17.0341 18.9995 16.801 19.0004 16.6172 18.9243C16.3722 18.8228 16.1777 18.6274 16.0762 18.3823C16.0002 18.1986 16 17.9652 16 17.4995C16 17.0341 16.0002 16.8013 16.0762 16.6177C16.1777 16.3726 16.3722 16.1772 16.6172 16.0757C16.801 15.9996 17.0341 16.0005 17.5 16.0005Z"),
+        ToraPathData("M6.6543 15.8452C7.27276 15.8452 7.58243 15.8456 7.80078 16.0005C7.87751 16.055 7.94451 16.122 7.99902 16.1987C8.15395 16.4171 8.1543 16.7267 8.1543 17.3452C8.1543 17.9637 8.15395 18.2733 7.99902 18.4917C7.94451 18.5684 7.87751 18.6354 7.80078 18.6899C7.58243 18.8449 7.27278 18.8452 6.6543 18.8452C6.03581 18.8452 5.72616 18.8449 5.50781 18.6899C5.43109 18.6354 5.36408 18.5684 5.30957 18.4917C5.15464 18.2733 5.1543 17.9637 5.1543 17.3452C5.1543 16.7267 5.15464 16.4171 5.30957 16.1987C5.36408 16.122 5.43109 16.055 5.50781 16.0005C5.72616 15.8456 6.03582 15.8452 6.6543 15.8452Z"),
+        ToraPathData("M6.6543 5.15479C7.27278 5.15479 7.58243 5.15513 7.80078 5.31006C7.87751 5.36457 7.94451 5.43158 7.99902 5.5083C8.15395 5.72665 8.1543 6.0363 8.1543 6.65479C8.1543 7.27327 8.15395 7.58292 7.99902 7.80127C7.94451 7.87799 7.87751 7.945 7.80078 7.99951C7.58243 8.15444 7.27278 8.15479 6.6543 8.15479C6.03581 8.15479 5.72616 8.15444 5.50781 7.99951C5.43109 7.945 5.36408 7.87799 5.30957 7.80127C5.15464 7.58292 5.1543 7.27327 5.1543 6.65479C5.1543 6.0363 5.15464 5.72665 5.30957 5.5083C5.36408 5.43158 5.43109 5.36457 5.50781 5.31006C5.72616 5.15513 6.03581 5.15479 6.6543 5.15479Z"),
+        ToraPathData("M17.3457 5.15479C17.9642 5.15479 18.2738 5.15513 18.4922 5.31006C18.5689 5.36457 18.6359 5.43158 18.6904 5.5083C18.8454 5.72665 18.8457 6.0363 18.8457 6.65479C18.8457 7.27327 18.8454 7.58292 18.6904 7.80127C18.6359 7.87799 18.5689 7.945 18.4922 7.99951C18.2738 8.15444 17.9642 8.15479 17.3457 8.15479C16.7272 8.15479 16.4176 8.15444 16.1992 7.99951C16.1225 7.945 16.0555 7.87799 16.001 7.80127C15.846 7.58292 15.8457 7.27326 15.8457 6.65479C15.8457 6.03632 15.8461 5.72665 16.001 5.5083C16.0555 5.43158 16.1225 5.36457 16.1992 5.31006C16.4176 5.15513 16.7272 5.15479 17.3457 5.15479Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M6.93164 12.6973C7.76744 12.6972 8.46527 12.6981 9.01856 12.7725C9.60236 12.851 10.1292 13.0237 10.5527 13.4473C10.9763 13.8708 11.149 14.3976 11.2275 14.9814C11.3019 15.5347 11.3028 16.2326 11.3027 17.0684V18.1729C11.3027 18.7535 11.3021 19.2382 11.2646 19.6318C11.2255 20.0432 11.1412 20.4267 10.9258 20.7783C10.7149 21.1225 10.4252 21.4121 10.0811 21.623C9.72945 21.8385 9.3459 21.9237 8.93457 21.9629C8.54096 22.0003 8.05531 22 7.47461 22H7.40723C6.52344 22 5.81009 21.9999 5.23633 21.9453C4.64488 21.8891 4.12944 21.7702 3.66602 21.4863C3.19664 21.1987 2.80131 20.8034 2.51367 20.334C2.2298 19.8706 2.11094 19.3551 2.05469 18.7637C2.00014 18.1899 1.99999 17.4765 2 16.5928V16.5254C1.99999 15.9447 1.99968 15.4591 2.03711 15.0654C2.07625 14.6541 2.16149 14.2706 2.37695 13.9189C2.58788 13.5748 2.87753 13.2851 3.22168 13.0742C3.57331 12.8588 3.95682 12.7745 4.36817 12.7354C4.76177 12.6979 5.24647 12.6973 5.82715 12.6973H6.93164Z"),
+        ToraPathData("M14.0928 21.3027C14.0926 21.6879 13.7797 22 13.3945 22C13.0095 21.9998 12.6974 21.6878 12.6973 21.3027V18.5117H14.0928V21.3027Z"),
+        ToraPathData("M21.999 18.5352C21.999 18.9486 21.9988 19.2938 21.9795 19.5771C21.9594 19.8721 21.9166 20.1508 21.8047 20.4209C21.5451 21.0477 21.0467 21.546 20.4199 21.8057C20.1499 21.9175 19.8711 21.9603 19.5762 21.9805C19.2928 21.9998 18.9476 22 18.5342 22H16.6504V20.6045H18.5107C18.9537 20.6045 19.2512 20.6046 19.4814 20.5889C19.7049 20.5736 19.814 20.5463 19.8857 20.5166C20.1707 20.3986 20.3976 20.1716 20.5156 19.8867C20.5453 19.815 20.5726 19.7059 20.5879 19.4824C20.6036 19.2522 20.6035 18.9547 20.6035 18.5117H21.999V18.5352Z"),
+        ToraPathData("M18.5107 12.6982V14.0928H16.6504C15.9831 14.0928 15.535 14.0942 15.1934 14.1289C14.8632 14.1625 14.7103 14.2217 14.6094 14.2891C14.4824 14.3739 14.3739 14.4834 14.2891 14.6104C14.2217 14.7112 14.1615 14.8634 14.1279 15.1934C14.0932 15.5351 14.0928 15.9836 14.0928 16.6514H12.6973V16.6152C12.6973 15.9925 12.6974 15.4724 12.7402 15.0518C12.785 14.6117 12.8821 14.2031 13.1279 13.835C13.3145 13.5557 13.5547 13.3155 13.834 13.1289C14.2024 12.8828 14.6113 12.785 15.0518 12.7402C15.4725 12.6974 15.9924 12.6982 16.6152 12.6982H18.5107Z"),
+        ToraPathData("M21.3018 12.6982C21.6871 12.6982 22 13.0102 22 13.3955V16.6514H20.6045V13.3955C20.6045 13.0103 20.9166 12.6985 21.3018 12.6982Z"),
+        ToraPathData("M7.47559 2C8.0561 1.99999 8.54105 1.99969 8.93457 2.03711C9.3459 2.07625 9.72944 2.16149 10.0811 2.37695C10.4252 2.58788 10.7149 2.87753 10.9258 3.22168C11.1412 3.57331 11.2255 3.95682 11.2646 4.36817C11.3021 4.76174 11.3027 5.24652 11.3027 5.82715V6.93164C11.3028 7.76743 11.3019 8.46528 11.2275 9.01856C11.149 9.60236 10.9763 10.1292 10.5527 10.5527C10.1292 10.9763 9.60236 11.149 9.01856 11.2275C8.46528 11.3019 7.76743 11.3028 6.93164 11.3027H5.82715C5.24647 11.3027 4.76177 11.3021 4.36817 11.2646C3.95682 11.2255 3.57331 11.1412 3.22168 10.9258C2.87753 10.7149 2.58788 10.4252 2.37695 10.0811C2.16149 9.72944 2.07625 9.3459 2.03711 8.93457C1.99968 8.54094 1.99999 8.05534 2 7.47461V7.40723C1.99999 6.52346 2.00014 5.81009 2.05469 5.23633C2.11094 4.64488 2.2298 4.12944 2.51367 3.66602C2.80131 3.19664 3.19664 2.80131 3.66602 2.51367C4.12944 2.2298 4.64488 2.11094 5.23633 2.05469C5.81009 2.00014 6.52346 1.99999 7.40723 2H7.47559Z"),
+        ToraPathData("M16.5928 2C17.4765 1.99999 18.1899 2.00014 18.7637 2.05469C19.3551 2.11094 19.8706 2.2298 20.334 2.51367C20.8034 2.80131 21.1987 3.19664 21.4863 3.66602C21.7702 4.12944 21.8891 4.64488 21.9453 5.23633C21.9999 5.81009 22 6.52344 22 7.40723V7.47559C22 8.0561 22.0003 8.54105 21.9629 8.93457C21.9237 9.3459 21.8385 9.72945 21.623 10.0811C21.4121 10.4252 21.1225 10.7149 20.7783 10.9258C20.4267 11.1412 20.0432 11.2255 19.6318 11.2646C19.2382 11.3021 18.7535 11.3027 18.1729 11.3027H17.0684C16.2326 11.3028 15.5347 11.3019 14.9814 11.2275C14.3976 11.149 13.8708 10.9763 13.4473 10.5527C13.0237 10.1292 12.851 9.60236 12.7725 9.01856C12.6981 8.46527 12.6972 7.76744 12.6973 6.93164V5.82715C12.6973 5.24649 12.6979 4.76176 12.7354 4.36817C12.7745 3.95682 12.8588 3.57331 13.0742 3.22168C13.2851 2.87753 13.5748 2.58788 13.9189 2.37695C14.2706 2.16149 14.6541 2.07625 15.0654 2.03711C15.4591 1.99968 15.9447 1.99999 16.5254 2H16.5928Z"),
+    ),
 )
 
-private fun buildShieldCheckSecondary(): ImageVector = buildToraVector(
-    name = "ShieldCheckSecondary",
-    paths = listOf(
-        ToraPathData("M3.37752 5.08241C3 5.62028 3 7.21907 3 10.4167V11.9914C3 17.6294 7.23896 20.3655 9.89856 21.5273C10.62 21.8424 10.9807 22 12 22C13.0193 22 13.38 21.8424 14.1014 21.5273C16.761 20.3655 21 17.6294 21 11.9914V10.4167C21 7.21907 21 5.62028 20.6225 5.08241C20.245 4.54454 18.7417 4.02996 15.7351 3.00079L15.1623 2.80472C13.595 2.26824 12.8114 2 12 2C11.1886 2 10.405 2.26824 8.83772 2.80472L8.26491 3.00079C5.25832 4.02996 3.75503 4.54454 3.37752 5.08241Z", evenOdd = false),
-    )
+/** solar:chat-round-dots-bold-duotone */
+private fun buildSmsParse(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "SmsParse",
+    primaryPaths = listOf(
+        ToraPathData("M10.9 12.0004C10.9 12.6079 11.3925 13.1004 12 13.1004C12.6075 13.1004 13.1 12.6079 13.1 12.0004C13.1 11.3929 12.6075 10.9004 12 10.9004C11.3925 10.9004 10.9 11.3929 10.9 12.0004Z"),
+        ToraPathData("M6.5 12.0004C6.5 12.6079 6.99249 13.1004 7.6 13.1004C8.20751 13.1004 8.7 12.6079 8.7 12.0004C8.7 11.3929 8.20751 10.9004 7.6 10.9004C6.99249 10.9004 6.5 11.3929 6.5 12.0004Z"),
+        ToraPathData("M15.3 12.0004C15.3 12.6079 15.7925 13.1004 16.4 13.1004C17.0075 13.1004 17.5 12.6079 17.5 12.0004C17.5 11.3929 17.0075 10.9004 16.4 10.9004C15.7925 10.9004 15.3 11.3929 15.3 12.0004Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M12 23C18.0751 23 23 18.0751 23 12C23 5.92487 18.0751 1 12 1C5.92487 1 1 5.92487 1 12C1 13.7596 1.41318 15.4228 2.14781 16.8977C2.34303 17.2897 2.40801 17.7377 2.29483 18.1607L1.63966 20.6093C1.35525 21.6723 2.32772 22.6447 3.39068 22.3603L5.83932 21.7052C6.26233 21.592 6.71033 21.657 7.10228 21.8522C8.5772 22.5868 10.2404 23 12 23Z"),
+    ),
 )
 
-private fun buildGiftPrimary(): ImageVector = buildToraVector(
-    name = "GiftPrimary",
-    paths = listOf(
-        ToraPathData("M6.91381 11.25H2.00024C2 11.4932 2 11.7431 2 12C2 12.2569 2 12.5068 2.00024 12.75H9.98737C10.0033 12.7502 10.0193 12.7503 10.0354 12.7503H10.163C9.82428 14.1835 8.53669 15.25 7 15.25C6.58579 15.25 6.25 15.5858 6.25 16C6.25 16.4142 6.58579 16.75 7 16.75C8.86003 16.75 10.4704 15.6809 11.25 14.1236V21.9998C11.4932 22 11.7431 22 12 22C12.2569 22 12.5068 22 12.75 21.9998V14.1236C13.5296 15.6809 15.14 16.75 17 16.75C17.4142 16.75 17.75 16.4142 17.75 16C17.75 15.5858 17.4142 15.25 17 15.25C15.4633 15.25 14.1757 14.1835 13.837 12.7503H13.9649C13.9809 12.7503 13.9969 12.7502 14.0129 12.75H21.9998C22 12.5068 22 12.2569 22 12C22 11.7431 22 11.4932 21.9998 11.25H17.0865C17.4373 10.8117 17.6995 10.2947 17.8425 9.7228C18.3807 7.56979 16.4305 5.61958 14.2775 6.15783C13.7055 6.30083 13.1884 6.56307 12.75 6.91404V2.00024C12.5068 2 12.2569 2 12 2C11.7431 2 11.4932 2 11.25 2.00024V6.91381C10.8117 6.56295 10.2947 6.3008 9.7228 6.15783C7.56979 5.61958 5.61958 7.56979 6.15783 9.7228C6.3008 10.2947 6.56296 10.8117 6.91381 11.25ZM11.25 11.25H9.99743C8.86764 11.233 7.88786 10.4582 7.61305 9.359C7.34943 8.30455 8.30455 7.34943 9.359 7.61305C10.4582 7.88785 11.233 8.86763 11.25 9.99741V11.25ZM14.0029 11.25H12.7503V10.0354L12.7502 10.0056C12.7636 8.87236 13.5394 7.88852 14.6413 7.61305C15.6957 7.34943 16.6509 8.30455 16.3872 9.359C16.1124 10.4582 15.1326 11.233 14.0029 11.25Z", evenOdd = true),
-    )
+/** solar:archive-bold-duotone */
+private fun buildArchiveBox(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "ArchiveBox",
+    primaryPaths = listOf(
+        ToraPathData(
+            "M11.5 21H12.5C16.2712 21 18.1569 21 19.3284 19.8284C20.5 18.6569 20.5 16.7713 20.5 13V6.99805C20.3548 7.00008 20.1509 7.00005 20 7.00002H4C3.84905 7.00005 3.6452 7.00008 3.5 6.99805V13C3.5 16.7713 3.5 18.6569 4.67157 19.8284C5.84315 21 7.72876 21 11.5 21ZM9.07612 11.1173C9 11.3011 9 11.5341 9 12C9 12.4659 9 12.6989 9.07612 12.8827C9.17761 13.1277 9.37229 13.3224 9.61732 13.4239C9.80109 13.5 10.0341 13.5 10.5 13.5H13.5C13.9659 13.5 14.1989 13.5 14.3827 13.4239C14.6277 13.3224 14.8224 13.1277 14.9239 12.8827C15 12.6989 15 12.4659 15 12C15 11.5341 15 11.3011 14.9239 11.1173C14.8224 10.8723 14.6277 10.6776 14.3827 10.5761C14.1989 10.5 13.9659 10.5 13.5 10.5H10.5C10.0341 10.5 9.80109 10.5 9.61732 10.5761C9.37229 10.6776 9.17761 10.8723 9.07612 11.1173Z",
+            evenOdd = true,
+        ),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M2 5C2 4.05719 2 3.58579 2.29289 3.29289C2.58579 3 3.05719 3 4 3H20C20.9428 3 21.4142 3 21.7071 3.29289C22 3.58579 22 4.05719 22 5C22 5.94281 22 6.41421 21.7071 6.70711C21.4142 7 20.9428 7 20 7H4C3.05719 7 2.58579 7 2.29289 6.70711C2 6.41421 2 5.94281 2 5Z"),
+    ),
 )
 
-private fun buildGiftSecondary(): ImageVector = buildToraVector(
-    name = "GiftSecondary",
-    paths = listOf(
-        ToraPathData("M2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C16.714 2 19.0711 2 20.5355 3.46447C22 4.92893 22 7.28595 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12Z", evenOdd = false),
-    )
+/** solar:shop-bold-duotone (duplicate awning group deduplicated) */
+private fun buildShop(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Shop",
+    primaryPaths = listOf(
+        ToraPathData("M11.9994 16C12.9338 16 13.4014 16.0003 13.7494 16.2012C13.9774 16.3328 14.1676 16.522 14.2992 16.75C14.5001 17.0981 14.4994 17.5655 14.4994 18.5V21.9912H9.49941V18.5C9.49941 17.5654 9.49966 17.0981 9.70058 16.75C9.83216 16.5221 10.0215 16.3328 10.2494 16.2012C10.5974 16.0002 11.0651 16 11.9994 16Z"),
+        ToraPathData("M15.1518 8.51758C15.3381 10.3821 13.8733 12 11.9994 12C10.1256 11.9999 8.6617 10.3821 8.84804 8.51758L9.49941 2H14.4994L15.1518 8.51758Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData(
+            "M5.73204 12C4.84126 12 4.05323 11.6239 3.5 11.0329V14C3.5 17.7712 3.5 19.6568 4.67157 20.8284C5.61466 21.7715 7.02043 21.9554 9.5 21.9913H14.5C16.9796 21.9554 18.3853 21.7715 19.3284 20.8284C20.5 19.6568 20.5 17.7712 20.5 14V11.034C19.9468 11.6244 19.1592 12 18.269 12C16.6973 12 15.3814 10.8091 15.225 9.24523L15.152 8.51733C15.3385 10.382 13.8742 12 12.0003 12C10.139 12 8.6819 10.4038 8.84499 8.55511L8.77598 9.24523C8.6196 10.8091 7.30367 12 5.73204 12ZM14.5 18.5V21.9913H9.5V18.5C9.5 17.5654 9.5 17.0981 9.70096 16.75C9.83261 16.522 10.022 16.3326 10.25 16.201C10.5981 16 11.0654 16 12 16C12.9346 16 13.4019 16 13.75 16.201C13.978 16.3326 14.1674 16.522 14.299 16.75C14.5 17.0981 14.5 17.5654 14.5 18.5Z",
+            evenOdd = true,
+        ),
+        ToraPathData("M8.7753 9.24512C8.61891 10.8089 7.30298 12 5.73135 12C3.80114 11.9997 2.35377 10.2336 2.73233 8.34082L3.32998 5.35156C3.50801 4.46144 3.5973 4.01611 3.77823 3.65527C4.1597 2.89483 4.84641 2.33137 5.6669 2.10645C6.05619 1.99981 6.51023 2 7.41787 2H9.49991L8.7753 9.24512Z"),
+        ToraPathData("M16.5819 2C17.49 2 17.9445 1.9997 18.3339 2.10645C19.1543 2.33142 19.8402 2.89491 20.2216 3.65527C20.4025 4.01613 20.4918 4.46135 20.6698 5.35156L21.2685 8.34082C21.647 10.2337 20.1988 11.9999 18.2685 12C16.6968 12 15.3809 10.8089 15.2245 9.24512L14.4999 2H16.5819Z"),
+    ),
 )
 
-private fun buildBagPrimary(): ImageVector = buildToraVector(
-    name = "BagPrimary",
-    paths = listOf(
-        ToraPathData("M9 8.75C9.41421 8.75 9.75 9.08579 9.75 9.5C9.75 9.91421 9.41421 10.25 9 10.25C8.58579 10.25 8.25 9.91421 8.25 9.5C8.25 9.08579 8.58579 8.75 9 8.75Z", evenOdd = false),
-        ToraPathData("M15 8.75C15.4142 8.75 15.75 9.08579 15.75 9.5C15.75 9.91421 15.4142 10.25 15 10.25C14.5858 10.25 14.25 9.91421 14.25 9.5C14.25 9.08579 14.5858 8.75 15 8.75Z", evenOdd = false),
-        ToraPathData("M12 1.75C14.0711 1.75 15.75 3.42893 15.75 5.5V6.51953C15.75 6.53267 15.7477 6.54562 15.7471 6.55859C15.3115 6.52489 14.8178 6.512 14.25 6.50586V5.5C14.25 4.25736 13.2426 3.25 12 3.25C10.7574 3.25 9.75 4.25736 9.75 5.5V6.50586C9.1809 6.51201 8.68629 6.52476 8.25 6.55859V5.5C8.25 3.42893 9.92893 1.75 12 1.75Z", evenOdd = false),
-    )
+/** solar:plain-bold-duotone */
+private fun buildCustomsPlane(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "CustomsPlane",
+    primaryPaths = listOf(
+        ToraPathData(
+            "m16.245 7.76l5.172-5.171l-.003-.003c-1.187-1.187-3.436-.438-7.935 1.062L8.33 5.364C4.7 6.574 2.885 7.18 2.37 8.067a2.72 2.72 0 0 0 0 2.73c.515.888 2.33 1.493 5.96 2.704c.45.15.957.042 1.294-.291l5.506-5.455a.79.79 0 0 1 1.116.005",
+            evenOdd = true,
+        ),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("m18.635 15.67l1.717-5.15c1.498-4.495 2.248-6.744 1.064-7.932l-5.172 5.171a.79.79 0 0 1-.005 1.117l-5.416 5.367a1.4 1.4 0 0 0-.324 1.426c1.21 3.631 1.815 5.446 2.703 5.962a2.71 2.71 0 0 0 2.73 0c.888-.516 1.493-2.33 2.703-5.962"),
+    ),
 )
 
-private fun buildBagSecondary(): ImageVector = buildToraVector(
-    name = "BagSecondary",
-    paths = listOf(
-        ToraPathData("M3.79375 12.5291C4.33092 9.84329 4.5995 8.50036 5.48697 7.63543C5.651 7.47557 5.82845 7.3301 6.01737 7.20061C7.03956 6.5 8.40907 6.5 11.1481 6.5H12.851C15.5901 6.5 16.9596 6.5 17.9818 7.20061C18.1707 7.3301 18.3482 7.47557 18.5122 7.63543C19.3997 8.50036 19.6682 9.84329 20.2054 12.5291C20.9766 16.3851 21.3622 18.3131 20.4745 19.6793C20.3138 19.9267 20.1262 20.1555 19.9152 20.3616C18.7496 21.5 16.7834 21.5 12.851 21.5H11.1481C7.21574 21.5 5.24955 21.5 4.08398 20.3616C3.87293 20.1555 3.68534 19.9267 3.52461 19.6793C2.63695 18.3131 3.02255 16.3851 3.79375 12.5291Z", evenOdd = false),
-    )
+/** solar:global-bold-duotone */
+private fun buildGlobe(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Globe",
+    primaryPaths = listOf(
+        ToraPathData(
+            "M2.02734 11.25C2.41087 6.07745 6.72909 2 11.9996 2C11.1688 2 10.429 2.36421 9.82044 2.92113C9.21492 3.47525 8.70322 4.24878 8.28934 5.16315C7.87303 6.08292 7.54964 7.15868 7.33077 8.32611C7.15531 9.26194 7.04854 10.2485 7.01295 11.25H2.02734ZM2.02734 12.75H7.01295C7.04854 13.7515 7.15531 14.7381 7.33077 15.6739C7.54964 16.8413 7.87303 17.9171 8.28934 18.8368C8.70322 19.7512 9.21492 20.5247 9.82044 21.0789C10.429 21.6358 11.1688 22 11.9996 22C6.72909 22 2.41087 17.9226 2.02734 12.75Z",
+            evenOdd = true,
+        ),
+        ToraPathData("M11.9996 2C12.8305 2 13.5703 2.36421 14.1788 2.92113C14.7844 3.47525 15.2961 4.24878 15.7099 5.16315C16.1263 6.08292 16.4496 7.15868 16.6685 8.32612C16.844 9.26194 16.9507 10.2485 16.9863 11.25H21.9719C21.5884 6.07745 17.2702 2 11.9996 2Z"),
+        ToraPathData("M16.6685 15.6739C16.4496 16.8413 16.1263 17.9171 15.7099 18.8368C15.2961 19.7512 14.7844 20.5247 14.1788 21.0789C13.5703 21.6358 12.8305 22 11.9996 22C17.2702 22 21.5884 17.9226 21.9719 12.75H16.9863C16.9507 13.7515 16.844 14.7381 16.6685 15.6739Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M12.0007 3.39551C11.7257 3.39551 11.3704 3.51252 10.9573 3.89058C10.5411 4.27142 10.1245 4.86831 9.75639 5.68153C9.39074 6.48936 9.09383 7.46456 8.88951 8.55435C8.7286 9.41258 8.62878 10.3223 8.59375 11.2502H15.4076C15.3726 10.3223 15.2727 9.41258 15.1118 8.55435C14.9075 7.46457 14.6106 6.48937 14.245 5.68153C13.8769 4.86831 13.4602 4.27142 13.0441 3.89058C12.631 3.51252 12.2757 3.39551 12.0007 3.39551Z"),
+        ToraPathData("M8.88951 15.446C9.09383 16.5358 9.39074 17.511 9.75639 18.3188C10.1245 19.132 10.5411 19.7289 10.9573 20.1097C11.3704 20.4878 11.7257 20.6048 12.0007 20.6048C12.2757 20.6048 12.631 20.4878 13.0441 20.1097C13.4602 19.7289 13.8769 19.132 14.245 18.3188C14.6106 17.511 14.9075 16.5358 15.1118 15.446C15.2727 14.5877 15.3726 13.678 15.4076 12.7502H8.59375C8.62878 13.678 8.7286 14.5877 8.88951 15.446Z"),
+    ),
 )
 
-private fun buildMailPrimary(): ImageVector = buildToraVector(
-    name = "MailPrimary",
-    paths = listOf(
-        ToraPathData("M19.1284 8.034C19.4784 7.74231 19.5257 7.22209 19.234 6.87206C18.9423 6.52204 18.4221 6.47474 18.0721 6.76643L15.6973 8.74542C14.671 9.60063 13.9585 10.1925 13.357 10.5794C12.7747 10.9539 12.3798 11.0796 12.0002 11.0796C11.6206 11.0796 11.2258 10.9539 10.6435 10.5794C10.0419 10.1925 9.32941 9.60063 8.30315 8.74542L5.92837 6.76643C5.57834 6.47474 5.05812 6.52204 4.76643 6.87206C4.47474 7.22209 4.52204 7.74231 4.87206 8.034L7.28821 10.0475C8.2632 10.86 9.05344 11.5185 9.75091 11.9671C10.4775 12.4344 11.185 12.7296 12.0002 12.7296C12.8154 12.7296 13.523 12.4344 14.2495 11.9671C14.947 11.5185 15.7372 10.86 16.7122 10.0474L19.1284 8.034Z", evenOdd = false),
-    )
+/** solar:widget-2-bold-duotone */
+private fun buildAppsGrid(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "AppsGrid",
+    primaryPaths = listOf(
+        ToraPathData("M6.5 13C8.62132 13 9.68181 13.0002 10.3408 13.6592C10.9998 14.3182 11 15.3787 11 17.5C11 19.6213 10.9998 20.6818 10.3408 21.3408C9.68181 21.9998 8.62132 22 6.5 22C4.37868 22 3.31819 21.9998 2.65918 21.3408C2.00017 20.6818 2 19.6213 2 17.5C2 15.3787 2.00017 14.3182 2.65918 13.6592C3.31819 13.0002 4.37868 13 6.5 13Z"),
+        ToraPathData("M6.63379 2C9.19304 2 11.2684 4.07458 11.2686 6.63379C11.2686 9.19316 9.19316 11.2686 6.63379 11.2686C4.07458 11.2684 2 9.19304 2 6.63379C2.00019 4.0747 4.0747 2.00019 6.63379 2Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M17.3662 12.7314C19.9256 12.7314 22.001 14.8068 22.001 17.3662C22.0008 19.9254 19.9255 22 17.3662 22C14.8071 21.9998 12.7326 19.9253 12.7324 17.3662C12.7324 14.807 14.807 12.7316 17.3662 12.7314Z"),
+        ToraPathData("M17.5 2C19.6213 2 20.6818 2.00017 21.3408 2.65918C21.9998 3.31819 22 4.37868 22 6.5C22 8.62132 21.9998 9.68181 21.3408 10.3408C20.6818 10.9998 19.6213 11 17.5 11C15.3787 11 14.3182 10.9998 13.6592 10.3408C13.0002 9.68181 13 8.62132 13 6.5C13 4.37868 13.0002 3.31819 13.6592 2.65918C14.3182 2.00017 15.3787 2 17.5 2Z"),
+    ),
 )
 
-private fun buildMailSecondary(): ImageVector = buildToraVector(
-    name = "MailSecondary",
-    paths = listOf(
-        ToraPathData("M14.2 3H9.8C5.65164 3 3.57746 3 2.28873 4.31802C1 5.63604 1 7.75736 1 12C1 16.2426 1 18.364 2.28873 19.682C3.57746 21 5.65164 21 9.8 21H14.2C18.3484 21 20.4225 21 21.7113 19.682C23 18.364 23 16.2426 23 12C23 7.75736 23 5.63604 21.7113 4.31802C20.4225 3 18.3484 3 14.2 3Z", evenOdd = false),
-    )
+/** solar:devices-bold-duotone */
+private fun buildDevices(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Devices",
+    primaryPaths = listOf(
+        ToraPathData("M5.5 11C6.90446 11 7.60688 10.9999 8.11133 11.3369C8.32966 11.4828 8.51719 11.6703 8.66309 11.8887C9.00015 12.3931 9 13.0955 9 14.5V18.5C9 19.9045 9.00015 20.6069 8.66309 21.1113C8.51719 21.3297 8.32966 21.5172 8.11133 21.6631C7.60688 22.0001 6.90446 22 5.5 22C4.09554 22 3.39312 22.0001 2.88867 21.6631C2.67034 21.5172 2.48281 21.3297 2.33691 21.1113C1.99985 20.6069 2 19.9045 2 18.5V14.5C2 13.0955 1.99985 12.3931 2.33691 11.8887C2.48281 11.6703 2.67034 11.4828 2.88867 11.3369C3.39312 10.9999 4.09554 11 5.5 11Z"),
+        ToraPathData("M17 18.25C17.4142 18.25 17.75 18.5858 17.75 19C17.75 19.4142 17.4142 19.75 17 19.75H12C11.5858 19.75 11.25 19.4142 11.25 19C11.25 18.5858 11.5858 18.25 12 18.25H17Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M14.0516 2C15.7318 1.99999 17.0627 1.99997 18.1043 2.14245C19.1762 2.28908 20.0438 2.59803 20.728 3.29418C21.4122 3.99033 21.7159 4.87308 21.86 5.9637C22 7.02342 22 8.37752 22 10.087V10.0871V13.913V13.913C22 15.6225 22 16.9766 21.86 18.0363C21.7159 19.1269 21.4122 20.0097 20.728 20.7058C20.0438 21.402 19.1762 21.7109 18.1043 21.8575C17.0627 22 15.7318 22 14.0517 22H14.0516H13.9484H13.9483C12.2681 22 10.9373 22 9.89575 21.8575C8.82382 21.7109 7.95621 21.402 7.27199 20.7058C6.58778 20.0097 6.28413 19.1269 6.14001 18.0363C5.99998 16.9766 5.99999 15.6225 6 13.913V13.9129V10.087V10.087C5.99999 8.3775 5.99998 7.02343 6.14001 5.9637C6.28413 4.87308 6.58778 3.99033 7.27199 3.29418C7.95621 2.59803 8.82382 2.28908 9.89575 2.14245C10.9373 1.99997 12.2682 1.99999 13.9484 2H13.9484H14.0516H14.0516Z"),
+    ),
 )
 
-private fun buildWarningPrimary(): ImageVector = buildToraVector(
-    name = "WarningPrimary",
-    paths = listOf(
-        ToraPathData("M12 7.25C12.4142 7.25 12.75 7.58579 12.75 8V13C12.75 13.4142 12.4142 13.75 12 13.75C11.5858 13.75 11.25 13.4142 11.25 13V8C11.25 7.58579 11.5858 7.25 12 7.25Z", evenOdd = false),
-        ToraPathData("M12 17C12.5523 17 13 16.5523 13 16C13 15.4477 12.5523 15 12 15C11.4477 15 11 15.4477 11 16C11 16.5523 11.4477 17 12 17Z", evenOdd = false),
-    )
+/** solar:bolt-bold-duotone */
+private fun buildBolt(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "Bolt",
+    primaryPaths = listOf(
+        ToraPathData(
+            "M8.73167 5.77133L5.66953 9.91436C4.3848 11.6526 3.74244 12.5217 4.09639 13.205C4.10225 13.2164 4.10829 13.2276 4.1145 13.2387C4.48945 13.9117 5.59888 13.9117 7.81775 13.9117C9.05079 13.9117 9.6673 13.9117 10.054 14.2754L10.074 14.2946L13.946 9.72466L13.926 9.70541C13.5474 9.33386 13.5474 8.74151 13.5474 7.55682V7.24712C13.5474 3.96249 13.5474 2.32018 12.6241 2.03721C11.7007 1.75425 10.711 3.09327 8.73167 5.77133Z",
+            evenOdd = true,
+        ),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M10.4527 16.4432L10.4527 16.7528C10.4527 20.0374 10.4527 21.6798 11.376 21.9627C12.2994 22.2457 13.2891 20.9067 15.2685 18.2286L18.3306 14.0856C19.6154 12.3474 20.2577 11.4783 19.9038 10.7949C19.8979 10.7836 19.8919 10.7724 19.8857 10.7613C19.5107 10.0883 18.4013 10.0883 16.1824 10.0883C14.9494 10.0883 14.3329 10.0883 13.9462 9.72461L10.0742 14.2946C10.4528 14.6661 10.4527 15.2585 10.4527 16.4432Z"),
+    ),
 )
-
-private fun buildWarningSecondary(): ImageVector = buildToraVector(
-    name = "WarningSecondary",
-    paths = listOf(
-        ToraPathData("M12 3C9.68925 3 8.23007 5.58716 5.31171 10.7615L4.94805 11.4063C2.52291 15.7061 1.31034 17.856 2.40626 19.428C3.50217 21 6.21356 21 11.6363 21H12.3637C17.7864 21 20.4978 21 21.5937 19.428C22.6897 17.856 21.4771 15.7061 19.0519 11.4063L18.6883 10.7615C15.7699 5.58716 14.3107 3 12 3Z", evenOdd = false),
-    )
-)
-
-private fun buildMoreVertPrimary(): ImageVector = buildToraVector(
-    name = "MoreVertPrimary",
-    paths = listOf(
-        ToraPathData("M12 7.25C12.9665 7.25 13.75 6.4665 13.75 5.5C13.75 4.5335 12.9665 3.75 12 3.75C11.0335 3.75 10.25 4.5335 10.25 5.5C10.25 6.4665 11.0335 7.25 12 7.25Z", evenOdd = false),
-        ToraPathData("M12 20.25C12.9665 20.25 13.75 19.4665 13.75 18.5C13.75 17.5335 12.9665 16.75 12 16.75C11.0335 16.75 10.25 17.5335 10.25 18.5C10.25 19.4665 11.0335 20.25 12 20.25Z", evenOdd = false),
-    )
-)
-
-private fun buildMoreVertSecondary(): ImageVector = buildToraVector(
-    name = "MoreVertSecondary",
-    paths = listOf(
-        ToraPathData("M12 13.75C12.9665 13.75 13.75 12.9665 13.75 12C13.75 11.0335 12.9665 10.25 12 10.25C11.0335 10.25 10.25 11.0335 10.25 12C10.25 12.9665 11.0335 13.75 12 13.75Z", evenOdd = false),
-    )
-)
-

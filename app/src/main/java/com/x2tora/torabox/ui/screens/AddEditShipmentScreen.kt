@@ -51,7 +51,6 @@ import com.x2tora.torabox.ui.components.ToraIconPickerSheet
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
 import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
-import com.x2tora.torabox.ui.designsystem.icons.ToraCustomIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
@@ -65,7 +64,6 @@ import dev.irisui.content.IrisDivider
 import dev.irisui.content.IrisListItem
 import dev.irisui.content.IrisSectionHeader
 import dev.irisui.core.IrisIcon
-import dev.irisui.core.IrisIcons
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 import dev.irisui.effects.rememberIrisFlingBehavior
@@ -242,7 +240,7 @@ fun AddEditShipmentScreen(
                 navigationIcon = { IrisBackButton(onClick = { if (isDirty) showDiscardConfirm = true else onBack() }) },
                 actions = {
                     IrisIconButton(
-                        icon = IrisIcons.Check,
+                        icon = SolarBoldDuotoneIcons.Check.vector,
                         onClick = ::saveAction,
                         contentDescription = "저장",
                         style = IconButtonStyle.Filled
@@ -300,7 +298,7 @@ fun AddEditShipmentScreen(
                                         )
                                         if (onOpenScanner != null) {
                                             IrisIconButton(
-                                                icon = ToraCustomIcons.BarcodeFrame.primary,
+                                                icon = SolarBoldDuotoneIcons.BarcodeScan.vector,
                                                 onClick = {
                                                     focusManager.clearFocus()
                                                     onOpenScanner()
@@ -311,7 +309,7 @@ fun AddEditShipmentScreen(
                                             )
                                         }
                                         IrisIconButton(
-                                            icon = SolarBoldDuotoneIcons.Paste.primary,
+                                            icon = SolarBoldDuotoneIcons.Paste.vector,
                                             onClick = {
                                                 val clip = clipboardManager.getText()?.text.orEmpty()
                                                 if (clip.isBlank()) onNotify("클립보드가 비어 있습니다")
@@ -650,7 +648,7 @@ private fun CarrierPickerSheet(
                             }
                         },
                         trailing = if (isSelected) {
-                            { IrisIcon(IrisIcons.Check, "선택됨", tint = colors.accent, size = 20.dp) }
+                            { IrisIcon(SolarBoldDuotoneIcons.Check.vector, "선택됨", tint = colors.accent, size = 20.dp) }
                         } else null,
                         onClick = { onSelect(carrier) }
                     )

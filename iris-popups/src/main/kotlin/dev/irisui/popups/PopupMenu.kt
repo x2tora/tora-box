@@ -741,7 +741,7 @@ private fun MenuRow(
         IrisText(text, Modifier.weight(1f), style = IrisTheme.typography.menuItem, color = tint)
         if (checked) {
             Spacer(Modifier.width(8.dp))
-            IrisIcon(IrisIcons.Check, null, tint = tint, size = 24.dp)
+            IrisIcon(IrisIcons.Check, null, tint = if (destructive) tint else colors.accent, size = 20.dp)
         }
         if (trailing != null) {
             Spacer(Modifier.width(4.dp))
