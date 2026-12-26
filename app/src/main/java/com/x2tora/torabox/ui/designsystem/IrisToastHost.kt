@@ -1,8 +1,7 @@
 package com.x2tora.torabox.ui.designsystem
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -24,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
 import dev.irisui.buttons.IrisTextButton
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
@@ -80,7 +80,10 @@ fun IrisToastHost(
     val message = hostState.current
     val token = hostState.token
     val colors = IrisTheme.colors
-    val shapes = IrisTheme.shapes
+    val tc = ToraIrisTheme.colors
+    val shapes = ToraIrisTheme.shapes
+    val motion = ToraIrisTheme.motion
+    val spacing = ToraIrisTheme.spacing
     var displayed by remember { mutableStateOf<IrisToastMessage?>(null) }
     val progress = remember { Animatable(0f) }
 
@@ -89,14 +92,14 @@ fun IrisToastHost(
             displayed = message
             progress.animateTo(
                 targetValue = 1f,
-                animationSpec = spring(dampingRatio = 0.86f, stiffness = 380f)
+                animationSpec = motion.smoothFloat
             )
             delay(message.durationMs)
             if (hostState.token == token) {
                 hostState.dismiss()
             }
         } else if (displayed != null) {
-            progress.animateTo(0f, tween(160))
+            progress.animateTo(0f, motion.snappyFloat)
             displayed = null
         }
     }
@@ -107,7 +110,7 @@ fun IrisToastHost(
             modifier = Modifier
                 .fillMaxSize()
                 .then(modifier)
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = spacing.lg),
             contentAlignment = Alignment.BottomCenter
         ) {
             Row(
@@ -131,18 +134,19 @@ fun IrisToastHost(
                         }
                     )
                     .glass(shapes.pill, GlassDefaults.popup())
+                    .border(width = 0.5.dp, color = tc.hairlineStrong, shape = shapes.pill)
                     .padding(
-                        start = 18.dp,
-                        end = if (active.actionLabel != null) 8.dp else 18.dp,
-                        top = 10.dp,
-                        bottom = 10.dp
+                        start = spacing.lg,
+                        end = if (active.actionLabel != null) spacing.xs else spacing.lg,
+                        top = spacing.xs,
+                        bottom = spacing.xs
                     ),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm)
             ) {
                 IrisText(
                     text = active.message,
-                    style = IrisTheme.typography.bodySmall,
+                    style = ToraIrisTheme.typography.bodySmall,
                     color = colors.content,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

@@ -14,6 +14,18 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.x2tora.torabox.R
 import com.x2tora.torabox.model.ThemeOption
+import com.x2tora.torabox.ui.theme.iris.LocalToraIrisColors
+import com.x2tora.torabox.ui.theme.iris.LocalToraIrisMotion
+import com.x2tora.torabox.ui.theme.iris.LocalToraIrisShapes
+import com.x2tora.torabox.ui.theme.iris.LocalToraIrisSpacing
+import com.x2tora.torabox.ui.theme.iris.LocalToraIrisTypography
+import com.x2tora.torabox.ui.theme.iris.ToraIrisMotionDefaults
+import com.x2tora.torabox.ui.theme.iris.ToraIrisShapesDefaults
+import com.x2tora.torabox.ui.theme.iris.ToraIrisSpacingDefaults
+import com.x2tora.torabox.ui.theme.iris.ToraIrisTypographyDefaults
+import com.x2tora.torabox.ui.theme.iris.toraIrisDarkColors
+import com.x2tora.torabox.ui.theme.iris.toraIrisLightColors
+import dev.irisui.core.IrisColors
 import dev.irisui.core.IrisTypography
 import dev.irisui.core.irisDarkColors
 import dev.irisui.core.irisLightColors
@@ -38,20 +50,13 @@ data class ToraStatusColors(
     val accentSoft: Color
 )
 
+private val DefaultLightIris = toraIrisLightColors()
 private val LightStatusColors = ToraStatusColors(
-    transit = Color(0xFF0080FF),
-    outForDelivery = Color(0xFFE68A00),
-    delivered = Color(0xFF00A859),
-    error = Color(0xFFDB382C),
-    accentSoft = Color(0x1A0080FF)
-)
-
-private val DarkStatusColors = ToraStatusColors(
-    transit = Color(0xFF428AF7),
-    outForDelivery = Color(0xFFFFB020),
-    delivered = Color(0xFF34D399),
-    error = Color(0xFFFF6C61),
-    accentSoft = Color(0x2E1A8CFF)
+    transit = DefaultLightIris.transit,
+    outForDelivery = DefaultLightIris.outForDelivery,
+    delivered = DefaultLightIris.delivered,
+    error = DefaultLightIris.error,
+    accentSoft = DefaultLightIris.accentSoft
 )
 
 val LocalToraStatusColors = staticCompositionLocalOf { LightStatusColors }
@@ -101,19 +106,61 @@ fun ToraBoxTheme(
         ThemeOption.DARK -> true
     }
 
-    val irisColors = remember(effectiveDark, amoledBlack) {
-        when {
-            !effectiveDark -> irisLightColors()
-            amoledBlack -> irisDarkColors()
-            else -> irisDarkColors().copy(background = Color(0xFF0E0E10))
-        }
+    val toraColors = remember(effectiveDark, amoledBlack) {
+        if (effectiveDark) toraIrisDarkColors(amoledBlack) else toraIrisLightColors()
     }
-    val statusColors = if (effectiveDark) DarkStatusColors else LightStatusColors
+    val irisColors = remember(toraColors) {
+        val base = if (toraColors.isDark) irisDarkColors() else irisLightColors()
+        IrisColors(
+            isDark = base.isDark,
+            background = toraColors.canvas,
+            surface = toraColors.surfaceBase,
+            surfaceElevated = toraColors.surfaceElevated,
+            surfaceVariant = base.surfaceVariant,
+            field = base.field,
+            glass = base.glass,
+            sheet = toraColors.surfaceOverlay,
+            dialog = base.dialog,
+            content = base.content,
+            contentSecondary = base.contentSecondary,
+            contentTertiary = base.contentTertiary,
+            divider = toraColors.dividerSubtle,
+            accent = base.accent,
+            onAccent = base.onAccent,
+            destructive = base.destructive,
+            switchTrackOff = base.switchTrackOff,
+            pressOverlay = base.pressOverlay,
+            scrim = base.scrim,
+            rimHighlight = base.rimHighlight,
+            rimShade = base.rimShade,
+            accentText = base.accentText,
+            contentVariant = base.contentVariant,
+            contentSecondaryVariant = base.contentSecondaryVariant,
+            contentQuaternary = base.contentQuaternary,
+            trackEmpty = base.trackEmpty,
+            anchorHighlight = base.anchorHighlight,
+            destructiveContainer = base.destructiveContainer
+        )
+    }
+    val statusColors = remember(toraColors) {
+        ToraStatusColors(
+            transit = toraColors.transit,
+            outForDelivery = toraColors.outForDelivery,
+            delivered = toraColors.delivered,
+            error = toraColors.error,
+            accentSoft = toraColors.accentSoft
+        )
+    }
     val typography = rememberToraIrisTypography()
 
     CompositionLocalProvider(
         LocalIsDarkTheme provides effectiveDark,
-        LocalToraStatusColors provides statusColors
+        LocalToraStatusColors provides statusColors,
+        LocalToraIrisColors provides toraColors,
+        LocalToraIrisShapes provides ToraIrisShapesDefaults,
+        LocalToraIrisTypography provides ToraIrisTypographyDefaults,
+        LocalToraIrisSpacing provides ToraIrisSpacingDefaults,
+        LocalToraIrisMotion provides ToraIrisMotionDefaults
     ) {
         IrisApp(
             darkTheme = effectiveDark,

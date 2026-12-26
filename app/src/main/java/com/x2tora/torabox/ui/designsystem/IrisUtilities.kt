@@ -35,21 +35,19 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.x2tora.torabox.ui.designsystem.icons.ToraIconSpec
 import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
-import dev.irisui.content.IrisCard
-import dev.irisui.core.IrisEasing
+import com.x2tora.torabox.ui.theme.iris.ToraHapticKind
+import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
+import com.x2tora.torabox.ui.theme.iris.ToraSurfaceCard
+import com.x2tora.torabox.ui.theme.iris.tabular
+import com.x2tora.torabox.ui.theme.iris.toraPressable
 import dev.irisui.core.IrisIcon
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
-import dev.irisui.effects.TouchDragAxes
-import dev.irisui.effects.irisClickable
-import dev.irisui.effects.touchMotion
 
 @Composable
 fun ToraOdometerText(
@@ -60,19 +58,20 @@ fun ToraOdometerText(
     prefix: String = "",
     suffix: String = ""
 ) {
+    val motion = ToraIrisTheme.motion
     AnimatedContent(
         targetState = count,
         transitionSpec = {
             if (targetState >= initialState) {
-                (slideInVertically(tween(180, easing = IrisEasing.Decelerate)) { it / 2 } +
-                    fadeIn(tween(150))) togetherWith
-                    (slideOutVertically(tween(180, easing = IrisEasing.Standard)) { -it / 2 } +
-                        fadeOut(tween(120)))
+                (slideInVertically(motion.snappyIntOffset) { it / 2 } +
+                    fadeIn(motion.snappyFloat)) togetherWith
+                    (slideOutVertically(motion.snappyIntOffset) { -it / 2 } +
+                        fadeOut(motion.snappyFloat))
             } else {
-                (slideInVertically(tween(180, easing = IrisEasing.Decelerate)) { -it / 2 } +
-                    fadeIn(tween(150))) togetherWith
-                    (slideOutVertically(tween(180, easing = IrisEasing.Standard)) { it / 2 } +
-                        fadeOut(tween(120)))
+                (slideInVertically(motion.snappyIntOffset) { -it / 2 } +
+                    fadeIn(motion.snappyFloat)) togetherWith
+                    (slideOutVertically(motion.snappyIntOffset) { it / 2 } +
+                        fadeOut(motion.snappyFloat))
             }
         },
         modifier = modifier,
@@ -80,7 +79,7 @@ fun ToraOdometerText(
     ) { value ->
         IrisText(
             text = "$prefix$value$suffix",
-            style = style.copy(fontFeatureSettings = "tnum"),
+            style = style.tabular(),
             color = color,
             maxLines = 1
         )
@@ -90,6 +89,7 @@ fun ToraOdometerText(
 fun Modifier.irisShimmer(active: Boolean = true): Modifier = composed {
     if (!active) return@composed this
     val colors = IrisTheme.colors
+    val tc = ToraIrisTheme.colors
     val transition = rememberInfiniteTransition(label = "irisShimmer")
     val translate by transition.animateFloat(
         initialValue = -300f,
@@ -100,8 +100,8 @@ fun Modifier.irisShimmer(active: Boolean = true): Modifier = composed {
         ),
         label = "irisShimmerTranslate"
     )
-    val base = if (colors.isDark) colors.surfaceVariant else colors.surfaceVariant.copy(alpha = 0.72f)
-    val highlight = if (colors.isDark) colors.surfaceElevated else colors.surface
+    val base = if (tc.isDark) colors.surfaceVariant else colors.surfaceVariant.copy(alpha = 0.72f)
+    val highlight = if (tc.isDark) tc.surfaceElevated else tc.surfaceBase
     val brush = Brush.linearGradient(
         colors = listOf(base, highlight, base),
         start = Offset(translate, 0f),
@@ -112,39 +112,40 @@ fun Modifier.irisShimmer(active: Boolean = true): Modifier = composed {
 
 @Composable
 fun ShipmentCardSkeleton(modifier: Modifier = Modifier) {
-    val shapes = IrisTheme.shapes
-    IrisCard(
+    val shapes = ToraIrisTheme.shapes
+    val spacing = ToraIrisTheme.spacing
+    ToraSurfaceCard(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(16.dp)
+        contentPadding = PaddingValues(spacing.cardPadding)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
-                        .clip(shapes.field)
+                        .size(44.dp)
+                        .clip(shapes.sm)
                         .irisShimmer()
                 )
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(spacing.xs)
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.68f)
                             .height(16.dp)
-                            .clip(shapes.small)
+                            .clip(shapes.xs)
                             .irisShimmer()
                     )
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.86f)
                             .height(12.dp)
-                            .clip(shapes.small)
+                            .clip(shapes.xs)
                             .irisShimmer()
                     )
                 }
@@ -159,15 +160,15 @@ fun ShipmentCardSkeleton(modifier: Modifier = Modifier) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(6.dp)
+                    .height(8.dp)
                     .clip(shapes.pill)
                     .irisShimmer()
             )
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.75f)
-                    .height(13.dp)
-                    .clip(shapes.small)
+                    .height(12.dp)
+                    .clip(shapes.xs)
                     .irisShimmer()
             )
         }
@@ -176,12 +177,13 @@ fun ShipmentCardSkeleton(modifier: Modifier = Modifier) {
 
 @Composable
 fun TimelineEventSkeleton(modifier: Modifier = Modifier) {
-    val shapes = IrisTheme.shapes
+    val shapes = ToraIrisTheme.shapes
+    val spacing = ToraIrisTheme.spacing
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(vertical = spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -192,20 +194,20 @@ fun TimelineEventSkeleton(modifier: Modifier = Modifier) {
         )
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(spacing.xxs)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.45f)
                     .height(14.dp)
-                    .clip(shapes.small)
+                    .clip(shapes.xs)
                     .irisShimmer()
             )
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.82f)
                     .height(12.dp)
-                    .clip(shapes.small)
+                    .clip(shapes.xs)
                     .irisShimmer()
             )
         }
@@ -223,14 +225,15 @@ fun ToraStatusPill(
     minHeight: Dp = Dp.Unspecified,
     onClick: (() -> Unit)? = null
 ) {
-    val shape = IrisTheme.shapes.pill
+    val shape = ToraIrisTheme.shapes.pill
+    val spacing = ToraIrisTheme.spacing
+    val typo = ToraIrisTheme.typography
     val minHeightMod = if (minHeight != Dp.Unspecified) Modifier.defaultMinSize(minHeight = minHeight) else Modifier
     val interactionMod = if (onClick != null) {
         Modifier
-            .touchMotion(shape = shape, dragAxes = TouchDragAxes.None)
             .clip(shape)
             .background(backgroundColor, shape)
-            .irisClickable(onClick = onClick)
+            .toraPressable(onClick = onClick, pressedScale = 0.96f, haptic = ToraHapticKind.Tap)
     } else {
         Modifier
             .clip(shape)
@@ -241,11 +244,11 @@ fun ToraStatusPill(
             .then(minHeightMod)
             .then(interactionMod)
             .padding(
-                horizontal = if (onClick != null) 12.dp else 9.dp,
-                vertical = if (onClick != null) 6.dp else 4.dp
+                horizontal = if (onClick != null) spacing.sm else spacing.xs,
+                vertical = spacing.xxs
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(spacing.xxs)
     ) {
         if (leadingIcon != null) {
             IrisIcon(
@@ -265,11 +268,7 @@ fun ToraStatusPill(
         }
         IrisText(
             text = text,
-            style = IrisTheme.typography.caption.copy(
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                fontFeatureSettings = "tnum"
-            ),
+            style = typo.numericCaption,
             color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

@@ -15,6 +15,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,13 +43,27 @@ fun IrisTopBar(
     modifier: Modifier = Modifier,
     title: String? = null,
     titleAlpha: () -> Float = { 1f },
+    hairlineAlpha: () -> Float = { 0f },
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    val hairlineColor = if (IrisTheme.colors.isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.06f)
     Row(
         modifier
             .fillMaxWidth()
             .height(IrisTopBarDefaults.Height)
+            .drawBehind {
+                val a = hairlineAlpha().coerceIn(0f, 1f)
+                if (a > 0.01f) {
+                    val strokePx = 0.5.dp.toPx()
+                    drawLine(
+                        color = hairlineColor.copy(alpha = hairlineColor.alpha * a),
+                        start = Offset(0f, size.height - strokePx / 2f),
+                        end = Offset(size.width, size.height - strokePx / 2f),
+                        strokeWidth = strokePx,
+                    )
+                }
+            }
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

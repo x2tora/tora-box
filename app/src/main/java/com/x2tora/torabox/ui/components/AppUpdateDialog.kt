@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
+import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
+import com.x2tora.torabox.ui.theme.iris.ToraStateTransition
 import com.x2tora.torabox.update.RemoteReleaseInfo
 import dev.irisui.buttons.IrisPrimaryButton
 import dev.irisui.buttons.IrisSecondaryButton
@@ -59,7 +61,8 @@ fun AppUpdateDialog(
 ) {
     val colors = IrisTheme.colors
     val statusColors = ToraStatusTheme.colors
-    val typo = IrisTheme.typography
+    val typo = ToraIrisTheme.typography
+    val spacing = ToraIrisTheme.spacing
     val activePhase = uiState.phase
     val title = when (activePhase) {
         is AppUpdatePhase.Available -> "새 버전 업데이트 안내"
@@ -77,17 +80,22 @@ fun AppUpdateDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
             IrisText(
                 text = title,
-                style = typo.dialogTitle,
+                style = IrisTheme.typography.dialogTitle,
                 color = colors.content,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
 
+            ToraStateTransition(
+                targetState = activePhase::class,
+                label = "appUpdatePhaseTransition"
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
             when (activePhase) {
                 is AppUpdatePhase.Available -> {
                     val rel = activePhase.release
@@ -96,14 +104,14 @@ fun AppUpdateDialog(
                     } else "크기 확인 중"
                     IrisText(
                         text = "v${uiState.currentVersionName} → v${rel.versionName}",
-                        style = typo.headline.copy(fontFeatureSettings = "tnum"),
+                        style = typo.numericTitle,
                         color = colors.accentText,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
                     IrisText(
                         text = "기기 맞춤 패키지: ${rel.matchedAbiLabel} ($sizeMb)",
-                        style = typo.caption,
+                        style = typo.numericCaption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
                         color = colors.contentSecondary,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
@@ -124,7 +132,7 @@ fun AppUpdateDialog(
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                     ) {
                         IrisSecondaryButton(
                             text = "나중에",
@@ -147,7 +155,7 @@ fun AppUpdateDialog(
                     } else "?"
                     IrisText(
                         text = "v${activePhase.release.versionName} 내려받는 중 $pct%",
-                        style = typo.body.copy(fontFeatureSettings = "tnum"),
+                        style = typo.numericBody,
                         color = colors.content,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
@@ -158,7 +166,7 @@ fun AppUpdateDialog(
                     )
                     IrisText(
                         text = "$downloadedMb MB / $totalMb MB (${activePhase.release.matchedAbiLabel})",
-                        style = typo.caption.copy(fontFeatureSettings = "tnum"),
+                        style = typo.numericCaption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Normal),
                         color = colors.contentSecondary,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
@@ -179,7 +187,7 @@ fun AppUpdateDialog(
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                     ) {
                         IrisSecondaryButton(
                             text = "닫기",
@@ -211,7 +219,7 @@ fun AppUpdateDialog(
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                     ) {
                         IrisSecondaryButton(
                             text = "닫기",
@@ -234,6 +242,8 @@ fun AppUpdateDialog(
                         onClick = onDismiss,
                         modifier = Modifier.fillMaxWidth()
                     )
+                }
+            }
                 }
             }
         }

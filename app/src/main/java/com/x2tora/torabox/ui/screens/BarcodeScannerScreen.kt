@@ -59,9 +59,11 @@ import com.x2tora.torabox.domain.WaybillDetector
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
+import com.x2tora.torabox.ui.theme.iris.ToraHeroCard
+import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
+import com.x2tora.torabox.ui.theme.iris.ToraSurfaceCard
 import dev.irisui.buttons.IrisPrimaryButton
 import dev.irisui.buttons.IrisSecondaryButton
-import dev.irisui.content.IrisCard
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 import dev.irisui.effects.GlassDefaults
@@ -206,27 +208,29 @@ fun BarcodeScannerScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                    .padding(horizontal = ToraIrisTheme.spacing.xl, vertical = ToraIrisTheme.spacing.xxl),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                IrisCard(
-                    color = Color(0xCC1C1C1E),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
+                ToraHeroCard(
+                    accentColor = colors.accent,
+                    shape = ToraIrisTheme.shapes.xl,
+                    containerColor = ToraIrisTheme.colors.scannerBackdrop,
+                    contentPadding = PaddingValues(horizontal = ToraIrisTheme.spacing.lg, vertical = ToraIrisTheme.spacing.sm)
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(ToraIrisTheme.spacing.xxs)
                     ) {
                         IrisText(
                             text = "운송장 바코드 · QR 스캔",
-                            style = typo.headline,
+                            style = ToraIrisTheme.typography.titleMedium,
                             color = Color.White
                         )
                         IrisText(
                             text = lastScannedPreview?.let { "감지됨: $it" }
                                 ?: "사각형 프레임 안에 택배 상자의 바코드를 맞춰 주세요",
-                            style = typo.caption.copy(fontFeatureSettings = "tnum"),
-                            color = Color.White.copy(alpha = 0.72f),
+                            style = ToraIrisTheme.typography.numericCaption.copy(fontWeight = FontWeight.Normal),
+                            color = Color.White.copy(alpha = 0.78f),
                             textAlign = TextAlign.Center
                         )
                     }
@@ -237,24 +241,24 @@ fun BarcodeScannerScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(colors.background)
-                    .padding(24.dp),
+                    .padding(ToraIrisTheme.spacing.xl),
                 contentAlignment = Alignment.Center
             ) {
-                IrisCard(
+                ToraSurfaceCard(
                     modifier = Modifier
                         .widthIn(max = 420.dp)
                         .fillMaxWidth(),
-                    contentPadding = PaddingValues(24.dp)
+                    contentPadding = PaddingValues(ToraIrisTheme.spacing.xl)
                 ) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(ToraIrisTheme.spacing.sm)
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(60.dp)
-                                .clip(shapes.card)
+                                .clip(ToraIrisTheme.shapes.md)
                                 .background(statusColors.accentSoft),
                             contentAlignment = Alignment.Center
                         ) {
@@ -268,20 +272,20 @@ fun BarcodeScannerScreen(
                         }
                         IrisText(
                             text = "카메라 권한이 필요합니다",
-                            style = typo.title,
+                            style = ToraIrisTheme.typography.titleLarge,
                             color = colors.content,
                             textAlign = TextAlign.Center
                         )
                         IrisText(
                             text = "택배 상자나 영수증의 바코드·QR 코드를 스캔해 송장번호를 바로 입력하려면 카메라 권한을 허용해 주세요",
-                            style = typo.bodySmall,
+                            style = ToraIrisTheme.typography.bodySmall,
                             color = colors.contentSecondary,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(ToraIrisTheme.spacing.xxs))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(ToraIrisTheme.spacing.xs)
                         ) {
                             IrisSecondaryButton(
                                 text = "닫기",

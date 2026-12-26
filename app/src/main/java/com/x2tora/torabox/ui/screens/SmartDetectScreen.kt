@@ -2,7 +2,6 @@ package com.x2tora.torabox.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -45,11 +45,16 @@ import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
+import com.x2tora.torabox.ui.theme.iris.ToraHapticKind
+import com.x2tora.torabox.ui.theme.iris.ToraHeroCard
+import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
+import com.x2tora.torabox.ui.theme.iris.ToraSubtleHairline
+import com.x2tora.torabox.ui.theme.iris.ToraSurfaceCard
+import com.x2tora.torabox.ui.theme.iris.rememberToraHaptics
+import com.x2tora.torabox.ui.theme.iris.toraPressable
 import dev.irisui.buttons.IconButtonStyle
 import dev.irisui.buttons.IrisIconButton
 import dev.irisui.buttons.IrisPrimaryButton
-import dev.irisui.content.IrisCard
-import dev.irisui.content.IrisDivider
 import dev.irisui.content.IrisSectionHeader
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
@@ -72,10 +77,12 @@ fun SmartDetectScreen(
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     val focusManager = LocalFocusManager.current
+    val haptics = rememberToraHaptics()
     val colors = IrisTheme.colors
     val statusColors = ToraStatusTheme.colors
-    val typo = IrisTheme.typography
-    val shapes = IrisTheme.shapes
+    val typo = ToraIrisTheme.typography
+    val shapes = ToraIrisTheme.shapes
+    val spacing = ToraIrisTheme.spacing
     val listState = rememberLazyListState()
     var rawText by remember { mutableStateOf("") }
 
@@ -97,6 +104,7 @@ fun SmartDetectScreen(
         topBar = {
             IrisTopBar(
                 title = "문자 · 알림톡 분석기",
+                hairlineAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) },
                 navigationIcon = { IrisBackButton(onBack) }
             )
         },
@@ -104,27 +112,27 @@ fun SmartDetectScreen(
     ) { padding ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isDualColumn = wideDualEnabled && maxWidth >= 600.dp
-            val singleSidePad = ((maxWidth - 600.dp) / 2f).coerceAtLeast(16.dp)
+            val singleSidePad = ((maxWidth - 600.dp) / 2f).coerceAtLeast(spacing.screenHorizontal)
 
             val inputContent: LazyListScope.() -> Unit = {
                 item(key = "analyzer_input") {
-                    IrisCard(
+                    ToraSurfaceCard(
                         modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(16.dp)
+                        contentPadding = PaddingValues(spacing.md)
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(
-                                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                    modifier = Modifier.weight(1f).padding(end = spacing.xs),
                                     verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
                                     IrisText(
                                         text = "송장번호 · 알림톡 스마트 분석",
-                                        style = typo.headline,
+                                        style = typo.titleMedium,
                                         color = colors.content
                                     )
                                     IrisText(
@@ -171,8 +179,8 @@ fun SmartDetectScreen(
                                 enter = ToraBoxMotion.expandEnter(),
                                 exit = ToraBoxMotion.shrinkExit()
                             ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    IrisDivider()
+                                Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                                    ToraSubtleHairline()
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -185,10 +193,7 @@ fun SmartDetectScreen(
                                         )
                                         IrisText(
                                             text = extracted.waybillNumber,
-                                            style = typo.headline.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                fontFeatureSettings = "tnum"
-                                            ),
+                                            style = typo.numericTitle,
                                             color = colors.accentText
                                         )
                                     }
@@ -206,6 +211,7 @@ fun SmartDetectScreen(
                                         enabled = !isProbing,
                                         onClick = {
                                             focusManager.clearFocus()
+                                            haptics.perform(ToraHapticKind.Confirm)
                                             onProbeAndAdd(
                                                 extracted.waybillNumber,
                                                 null,
@@ -227,11 +233,13 @@ fun SmartDetectScreen(
                     item(key = "batch_register_card") {
                         val selectedItems = multiNotices.filter { it.waybillNumber !in deselectedWaybills }
                         val allSelected = selectedItems.size == multiNotices.size
-                        IrisCard(
+                        ToraHeroCard(
+                            accentColor = colors.accent,
+                            shape = shapes.lg,
                             modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(16.dp)
+                            contentPadding = PaddingValues(spacing.md)
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -239,7 +247,7 @@ fun SmartDetectScreen(
                                 ) {
                                     IrisText(
                                         text = "복수 송장 일괄 등록 (${multiNotices.size}건 감지)",
-                                        style = typo.headline,
+                                        style = typo.titleMedium,
                                         color = colors.content
                                     )
                                     ToraStatusPill(
@@ -254,7 +262,7 @@ fun SmartDetectScreen(
                                     )
                                 }
 
-                                multiNotices.forEachIndexed { idx, notice ->
+                                multiNotices.forEach { notice ->
                                     val isChecked = notice.waybillNumber !in deselectedWaybills
                                     val topRec = remember(notice.waybillNumber, notice.carrierHintId) {
                                         WaybillDetector.recommendCarriers(notice.waybillNumber, notice.carrierHintId).firstOrNull()
@@ -262,18 +270,22 @@ fun SmartDetectScreen(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clip(shapes.field)
+                                            .clip(shapes.sm)
                                             .background(if (isChecked) statusColors.accentSoft else colors.surfaceVariant.copy(alpha = 0.4f))
-                                            .clickable {
-                                                deselectedWaybills = if (isChecked) {
-                                                    deselectedWaybills + notice.waybillNumber
-                                                } else {
-                                                    deselectedWaybills - notice.waybillNumber
-                                                }
-                                            }
-                                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                                            .toraPressable(
+                                                onClick = {
+                                                    deselectedWaybills = if (isChecked) {
+                                                        deselectedWaybills + notice.waybillNumber
+                                                    } else {
+                                                        deselectedWaybills - notice.waybillNumber
+                                                    }
+                                                },
+                                                pressedScale = 0.98f,
+                                                haptic = ToraHapticKind.Tap
+                                            )
+                                            .padding(horizontal = spacing.xs, vertical = spacing.xs),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                                     ) {
                                         IrisCheckbox(
                                             checked = isChecked,
@@ -285,10 +297,7 @@ fun SmartDetectScreen(
                                         ) {
                                             IrisText(
                                                 text = notice.waybillNumber,
-                                                style = typo.bodySmall.copy(
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    fontFeatureSettings = "tnum"
-                                                ),
+                                                style = typo.numericBody,
                                                 color = colors.content
                                             )
                                             val hintLine = listOf(notice.itemNameHint, notice.senderNameHint)
@@ -310,9 +319,6 @@ fun SmartDetectScreen(
                                             )
                                         }
                                     }
-                                    if (idx < multiNotices.lastIndex) {
-                                        IrisDivider()
-                                    }
                                 }
 
                                 IrisPrimaryButton(
@@ -320,6 +326,7 @@ fun SmartDetectScreen(
                                     enabled = !isProbing && selectedItems.isNotEmpty(),
                                     onClick = {
                                         focusManager.clearFocus()
+                                        haptics.perform(ToraHapticKind.Confirm)
                                         onBatchProbeAndAdd(selectedItems)
                                     },
                                     modifier = Modifier.fillMaxWidth()
@@ -331,14 +338,16 @@ fun SmartDetectScreen(
                     item(key = "rec_header") {
                         IrisSectionHeader(
                             "자릿수 · 체크섬 · 대역 기반 추천 (${recommendations.size}개 후보)",
-                            topPadding = 8.dp
+                            topPadding = spacing.xs
                         )
                     }
 
                     items(recommendations, key = { it.carrier.id }) { rec ->
                         val carrier = rec.carrier
-                        IrisCard(
+                        ToraSurfaceCard(
                             modifier = Modifier.fillMaxWidth(),
+                            pressedScale = 0.975f,
+                            haptic = ToraHapticKind.Confirm,
                             onClick = {
                                 focusManager.clearFocus()
                                 onProbeAndAdd(
@@ -348,18 +357,18 @@ fun SmartDetectScreen(
                                     extracted.senderNameHint
                                 )
                             },
-                            contentPadding = PaddingValues(16.dp)
+                            contentPadding = PaddingValues(spacing.md)
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Box(
                                         modifier = Modifier
                                             .size(44.dp)
-                                            .clip(shapes.field)
+                                            .clip(shapes.sm)
                                             .background(statusColors.accentSoft),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -374,7 +383,7 @@ fun SmartDetectScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         IrisText(
                                             text = carrier.nameKo,
-                                            style = typo.headline,
+                                            style = typo.titleMedium,
                                             color = colors.content
                                         )
                                         IrisText(
@@ -391,8 +400,8 @@ fun SmartDetectScreen(
                                 }
 
                                 FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
+                                    verticalArrangement = Arrangement.spacedBy(spacing.xxs)
                                 ) {
                                     rec.reasonBadges.forEach { reason ->
                                         ToraStatusPill(
@@ -444,28 +453,29 @@ fun SmartDetectScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp)
+                        .imePadding()
+                        .padding(horizontal = spacing.lg),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.lg)
                 ) {
                     LazyColumn(
                         state = listState,
                         flingBehavior = rememberIrisFlingBehavior(),
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         contentPadding = PaddingValues(
-                            top = padding.calculateTopPadding() + 10.dp,
-                            bottom = padding.calculateBottomPadding() + 32.dp
+                            top = padding.calculateTopPadding() + spacing.sm,
+                            bottom = padding.calculateBottomPadding() + spacing.xxl
                         ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
                         content = inputContent
                     )
                     LazyColumn(
                         flingBehavior = rememberIrisFlingBehavior(),
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                         contentPadding = PaddingValues(
-                            top = padding.calculateTopPadding() + 10.dp,
-                            bottom = padding.calculateBottomPadding() + 32.dp
+                            top = padding.calculateTopPadding() + spacing.sm,
+                            bottom = padding.calculateBottomPadding() + spacing.xxl
                         ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
                         content = recommendationsContent
                     )
                 }
@@ -473,14 +483,16 @@ fun SmartDetectScreen(
                 LazyColumn(
                     state = listState,
                     flingBehavior = rememberIrisFlingBehavior(),
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .imePadding(),
                     contentPadding = PaddingValues(
                         start = singleSidePad,
                         end = singleSidePad,
-                        top = padding.calculateTopPadding() + 10.dp,
-                        bottom = padding.calculateBottomPadding() + 32.dp
+                        top = padding.calculateTopPadding() + spacing.sm,
+                        bottom = padding.calculateBottomPadding() + spacing.xxl
                     ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
                 ) {
                     inputContent()
                     recommendationsContent()

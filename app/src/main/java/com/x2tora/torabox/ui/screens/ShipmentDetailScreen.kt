@@ -7,7 +7,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,7 +42,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.domain.ShipmentMaintenance
@@ -68,20 +66,25 @@ import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
+import com.x2tora.torabox.ui.theme.iris.ToraHapticKind
+import com.x2tora.torabox.ui.theme.iris.ToraHeroCard
+import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
+import com.x2tora.torabox.ui.theme.iris.ToraStateTransition
+import com.x2tora.torabox.ui.theme.iris.ToraSubtleHairline
+import com.x2tora.torabox.ui.theme.iris.ToraSurfaceCard
+import com.x2tora.torabox.ui.theme.iris.rememberToraHaptics
+import com.x2tora.torabox.ui.theme.iris.tabular
+import com.x2tora.torabox.ui.theme.iris.toraPressable
 import dev.irisui.buttons.IconButtonStyle
 import dev.irisui.buttons.IrisIconButton
 import dev.irisui.buttons.IrisPrimaryButton
 import dev.irisui.buttons.IrisSecondaryButton
-import dev.irisui.content.IrisCard
-import dev.irisui.content.IrisDivider
 import dev.irisui.content.IrisGroupedList
 import dev.irisui.content.IrisListIcon
 import dev.irisui.content.IrisListItem
 import dev.irisui.content.IrisSectionHeader
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
-import dev.irisui.effects.IrisHaptic
-import dev.irisui.effects.LocalColorOSHaptics
 import dev.irisui.effects.rememberIrisFlingBehavior
 import dev.irisui.inputs.IrisUnderlineTextField
 import dev.irisui.navigation.IrisBackButton
@@ -125,15 +128,17 @@ fun ShipmentDetailScreen(
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     val colors = IrisTheme.colors
+    val tc = ToraIrisTheme.colors
     val statusColors = ToraStatusTheme.colors
-    val typo = IrisTheme.typography
-    val shapes = IrisTheme.shapes
+    val typo = ToraIrisTheme.typography
+    val shapes = ToraIrisTheme.shapes
+    val spacing = ToraIrisTheme.spacing
     val isDarkTheme = colors.isDark
     val carrier = remember(shipment.carrierId) { KoreanCarrierCatalog.findById(shipment.carrierId) }
     val carrierShort = carrier?.shortName ?: shipment.carrierId
     val semanticColor = phaseSemanticColor(shipment.currentPhase)
     val pipeline = carrier?.stagePipeline.orEmpty()
-    val irisHaptics = LocalColorOSHaptics.current
+    val haptics = rememberToraHaptics()
     val listState = rememberLazyListState()
 
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -206,6 +211,7 @@ fun ShipmentDetailScreen(
         topBar = {
             IrisTopBar(
                 title = "배송 상세",
+                hairlineAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) },
                 navigationIcon = { IrisBackButton(safeBack) },
                 actions = {
                     IrisIconButton(
@@ -229,7 +235,7 @@ fun ShipmentDetailScreen(
         IrisPullToRefresh(
             isRefreshing = isRefreshing,
             onRefresh = {
-                irisHaptics.perform(IrisHaptic.Tick)
+                haptics.perform(ToraHapticKind.Snap)
                 onRefresh(shipment.id)
             },
             indicatorTopOffset = padding.calculateTopPadding(),
@@ -237,7 +243,7 @@ fun ShipmentDetailScreen(
             modifier = Modifier.fillMaxSize()
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val sidePad = ((maxWidth - 620.dp) / 2f).coerceAtLeast(16.dp)
+                val sidePad = ((maxWidth - 620.dp) / 2f).coerceAtLeast(spacing.screenHorizontal)
 
                 LazyColumn(
                     state = listState,
@@ -246,10 +252,10 @@ fun ShipmentDetailScreen(
                     contentPadding = PaddingValues(
                         start = sidePad,
                         end = sidePad,
-                        top = padding.calculateTopPadding() + 12.dp,
-                        bottom = padding.calculateBottomPadding() + 36.dp
+                        top = padding.calculateTopPadding() + spacing.sm,
+                        bottom = padding.calculateBottomPadding() + spacing.xxl + spacing.xxs
                     ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
                 ) {
                     item(key = "hero_detail") {
                         val carrierAccent = remember(carrier?.accentColorHex, shipment.colorHex, isDarkTheme) {
@@ -258,8 +264,12 @@ fun ShipmentDetailScreen(
                         val formattedWaybill = remember(shipment.waybillNumber) {
                             formatReadableWaybill(shipment.waybillNumber)
                         }
-                        IrisCard(contentPadding = PaddingValues(20.dp)) {
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        ToraHeroCard(
+                            accentColor = semanticColor,
+                            shape = shapes.lg,
+                            contentPadding = PaddingValues(spacing.heroPadding)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -275,7 +285,7 @@ fun ShipmentDetailScreen(
                                 ) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Box(
@@ -286,7 +296,7 @@ fun ShipmentDetailScreen(
                                         )
                                         IrisText(
                                             text = shipment.currentStatusLabel.ifBlank { shipment.currentPhase.label },
-                                            style = typo.title.copy(fontWeight = FontWeight.Bold),
+                                            style = typo.titleLarge,
                                             color = semanticColor
                                         )
                                     }
@@ -301,13 +311,13 @@ fun ShipmentDetailScreen(
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Box(
                                         modifier = Modifier
                                             .size(48.dp)
-                                            .clip(shapes.field)
+                                            .clip(shapes.sm)
                                             .background(carrierAccent.copy(alpha = if (isDarkTheme) 0.20f else 0.12f)),
                                         contentAlignment = Alignment.Center
                                     ) {
@@ -322,28 +332,31 @@ fun ShipmentDetailScreen(
                                     }
                                     Column(
                                         modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        verticalArrangement = Arrangement.spacedBy(spacing.xxs)
                                     ) {
                                         IrisText(
                                             text = shipment.displayTitle(carrierShort),
-                                            style = typo.headline.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                                            style = typo.titleMedium,
                                             color = colors.content
                                         )
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
                                             modifier = Modifier
                                                 .clip(shapes.pill)
-                                                .clickable {
-                                                    clipboardManager.setText(AnnotatedString(shipment.waybillNumber))
-                                                    irisHaptics.perform(IrisHaptic.Tick)
-                                                    onNotify("송장번호를 복사했습니다")
-                                                }
-                                                .padding(vertical = 2.dp)
+                                                .toraPressable(
+                                                    onClick = {
+                                                        clipboardManager.setText(AnnotatedString(shipment.waybillNumber))
+                                                        onNotify("송장번호를 복사했습니다")
+                                                    },
+                                                    pressedScale = 0.96f,
+                                                    haptic = ToraHapticKind.Confirm
+                                                )
+                                                .padding(vertical = 2.dp, horizontal = spacing.xxs)
                                         ) {
                                             IrisText(
                                                 text = "${carrier?.nameKo ?: shipment.carrierId} · $formattedWaybill",
-                                                style = typo.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                                style = typo.bodySmall.tabular(),
                                                 color = colors.contentSecondary
                                             )
                                             ToraMonoIcon(
@@ -358,8 +371,8 @@ fun ShipmentDetailScreen(
 
                                 if (shipment.anomalyType != null || shipment.lastSyncSource.isNotBlank()) {
                                     FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                                        verticalArrangement = Arrangement.spacedBy(spacing.xs)
                                     ) {
                                         shipment.anomalyType?.let { anomaly ->
                                             ToraStatusPill(
@@ -384,7 +397,7 @@ fun ShipmentDetailScreen(
                                 if (pipeline.isNotEmpty()) {
                                     val clampedIdx = shipment.currentCarrierStageIndex.coerceIn(0, pipeline.lastIndex)
                                     val activeStage = pipeline.getOrNull(clampedIdx)
-                                    IrisDivider()
+                                    ToraSubtleHairline()
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -397,10 +410,7 @@ fun ShipmentDetailScreen(
                                         )
                                         IrisText(
                                             text = "${clampedIdx + 1}/${pipeline.size} · ${activeStage?.description.orEmpty()}",
-                                            style = typo.caption.copy(
-                                                fontWeight = FontWeight.SemiBold,
-                                                fontFeatureSettings = "tnum"
-                                            ),
+                                            style = typo.numericCaption,
                                             color = semanticColor
                                         )
                                     }
@@ -410,7 +420,7 @@ fun ShipmentDetailScreen(
                                         accentColor = semanticColor,
                                         selectedIndex = selectedStageIndex,
                                         onStageClick = { idx ->
-                                            irisHaptics.perform(IrisHaptic.Selection)
+                                            haptics.perform(ToraHapticKind.Snap)
                                             selectedStageIndex = if (selectedStageIndex == idx) null else idx
                                         }
                                     )
@@ -428,10 +438,10 @@ fun ShipmentDetailScreen(
                                             Column(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .clip(shapes.field)
+                                                    .clip(shapes.sm)
                                                     .background(statusColors.accentSoft)
-                                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                                    .padding(horizontal = spacing.sm, vertical = spacing.xs),
+                                                verticalArrangement = Arrangement.spacedBy(spacing.xxs)
                                             ) {
                                                 Row(
                                                     modifier = Modifier.fillMaxWidth(),
@@ -440,16 +450,13 @@ fun ShipmentDetailScreen(
                                                 ) {
                                                     IrisText(
                                                         text = "${idx + 1}단계 · ${step.stageName}",
-                                                        style = typo.caption.copy(
-                                                            fontWeight = FontWeight.Bold,
-                                                            fontFeatureSettings = "tnum"
-                                                        ),
+                                                        style = typo.numericCaption.copy(fontWeight = FontWeight.Bold),
                                                         color = colors.accentText
                                                     )
                                                     if (matchedEvent?.displayTime?.isNotBlank() == true) {
                                                         IrisText(
                                                             text = matchedEvent.displayTime,
-                                                            style = typo.caption.copy(fontFeatureSettings = "tnum"),
+                                                            style = typo.numericCaption.copy(fontWeight = FontWeight.Normal),
                                                             color = colors.contentSecondary
                                                         )
                                                     }
@@ -468,12 +475,13 @@ fun ShipmentDetailScreen(
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                                 ) {
                                     IrisSecondaryButton(
                                         text = if (shipment.isPinned) "고정 해제" else "상단 고정",
                                         compact = true,
                                         onClick = {
+                                            haptics.perform(ToraHapticKind.Tap)
                                             onTogglePin(shipment.id)
                                             onNotify(if (shipment.isPinned) "상단 고정을 해제했습니다" else "홈 상단에 고정했습니다")
                                         },
@@ -483,6 +491,7 @@ fun ShipmentDetailScreen(
                                         text = if (shipment.isArchived) "복원" else "보관",
                                         compact = true,
                                         onClick = {
+                                            haptics.perform(ToraHapticKind.Confirm)
                                             onToggleArchive(shipment.id)
                                             onNotify(if (shipment.isArchived) "활성 목록으로 복원했습니다" else "보관함으로 이동했습니다")
                                         },
@@ -491,7 +500,10 @@ fun ShipmentDetailScreen(
                                     IrisPrimaryButton(
                                         text = "더보기",
                                         compact = true,
-                                        onClick = { showMoreSheet = true },
+                                        onClick = {
+                                            haptics.perform(ToraHapticKind.Tap)
+                                            showMoreSheet = true
+                                        },
                                         modifier = Modifier.weight(0.95f)
                                     )
                                 }
@@ -504,16 +516,20 @@ fun ShipmentDetailScreen(
                         item(key = "anomaly_alert_card") {
                             val hasPhone = !carrier?.phone.isNullOrBlank()
                             val hasWebUrl = !carrier?.trackingUrlTemplate.isNullOrBlank()
-                            IrisCard(contentPadding = PaddingValues(16.dp)) {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ToraHeroCard(
+                                accentColor = statusColors.error,
+                                shape = shapes.lg,
+                                contentPadding = PaddingValues(spacing.md)
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                                     Row(
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Box(
                                             modifier = Modifier
                                                 .size(36.dp)
-                                                .clip(shapes.field)
+                                                .clip(shapes.nestedCard16)
                                                 .background(statusColors.error.copy(alpha = 0.14f)),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -530,7 +546,7 @@ fun ShipmentDetailScreen(
                                         ) {
                                             IrisText(
                                                 text = liveAnomaly.badgeText,
-                                                style = typo.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                                style = typo.captionStrong.copy(fontWeight = FontWeight.Bold),
                                                 color = statusColors.error
                                             )
                                             IrisText(
@@ -567,16 +583,20 @@ fun ShipmentDetailScreen(
 
                     if (shipment.lastSyncError.isNotBlank()) {
                         item(key = "sync_error_diagnostic_card") {
-                            IrisCard(contentPadding = PaddingValues(16.dp)) {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            ToraHeroCard(
+                                accentColor = statusColors.outForDelivery,
+                                shape = shapes.lg,
+                                contentPadding = PaddingValues(spacing.md)
+                            ) {
+                                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                                     Row(
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Box(
                                             modifier = Modifier
                                                 .size(36.dp)
-                                                .clip(shapes.field)
+                                                .clip(shapes.nestedCard16)
                                                 .background(statusColors.outForDelivery.copy(alpha = 0.14f)),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -593,7 +613,7 @@ fun ShipmentDetailScreen(
                                         ) {
                                             IrisText(
                                                 text = "최근 조회 안내",
-                                                style = typo.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                                style = typo.captionStrong.copy(fontWeight = FontWeight.Bold),
                                                 color = statusColors.outForDelivery
                                             )
                                             IrisText(
@@ -605,7 +625,7 @@ fun ShipmentDetailScreen(
                                     }
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                                     ) {
                                         IrisSecondaryButton(
                                             text = if (isRefreshing) "조회 중..." else "다시 조회",
@@ -638,17 +658,17 @@ fun ShipmentDetailScreen(
                     if (relatedEntries.isNotEmpty()) {
                         item(key = "linked_waybills_card") {
                             Column {
-                                IrisSectionHeader("연계 송장", topPadding = 12.dp)
-                                IrisCard(contentPadding = PaddingValues(16.dp)) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                IrisSectionHeader("연계 송장", topPadding = spacing.sm)
+                                ToraSurfaceCard(contentPadding = PaddingValues(spacing.md)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                                         relatedEntries.forEachIndexed { idx, entry ->
-                                            if (idx > 0) IrisDivider()
+                                            if (idx > 0) ToraSubtleHairline()
                                             val targetCarrier = entry.existing?.carrierId
                                                 ?.let { KoreanCarrierCatalog.findById(it)?.shortName }
                                                 ?: entry.carrierHintId?.let { KoreanCarrierCatalog.findById(it)?.shortName }
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Column(
@@ -657,18 +677,14 @@ fun ShipmentDetailScreen(
                                                 ) {
                                                     IrisText(
                                                         text = listOfNotNull(entry.label, targetCarrier).joinToString(" · "),
-                                                        style = typo.caption.copy(fontWeight = FontWeight.SemiBold),
+                                                        style = typo.captionStrong,
                                                         color = colors.accentText
                                                     )
                                                     IrisText(
                                                         text = entry.existing?.let { ex ->
                                                             "${ex.waybillNumber} (${ex.currentStatusLabel.ifBlank { ex.currentPhase.label }})"
                                                         } ?: entry.waybill,
-                                                        style = typo.bodySmall.copy(
-                                                            fontSize = 14.sp,
-                                                            fontWeight = FontWeight.Medium,
-                                                            fontFeatureSettings = "tnum"
-                                                        ),
+                                                        style = typo.numericBody,
                                                         color = colors.content
                                                     )
                                                 }
@@ -694,166 +710,164 @@ fun ShipmentDetailScreen(
                     }
 
                     item(key = "timeline_header") {
-                        IrisSectionHeader("배송 이동 이력 (${shipment.events.size}건)", topPadding = 12.dp)
+                        IrisSectionHeader("배송 이동 이력 (${shipment.events.size}건)", topPadding = spacing.sm)
                     }
 
-                    if (shipment.events.isEmpty() && isRefreshing) {
-                        item(key = "timeline_skeleton") {
-                            IrisCard(contentPadding = PaddingValues(16.dp)) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    TimelineEventSkeleton()
-                                    IrisDivider()
-                                    TimelineEventSkeleton()
-                                    IrisDivider()
-                                    TimelineEventSkeleton()
+                    item(key = "timeline_body") {
+                        val timelineState = when {
+                            shipment.events.isEmpty() && isRefreshing -> "loading"
+                            shipment.events.isEmpty() -> "empty"
+                            else -> "data"
+                        }
+                        ToraStateTransition(
+                            targetState = timelineState,
+                            label = "detailTimelineTransition"
+                        ) { mode ->
+                            when (mode) {
+                                "loading" -> ToraSurfaceCard(contentPadding = PaddingValues(spacing.md)) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                                        TimelineEventSkeleton()
+                                        TimelineEventSkeleton()
+                                        TimelineEventSkeleton()
+                                    }
                                 }
-                            }
-                        }
-                    } else if (shipment.events.isEmpty()) {
-                        item(key = "timeline_empty") {
-                            EmptyDataBanner(
-                                icon = SolarBoldDuotoneIcons.DeliveryTruck,
-                                title = "아직 등록된 이동 이력이 없습니다",
-                                subtitle = "아래로 당기거나 새로고침 버튼을 눌러\n최신 배송 단계를 불러오세요",
-                                actionLabel = if (isRefreshing) "조회 중..." else "지금 배송 조회하기",
-                                onAction = { onRefresh(shipment.id) }
-                            )
-                        }
-                    } else {
-                        item(key = "timeline_card") {
-                            IrisCard(contentPadding = PaddingValues(18.dp)) {
-                                Column {
-                                    shipment.events.forEachIndexed { idx, event ->
-                                        val isLatest = idx == 0
-                                        val isLast = idx == shipment.events.lastIndex
-                                        val evColor = phaseSemanticColor(event.phase)
-                                        val timeParts = event.displayTime.trim().split(" ", limit = 2)
-                                        val datePart = timeParts.getOrNull(0).orEmpty().removePrefix("2026.").removePrefix("2025.")
-                                        val clockPart = timeParts.getOrNull(1).orEmpty()
+                                "empty" -> EmptyDataBanner(
+                                    icon = SolarBoldDuotoneIcons.DeliveryTruck,
+                                    title = "아직 등록된 이동 이력이 없습니다",
+                                    subtitle = "아래로 당기거나 새로고침 버튼을 눌러\n최신 배송 단계를 불러오세요",
+                                    actionLabel = if (isRefreshing) "조회 중..." else "지금 배송 조회하기",
+                                    onAction = { onRefresh(shipment.id) }
+                                )
+                                else -> ToraSurfaceCard(contentPadding = PaddingValues(spacing.md)) {
+                                    Column {
+                                        shipment.events.forEachIndexed { idx, event ->
+                                            val isLatest = idx == 0
+                                            val isLast = idx == shipment.events.lastIndex
+                                            val evColor = phaseSemanticColor(event.phase)
+                                            val timeParts = event.displayTime.trim().split(" ", limit = 2)
+                                            val datePart = timeParts.getOrNull(0).orEmpty().removePrefix("2026.").removePrefix("2025.")
+                                            val clockPart = timeParts.getOrNull(1).orEmpty()
 
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .height(IntrinsicSize.Min),
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            Column(
-                                                horizontalAlignment = Alignment.End,
+                                            Row(
                                                 modifier = Modifier
-                                                    .width(52.dp)
-                                                    .padding(top = 1.dp)
+                                                    .fillMaxWidth()
+                                                    .height(IntrinsicSize.Min),
+                                                horizontalArrangement = Arrangement.spacedBy(spacing.sm)
                                             ) {
-                                                if (datePart.isNotBlank()) {
-                                                    IrisText(
-                                                        text = datePart,
-                                                        style = typo.caption.copy(
-                                                            fontWeight = if (isLatest) FontWeight.SemiBold else FontWeight.Normal,
-                                                            fontFeatureSettings = "tnum"
-                                                        ),
-                                                        color = if (isLatest) colors.content else colors.contentSecondary,
-                                                        maxLines = 1
-                                                    )
-                                                }
-                                                if (clockPart.isNotBlank()) {
-                                                    IrisText(
-                                                        text = clockPart,
-                                                        style = typo.caption.copy(fontFeatureSettings = "tnum"),
-                                                        color = colors.contentTertiary,
-                                                        maxLines = 1
-                                                    )
-                                                }
-                                            }
-
-                                            Column(
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                modifier = Modifier
-                                                    .width(16.dp)
-                                                    .fillMaxHeight()
-                                            ) {
-                                                Spacer(modifier = Modifier.height(4.dp))
-                                                Box(
+                                                Column(
+                                                    horizontalAlignment = Alignment.End,
                                                     modifier = Modifier
-                                                        .size(if (isLatest) 13.dp else 9.dp)
-                                                        .clip(CircleShape)
-                                                        .background(
-                                                            if (isLatest) {
-                                                                if (isDarkTheme) colors.surfaceElevated else colors.surface
-                                                            } else evColor.copy(alpha = 0.85f)
+                                                        .width(52.dp)
+                                                        .padding(top = 2.dp)
+                                                ) {
+                                                    if (datePart.isNotBlank()) {
+                                                        IrisText(
+                                                            text = datePart,
+                                                            style = if (isLatest) typo.numericCaption else typo.numericCaption.copy(fontWeight = FontWeight.Normal),
+                                                            color = if (isLatest) colors.content else colors.contentSecondary,
+                                                            maxLines = 1
                                                         )
-                                                        .then(
-                                                            if (isLatest) Modifier.border(3.dp, evColor, CircleShape)
-                                                            else Modifier
+                                                    }
+                                                    if (clockPart.isNotBlank()) {
+                                                        IrisText(
+                                                            text = clockPart,
+                                                            style = typo.numericCaption.copy(fontWeight = FontWeight.Normal),
+                                                            color = colors.contentTertiary,
+                                                            maxLines = 1
                                                         )
-                                                )
-                                                if (!isLast) {
+                                                    }
+                                                }
+
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    modifier = Modifier
+                                                        .width(16.dp)
+                                                        .fillMaxHeight()
+                                                ) {
+                                                    Spacer(modifier = Modifier.height(spacing.xxs))
                                                     Box(
                                                         modifier = Modifier
-                                                            .width(2.dp)
-                                                            .weight(1f)
-                                                            .padding(top = 4.dp)
-                                                            .background(colors.trackEmpty)
+                                                            .size(if (isLatest) 13.dp else 9.dp)
+                                                            .clip(CircleShape)
+                                                            .background(
+                                                                if (isLatest) {
+                                                                    if (isDarkTheme) tc.surfaceElevated else tc.surfaceBase
+                                                                } else evColor.copy(alpha = 0.85f)
+                                                            )
+                                                            .then(
+                                                                if (isLatest) Modifier.border(3.dp, evColor, CircleShape)
+                                                                else Modifier
+                                                            )
                                                     )
-                                                }
-                                            }
-
-                                            Column(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .padding(bottom = if (isLast) 0.dp else 20.dp),
-                                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
-                                                ) {
-                                                    ToraStatusPill(
-                                                        text = event.statusName.ifBlank { event.phase.label },
-                                                        backgroundColor = if (isLatest) evColor.copy(alpha = 0.14f) else colors.surfaceVariant,
-                                                        contentColor = if (isLatest) evColor else colors.contentSecondary
-                                                    )
-                                                    if (event.location.isNotBlank()) {
-                                                        IrisText(
-                                                            text = event.location,
-                                                            style = typo.body.copy(
-                                                                fontSize = 15.sp,
-                                                                fontWeight = if (isLatest) FontWeight.Bold else FontWeight.Medium
-                                                            ),
-                                                            color = colors.content,
-                                                            modifier = Modifier.weight(1f)
+                                                    if (!isLast) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .width(2.dp)
+                                                                .weight(1f)
+                                                                .padding(top = spacing.xxs)
+                                                                .background(colors.trackEmpty)
                                                         )
                                                     }
                                                 }
-                                                if (event.description.isNotBlank() && event.description != event.statusName) {
-                                                    IrisText(
-                                                        text = event.description,
-                                                        style = typo.bodySmall,
-                                                        color = colors.contentSecondary
-                                                    )
-                                                }
 
-                                                val contacts = listOfNotNull(
-                                                    event.branchPhone.takeIf { it.isNotBlank() }?.let { "지점 $it" to it },
-                                                    event.driverPhone.takeIf { it.isNotBlank() }?.let {
-                                                        val label = if (event.driverName.isNotBlank()) "${event.driverName} 기사님 $it" else "기사님 $it"
-                                                        label to it
-                                                    }
-                                                )
-                                                if (contacts.isNotEmpty()) {
-                                                    Spacer(modifier = Modifier.height(2.dp))
-                                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                        contacts.forEach { (label, tel) ->
-                                                            ToraStatusPill(
-                                                                text = label,
-                                                                backgroundColor = statusColors.accentSoft,
-                                                                contentColor = colors.accentText,
-                                                                leadingToraIcon = SolarBoldDuotoneIcons.Phone,
-                                                                onClick = {
-                                                                    runCatching {
-                                                                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$tel")))
-                                                                    }
-                                                                }
+                                                Column(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .padding(bottom = if (isLast) 0.dp else spacing.lg),
+                                                    verticalArrangement = Arrangement.spacedBy(spacing.xxs)
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        ToraStatusPill(
+                                                            text = event.statusName.ifBlank { event.phase.label },
+                                                            backgroundColor = if (isLatest) evColor.copy(alpha = 0.14f) else colors.surfaceVariant,
+                                                            contentColor = if (isLatest) evColor else colors.contentSecondary
+                                                        )
+                                                        if (event.location.isNotBlank()) {
+                                                            IrisText(
+                                                                text = event.location,
+                                                                style = typo.body.copy(
+                                                                    fontWeight = if (isLatest) FontWeight.Bold else FontWeight.Medium
+                                                                ),
+                                                                color = colors.content,
+                                                                modifier = Modifier.weight(1f)
                                                             )
+                                                        }
+                                                    }
+                                                    if (event.description.isNotBlank() && event.description != event.statusName) {
+                                                        IrisText(
+                                                            text = event.description,
+                                                            style = typo.bodySmall,
+                                                            color = colors.contentSecondary
+                                                        )
+                                                    }
+
+                                                    val contacts = listOfNotNull(
+                                                        event.branchPhone.takeIf { it.isNotBlank() }?.let { "지점 $it" to it },
+                                                        event.driverPhone.takeIf { it.isNotBlank() }?.let {
+                                                            val label = if (event.driverName.isNotBlank()) "${event.driverName} 기사님 $it" else "기사님 $it"
+                                                            label to it
+                                                        }
+                                                    )
+                                                    if (contacts.isNotEmpty()) {
+                                                        Spacer(modifier = Modifier.height(2.dp))
+                                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                                                            contacts.forEach { (label, tel) ->
+                                                                ToraStatusPill(
+                                                                    text = label,
+                                                                    backgroundColor = statusColors.accentSoft,
+                                                                    contentColor = colors.accentText,
+                                                                    leadingToraIcon = SolarBoldDuotoneIcons.Phone,
+                                                                    onClick = {
+                                                                        runCatching {
+                                                                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$tel")))
+                                                                        }
+                                                                    }
+                                                                )
+                                                            }
                                                         }
                                                     }
                                                 }
@@ -873,19 +887,20 @@ fun ShipmentDetailScreen(
                                 .filter { it.isNotEmpty() }
                                 .distinct()
                         }
-                        Column {
-                            IrisSectionHeader("송장 정보 · 분류 태그", topPadding = 12.dp)
-                            IrisCard(contentPadding = PaddingValues(18.dp)) {
-                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                            IrisSectionHeader("송장 정보 · 분류 태그", topPadding = spacing.sm)
+                            ToraSurfaceCard(contentPadding = PaddingValues(spacing.md)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                                     FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                                        verticalArrangement = Arrangement.spacedBy(spacing.xs)
                                     ) {
                                         presetAndCustomTags.forEach { tag ->
                                             IrisChip(
                                                 text = "#$tag",
                                                 selected = shipment.groupTag == tag,
                                                 onClick = {
+                                                    haptics.perform(ToraHapticKind.Tap)
                                                     onUpdateGroupTag(shipment.id, if (shipment.groupTag == tag) "" else tag)
                                                 }
                                             )
@@ -899,50 +914,64 @@ fun ShipmentDetailScreen(
                                             }
                                         )
                                     }
-                                    IrisDivider()
-                                    MetadataRow("물품명", shipment.itemName.ifBlank { "정보 없음" })
-                                    if (shipment.itemQuantity.isNotBlank()) {
-                                        MetadataRow("수량", shipment.itemQuantity)
-                                    }
-                                    IrisDivider()
-                                    MetadataRow("보낸이", shipment.senderName.ifBlank { "정보 없음" })
-                                    if (shipment.senderPhone.isNotBlank()) {
-                                        MetadataRow("보낸이 연락처", shipment.senderPhone)
-                                    }
-                                    if (shipment.senderAddress.isNotBlank()) {
-                                        MetadataRow("보낸곳", shipment.senderAddress)
-                                    }
-                                    IrisDivider()
-                                    MetadataRow("받는이", shipment.recipientName.ifBlank { "정보 없음" })
-                                    if (shipment.recipientAddress.isNotBlank()) {
-                                        MetadataRow("받는곳", shipment.recipientAddress)
-                                    }
-                                    if (shipment.accepterName.isNotBlank()) {
-                                        MetadataRow("인수자·수령", shipment.accepterName)
-                                    }
-                                    if (shipment.serviceType.isNotBlank()) {
-                                        MetadataRow("서비스 구분", shipment.serviceType)
-                                    }
-                                    if (shipment.originWaybill.isNotBlank()) {
-                                        MetadataRow("원운송장", shipment.originWaybill)
-                                    }
-                                    if (shipment.returnWaybill.isNotBlank()) {
-                                        MetadataRow("반품운송장", shipment.returnWaybill)
-                                    }
-                                    if (shipment.memo.isNotBlank()) {
-                                        IrisDivider()
-                                        MetadataRow("내 메모", shipment.memo)
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(shapes.nestedCard16)
+                                            .background(colors.surfaceVariant.copy(alpha = if (isDarkTheme) 0.42f else 0.48f))
+                                            .padding(horizontal = spacing.sm, vertical = spacing.sm),
+                                        verticalArrangement = Arrangement.spacedBy(spacing.xs)
+                                    ) {
+                                        MetadataRow("물품명", shipment.itemName.ifBlank { "정보 없음" })
+                                        if (shipment.itemQuantity.isNotBlank()) {
+                                            MetadataRow("수량", shipment.itemQuantity)
+                                        }
+                                        MetadataRow("보낸이", shipment.senderName.ifBlank { "정보 없음" })
+                                        if (shipment.senderPhone.isNotBlank()) {
+                                            MetadataRow("보낸이 연락처", shipment.senderPhone)
+                                        }
+                                        if (shipment.senderAddress.isNotBlank()) {
+                                            MetadataRow("보낸곳", shipment.senderAddress)
+                                        }
+                                        MetadataRow("받는이", shipment.recipientName.ifBlank { "정보 없음" })
+                                        if (shipment.recipientAddress.isNotBlank()) {
+                                            MetadataRow("받는곳", shipment.recipientAddress)
+                                        }
+                                        if (shipment.accepterName.isNotBlank()) {
+                                            MetadataRow("인수자·수령", shipment.accepterName)
+                                        }
+                                        if (shipment.serviceType.isNotBlank()) {
+                                            MetadataRow("서비스 구분", shipment.serviceType)
+                                        }
+                                        if (shipment.originWaybill.isNotBlank()) {
+                                            MetadataRow("원운송장", shipment.originWaybill)
+                                        }
+                                        if (shipment.returnWaybill.isNotBlank()) {
+                                            MetadataRow("반품운송장", shipment.returnWaybill)
+                                        }
+                                        if (shipment.memo.isNotBlank()) {
+                                            MetadataRow("내 메모", shipment.memo)
+                                        }
+                                        if (shipment.lastUpdatedEpochMs > 0L) {
+                                            val syncTime = remember(shipment.lastUpdatedEpochMs) {
+                                                SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.KOREA)
+                                                    .format(Date(shipment.lastUpdatedEpochMs))
+                                            }
+                                            val sourceText = listOf(shipment.lastSyncSource, syncTime)
+                                                .filter { it.isNotBlank() }
+                                                .joinToString(" · ")
+                                            MetadataRow("최근 동기화", sourceText)
+                                        }
                                     }
                                     if (shipment.photoUris.isNotEmpty()) {
-                                        IrisDivider()
                                         IrisText(
                                             text = "첨부 사진 (${shipment.photoUris.size})",
-                                            style = typo.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                            style = typo.numericCaption,
                                             color = colors.contentSecondary
                                         )
                                         FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                                            verticalArrangement = Arrangement.spacedBy(spacing.xs)
                                         ) {
                                             shipment.photoUris.forEachIndexed { idx, uriStr ->
                                                 ToraStatusPill(
@@ -975,16 +1004,6 @@ fun ShipmentDetailScreen(
                                             }
                                         }
                                     }
-                                    if (shipment.lastUpdatedEpochMs > 0L) {
-                                        val syncTime = remember(shipment.lastUpdatedEpochMs) {
-                                            SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.KOREA)
-                                                .format(Date(shipment.lastUpdatedEpochMs))
-                                        }
-                                        val sourceText = listOf(shipment.lastSyncSource, syncTime)
-                                            .filter { it.isNotBlank() }
-                                            .joinToString(" · ")
-                                        MetadataRow("최근 동기화", sourceText)
-                                    }
                                 }
                             }
                         }
@@ -1007,9 +1026,9 @@ fun ShipmentDetailScreen(
         ) {
             IrisText(
                 text = "배송 관리",
-                style = typo.title,
+                style = typo.titleLarge,
                 color = colors.content,
-                modifier = Modifier.padding(horizontal = 4.dp)
+                modifier = Modifier.padding(horizontal = ToraIrisTheme.spacing.xxs)
             )
             IrisGroupedList(
                 dividerStart = 56.dp,
@@ -1234,7 +1253,7 @@ private data class RelatedWaybillLink(
 @Composable
 private fun MetadataRow(label: String, value: String) {
     val colors = IrisTheme.colors
-    val typo = IrisTheme.typography
+    val typo = ToraIrisTheme.typography
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1248,11 +1267,7 @@ private fun MetadataRow(label: String, value: String) {
         )
         IrisText(
             text = value,
-            style = typo.bodySmall.copy(
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                fontFeatureSettings = "tnum"
-            ),
+            style = typo.numericBody,
             color = colors.content,
             modifier = Modifier.weight(1f)
         )

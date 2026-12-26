@@ -47,9 +47,10 @@ import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.screens.MainScaffoldScreen
 import com.x2tora.torabox.ui.theme.ToraBoxTheme
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
+import com.x2tora.torabox.ui.theme.iris.ToraHeroCard
+import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
 import com.x2tora.torabox.viewmodel.ToraBoxViewModel
 import dev.irisui.buttons.IrisPrimaryButton
-import dev.irisui.content.IrisCard
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 
@@ -158,28 +159,31 @@ class MainActivity : FragmentActivity() {
                 if (needsLock) {
                     val colors = IrisTheme.colors
                     val statusColors = ToraStatusTheme.colors
-                    val typo = IrisTheme.typography
-                    val shapes = IrisTheme.shapes
+                    val typo = ToraIrisTheme.typography
+                    val shapes = ToraIrisTheme.shapes
+                    val spacing = ToraIrisTheme.spacing
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(colors.background)
-                            .padding(24.dp),
+                            .padding(spacing.xl),
                         contentAlignment = Alignment.Center
                     ) {
-                        IrisCard(
+                        ToraHeroCard(
+                            accentColor = colors.accent,
+                            shape = shapes.xl,
                             modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth(),
-                            contentPadding = PaddingValues(24.dp)
+                            contentPadding = PaddingValues(spacing.xl)
                         ) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                verticalArrangement = Arrangement.spacedBy(spacing.sm)
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .size(60.dp)
-                                        .clip(shapes.card)
+                                        .clip(shapes.md)
                                         .background(statusColors.accentSoft),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -194,7 +198,7 @@ class MainActivity : FragmentActivity() {
                                 }
                                 IrisText(
                                     text = "토라박스 잠금됨",
-                                    style = typo.title,
+                                    style = typo.titleLarge,
                                     color = colors.content,
                                     textAlign = TextAlign.Center
                                 )

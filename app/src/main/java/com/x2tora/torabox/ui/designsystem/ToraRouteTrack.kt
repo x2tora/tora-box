@@ -1,8 +1,8 @@
 package com.x2tora.torabox.ui.designsystem
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,8 +24,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
+import com.x2tora.torabox.ui.theme.iris.ToraHapticKind
+import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
+import com.x2tora.torabox.ui.theme.iris.toraPressable
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 
@@ -43,16 +46,22 @@ fun ToraCompactRouteTrack(
     modifier: Modifier = Modifier
 ) {
     val colors = IrisTheme.colors
-    val typo = IrisTheme.typography
+    val typo = ToraIrisTheme.typography
+    val spacing = ToraIrisTheme.spacing
     val safeTotal = totalSteps.coerceAtLeast(1)
     val clampedStep = currentStep.coerceIn(1, safeTotal)
-    val fraction = if (safeTotal <= 1) 1f else (clampedStep - 1).toFloat() / (safeTotal - 1).toFloat()
+    val targetFraction = if (safeTotal <= 1) 1f else (clampedStep - 1).toFloat() / (safeTotal - 1).toFloat()
+    val fraction by animateFloatAsState(
+        targetValue = targetFraction,
+        animationSpec = ToraIrisTheme.motion.smoothFloat,
+        label = "compactRouteFraction"
+    )
     val trackRemaining = colors.trackEmpty
-    val nodeCenterColor = if (colors.isDark) colors.surfaceElevated else colors.surface
+    val nodeCenterColor = if (colors.isDark) ToraIrisTheme.colors.surfaceElevated else ToraIrisTheme.colors.surfaceBase
 
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(spacing.xxs)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -61,10 +70,7 @@ fun ToraCompactRouteTrack(
         ) {
             IrisText(
                 text = "$clampedStep/$safeTotal · $stageName",
-                style = typo.caption.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontFeatureSettings = "tnum"
-                ),
+                style = typo.numericCaption,
                 color = accentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -73,7 +79,7 @@ fun ToraCompactRouteTrack(
             if (timestamp.isNotBlank()) {
                 IrisText(
                     text = timestamp,
-                    style = typo.caption.copy(fontFeatureSettings = "tnum"),
+                    style = typo.numericCaption.copy(fontWeight = FontWeight.Normal),
                     color = colors.contentTertiary,
                     maxLines = 1
                 )
@@ -158,34 +164,48 @@ fun ToraStageRouteStepper(
     if (stages.isEmpty()) return
     val colors = IrisTheme.colors
     val statusColors = ToraStatusTheme.colors
-    val typo = IrisTheme.typography
+    val typo = ToraIrisTheme.typography
+    val shapes = ToraIrisTheme.shapes
+    val spacing = ToraIrisTheme.spacing
     val safeActive = activeIndex.coerceIn(0, stages.lastIndex)
+    val animatedActive by animateFloatAsState(
+        targetValue = safeActive.toFloat(),
+        animationSpec = ToraIrisTheme.motion.smoothFloat,
+        label = "stageRouteActive"
+    )
     val trackRemaining = colors.trackEmpty
-    val nodeCenterColor = if (colors.isDark) colors.surfaceElevated else colors.surface
+    val nodeCenterColor = if (colors.isDark) ToraIrisTheme.colors.surfaceElevated else ToraIrisTheme.colors.surfaceBase
 
     Column(modifier = modifier.fillMaxWidth()) {
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(26.dp)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = spacing.md)
         ) {
             val y = size.height / 2f
             val count = stages.size
             val stepX = if (count <= 1) 0f else size.width / (count - 1)
             val dashEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()), 0f)
+            val activeX = animatedActive * stepX
 
-            for (i in 0 until count - 1) {
-                val x1 = i * stepX
-                val x2 = (i + 1) * stepX
-                val completed = i < safeActive
+            if (activeX < size.width) {
                 drawLine(
-                    color = if (completed) accentColor else trackRemaining,
-                    start = Offset(x1, y),
-                    end = Offset(x2, y),
-                    strokeWidth = if (completed) 3.5.dp.toPx() else 2.4.dp.toPx(),
+                    color = trackRemaining,
+                    start = Offset(activeX, y),
+                    end = Offset(size.width, y),
+                    strokeWidth = 2.4.dp.toPx(),
                     cap = StrokeCap.Round,
-                    pathEffect = if (completed) null else dashEffect
+                    pathEffect = dashEffect
+                )
+            }
+            if (activeX > 0f) {
+                drawLine(
+                    color = accentColor,
+                    start = Offset(0f, y),
+                    end = Offset(activeX, y),
+                    strokeWidth = 3.5.dp.toPx(),
+                    cap = StrokeCap.Round
                 )
             }
 
@@ -234,7 +254,7 @@ fun ToraStageRouteStepper(
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(spacing.xs))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -246,16 +266,18 @@ fun ToraStageRouteStepper(
                 val isInspected = selectedIndex == idx
                 val clickMod = if (onStageClick != null) {
                     Modifier
-                        .clip(IrisTheme.shapes.small)
+                        .clip(shapes.xs)
                         .background(if (isInspected) statusColors.accentSoft else Color.Transparent)
-                        .clickable { onStageClick(idx) }
-                        .padding(vertical = 5.dp, horizontal = 2.dp)
+                        .toraPressable(
+                            onClick = { onStageClick(idx) },
+                            pressedScale = 0.95f,
+                            haptic = ToraHapticKind.Snap
+                        )
+                        .padding(vertical = spacing.xxs, horizontal = 2.dp)
                 } else Modifier
                 IrisText(
                     text = label,
-                    style = typo.caption.copy(
-                        fontSize = 11.5.sp,
-                        lineHeight = 14.5.sp,
+                    style = typo.micro.copy(
                         fontWeight = if (isCurrent || isInspected) FontWeight.Bold else if (isPast) FontWeight.Medium else FontWeight.Normal,
                     ),
                     color = when {

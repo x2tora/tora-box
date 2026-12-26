@@ -55,12 +55,16 @@ import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
+import com.x2tora.torabox.ui.theme.iris.ToraHapticKind
+import com.x2tora.torabox.ui.theme.iris.ToraHeroCard
+import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
+import com.x2tora.torabox.ui.theme.iris.ToraSubtleHairline
+import com.x2tora.torabox.ui.theme.iris.ToraSurfaceCard
+import com.x2tora.torabox.ui.theme.iris.rememberToraHaptics
 import dev.irisui.buttons.IconButtonStyle
 import dev.irisui.buttons.IrisIconButton
 import dev.irisui.buttons.IrisPrimaryButton
 import dev.irisui.buttons.IrisSecondaryButton
-import dev.irisui.content.IrisCard
-import dev.irisui.content.IrisDivider
 import dev.irisui.content.IrisListItem
 import dev.irisui.content.IrisSectionHeader
 import dev.irisui.core.IrisIcon
@@ -100,10 +104,12 @@ fun AddEditShipmentScreen(
     val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val haptics = rememberToraHaptics()
     val colors = IrisTheme.colors
     val statusColors = ToraStatusTheme.colors
-    val typo = IrisTheme.typography
-    val shapes = IrisTheme.shapes
+    val typo = ToraIrisTheme.typography
+    val shapes = ToraIrisTheme.shapes
+    val spacing = ToraIrisTheme.spacing
 
     var showAdvancedFields by remember { mutableStateOf(!prefillSenderName.isNullOrBlank()) }
     var waybillInput by remember { mutableStateOf(prefillWaybill.orEmpty()) }
@@ -193,16 +199,19 @@ fun AddEditShipmentScreen(
     fun saveAction() {
         focusManager.clearFocus()
         if (normalizedWaybill.length < 6) {
+            haptics.perform(ToraHapticKind.Reject)
             scope.launch { listState.animateScrollToItem(0) }
             onNotify("유효한 운송장 번호를 입력해 주세요")
             return
         }
         val finalCarrier = chosenCarrier
         if (finalCarrier == null) {
+            haptics.perform(ToraHapticKind.Reject)
             scope.launch { listState.animateScrollToItem(0) }
             onNotify("택배사를 선택해 주세요")
             return
         }
+        haptics.perform(ToraHapticKind.Confirm)
         onSave(
             ShipmentRecord(
                 id = UUID.randomUUID().toString(),
@@ -237,6 +246,7 @@ fun AddEditShipmentScreen(
         topBar = {
             IrisTopBar(
                 title = "새 송장 등록",
+                hairlineAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) },
                 navigationIcon = { IrisBackButton(onClick = { if (isDirty) showDiscardConfirm = true else onBack() }) },
                 actions = {
                     IrisIconButton(
@@ -256,7 +266,7 @@ fun AddEditShipmentScreen(
                 .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val sidePad = ((maxWidth - 620.dp) / 2f).coerceAtLeast(16.dp)
+                val sidePad = ((maxWidth - 620.dp) / 2f).coerceAtLeast(spacing.screenHorizontal)
 
                 LazyColumn(
                     state = listState,
@@ -265,28 +275,28 @@ fun AddEditShipmentScreen(
                         .fillMaxSize()
                         .imePadding(),
                     contentPadding = PaddingValues(
-                        top = padding.calculateTopPadding() + 10.dp,
-                        bottom = padding.calculateBottomPadding() + 36.dp
+                        top = padding.calculateTopPadding() + spacing.sm,
+                        bottom = padding.calculateBottomPadding() + spacing.xxl + spacing.xxs
                     ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
                 ) {
                     item(key = "waybill_card") {
                         Column {
                             IrisSectionHeader(
                                 "송장번호 및 택배사",
-                                topPadding = 8.dp,
-                                modifier = Modifier.padding(horizontal = (sidePad - 16.dp).coerceAtLeast(0.dp))
+                                topPadding = spacing.xs,
+                                modifier = Modifier.padding(horizontal = (sidePad - spacing.md).coerceAtLeast(0.dp))
                             )
-                            IrisCard(
+                            ToraSurfaceCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = sidePad),
-                                contentPadding = PaddingValues(16.dp)
+                                contentPadding = PaddingValues(spacing.md)
                             ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         IrisTextField(
@@ -301,6 +311,7 @@ fun AddEditShipmentScreen(
                                                 icon = SolarBoldDuotoneIcons.BarcodeScan.vector,
                                                 onClick = {
                                                     focusManager.clearFocus()
+                                                    haptics.perform(ToraHapticKind.Tap)
                                                     onOpenScanner()
                                                 },
                                                 contentDescription = "바코드 스캔",
@@ -311,6 +322,7 @@ fun AddEditShipmentScreen(
                                         IrisIconButton(
                                             icon = SolarBoldDuotoneIcons.Paste.vector,
                                             onClick = {
+                                                haptics.perform(ToraHapticKind.Tap)
                                                 val clip = clipboardManager.getText()?.text.orEmpty()
                                                 if (clip.isBlank()) onNotify("클립보드가 비어 있습니다")
                                                 else waybillInput = clip
@@ -326,7 +338,7 @@ fun AddEditShipmentScreen(
                                         enter = ToraBoxMotion.expandEnter(),
                                         exit = ToraBoxMotion.shrinkExit()
                                     ) {
-                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                                             IrisText(
                                                 text = "추천 택배사 후보",
                                                 style = typo.caption,
@@ -339,6 +351,7 @@ fun AddEditShipmentScreen(
                                                         text = "${rec.carrier.shortName} ${rec.confidencePercent}%",
                                                         selected = selected,
                                                         onClick = {
+                                                            haptics.perform(ToraHapticKind.Tap)
                                                             selectedCarrierId = rec.carrier.id
                                                             iconKey = rec.carrier.iconKey
                                                             colorHex = rec.carrier.accentColorHex
@@ -349,8 +362,6 @@ fun AddEditShipmentScreen(
                                         }
                                     }
 
-                                    IrisDivider()
-
                                     AnimatedVisibility(
                                         visible = duplicateShipment != null,
                                         enter = ToraBoxMotion.expandEnter(),
@@ -359,33 +370,35 @@ fun AddEditShipmentScreen(
                                         val dup = duplicateShipment
                                         if (dup != null) {
                                             val dupCarrier = KoreanCarrierCatalog.findById(dup.carrierId)?.shortName ?: dup.carrierId
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clip(shapes.field)
-                                                    .background(statusColors.outForDelivery.copy(alpha = 0.14f))
-                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ToraHeroCard(
+                                                accentColor = statusColors.outForDelivery,
+                                                shape = shapes.nestedCard16,
+                                                contentPadding = PaddingValues(horizontal = spacing.sm, vertical = spacing.xs)
                                             ) {
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    IrisText(
-                                                        text = "이미 등록된 송장입니다",
-                                                        style = typo.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                                        color = statusColors.outForDelivery
-                                                    )
-                                                    IrisText(
-                                                        text = dup.displayTitle(dupCarrier),
-                                                        style = typo.caption,
-                                                        color = colors.contentSecondary
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+                                                ) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        IrisText(
+                                                            text = "이미 등록된 송장입니다",
+                                                            style = typo.captionStrong.copy(fontWeight = FontWeight.Bold),
+                                                            color = statusColors.outForDelivery
+                                                        )
+                                                        IrisText(
+                                                            text = dup.displayTitle(dupCarrier),
+                                                            style = typo.caption,
+                                                            color = colors.contentSecondary
+                                                        )
+                                                    }
+                                                    ToraStatusPill(
+                                                        text = "상세 보기",
+                                                        backgroundColor = ToraIrisTheme.colors.surfaceElevated,
+                                                        contentColor = colors.accentText,
+                                                        onClick = { onOpenExistingDetail(dup.id) }
                                                     )
                                                 }
-                                                ToraStatusPill(
-                                                    text = "상세 보기",
-                                                    backgroundColor = colors.surfaceElevated,
-                                                    contentColor = colors.accentText,
-                                                    onClick = { onOpenExistingDetail(dup.id) }
-                                                )
                                             }
                                         }
                                     }
@@ -403,9 +416,11 @@ fun AddEditShipmentScreen(
                                         enabled = !isProbing && normalizedWaybill.length >= 6,
                                         onClick = {
                                             focusManager.clearFocus()
+                                            haptics.perform(ToraHapticKind.Tap)
                                             onProbePreview(normalizedWaybill, selectedCarrierId) { res ->
                                                 res.onSuccess { tr ->
                                                     applyPreviewResult(tr)
+                                                    haptics.perform(ToraHapticKind.Confirm)
                                                     val cName = KoreanCarrierCatalog.findById(tr.carrierId)?.shortName ?: tr.carrierId
                                                     val extras = buildList {
                                                         if (tr.itemName.isNotBlank()) add("물품명")
@@ -414,6 +429,7 @@ fun AddEditShipmentScreen(
                                                     }.joinToString(", ")
                                                     onNotify("$cName 조회 완료 ($extras)")
                                                 }.onFailure { err ->
+                                                    haptics.perform(ToraHapticKind.Reject)
                                                     onNotify(err.message ?: "조회 결과가 없어 직접 입력 후 저장할 수 있습니다")
                                                 }
                                             }
@@ -429,16 +445,16 @@ fun AddEditShipmentScreen(
                         Column {
                             IrisSectionHeader(
                                 "표시 이름 (선택)",
-                                topPadding = 12.dp,
-                                modifier = Modifier.padding(horizontal = (sidePad - 16.dp).coerceAtLeast(0.dp))
+                                topPadding = spacing.sm,
+                                modifier = Modifier.padding(horizontal = (sidePad - spacing.md).coerceAtLeast(0.dp))
                             )
-                            IrisCard(
+                            ToraSurfaceCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = sidePad),
-                                contentPadding = PaddingValues(16.dp)
+                                contentPadding = PaddingValues(spacing.md)
                             ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                                     IrisTextField(
                                         value = itemName,
                                         onValueChange = { itemName = it },
@@ -455,7 +471,7 @@ fun AddEditShipmentScreen(
                     }
 
                     item(key = "advanced_accordion") {
-                        IrisCard(
+                        ToraSurfaceCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = sidePad),
@@ -465,7 +481,10 @@ fun AddEditShipmentScreen(
                                 headline = "추가 상세 정보 입력 (선택)",
                                 supporting = if (showAdvancedFields) "접기" else "보낸이 · 메모 · 아이콘 설정",
                                 showChevron = true,
-                                onClick = { showAdvancedFields = !showAdvancedFields }
+                                onClick = {
+                                    haptics.perform(ToraHapticKind.Snap)
+                                    showAdvancedFields = !showAdvancedFields
+                                }
                             )
                             AnimatedVisibility(
                                 visible = showAdvancedFields,
@@ -473,10 +492,9 @@ fun AddEditShipmentScreen(
                                 exit = ToraBoxMotion.shrinkExit()
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    modifier = Modifier.padding(start = spacing.md, end = spacing.md, bottom = spacing.md),
+                                    verticalArrangement = Arrangement.spacedBy(spacing.sm)
                                 ) {
-                                    IrisDivider()
                                     IrisTextField(
                                         value = senderName,
                                         onValueChange = { senderName = it },
@@ -489,7 +507,6 @@ fun AddEditShipmentScreen(
                                         singleLine = false,
                                         minLines = 2
                                     )
-                                    IrisDivider()
                                     IrisListItem(
                                         headline = "카드 아이콘 선택",
                                         supporting = ToraBoxIconCatalog.resolveLabel(iconKey).ifBlank { "일반 택배" },
@@ -634,7 +651,7 @@ private fun CarrierPickerSheet(
                             Box(
                                 modifier = Modifier
                                     .size(36.dp)
-                                    .clip(shapes.small)
+                                    .clip(ToraIrisTheme.shapes.sm)
                                     .background(statusColors.accentSoft),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -652,7 +669,7 @@ private fun CarrierPickerSheet(
                         } else null,
                         onClick = { onSelect(carrier) }
                     )
-                    IrisDivider(start = 68.dp, end = 16.dp)
+                    ToraSubtleHairline(start = 68.dp, end = 16.dp)
                 }
             }
         }

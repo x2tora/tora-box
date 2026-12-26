@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,10 +45,14 @@ import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
+import com.x2tora.torabox.ui.theme.iris.ToraHapticKind
+import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
+import com.x2tora.torabox.ui.theme.iris.ToraStateTransition
+import com.x2tora.torabox.ui.theme.iris.ToraSubtleHairline
+import com.x2tora.torabox.ui.theme.iris.ToraSurfaceCard
+import com.x2tora.torabox.ui.theme.iris.tabular
 import dev.irisui.buttons.IrisPrimaryButton
 import dev.irisui.buttons.IrisSecondaryButton
-import dev.irisui.content.IrisCard
-import dev.irisui.content.IrisDivider
 import dev.irisui.content.IrisSectionHeader
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
@@ -84,12 +89,14 @@ fun CarrierDirectoryScreen(
         }
     }
 
+    val spacing = ToraIrisTheme.spacing
     val wideDualEnabled = LocalWideDualLayoutEnabled.current
 
     IrisScaffold(
         topBar = {
             IrisTopBar(
                 title = "지원 택배사 도감",
+                hairlineAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) },
                 navigationIcon = { IrisBackButton(onBack) }
             )
         },
@@ -97,18 +104,20 @@ fun CarrierDirectoryScreen(
     ) { padding ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isDualColumn = wideDualEnabled && maxWidth >= 600.dp
-            val sidePad = if (isDualColumn) 20.dp else ((maxWidth - 600.dp) / 2f).coerceAtLeast(16.dp)
-            val headerPad = (sidePad - 16.dp).coerceAtLeast(0.dp)
+            val sidePad = if (isDualColumn) spacing.lg else ((maxWidth - 600.dp) / 2f).coerceAtLeast(spacing.screenHorizontal)
+            val headerPad = (sidePad - spacing.md).coerceAtLeast(0.dp)
 
             LazyColumn(
                 state = listState,
                 flingBehavior = rememberIrisFlingBehavior(),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .imePadding(),
                 contentPadding = PaddingValues(
-                    top = padding.calculateTopPadding() + 10.dp,
-                    bottom = padding.calculateBottomPadding() + 32.dp
+                    top = padding.calculateTopPadding() + spacing.sm,
+                    bottom = padding.calculateBottomPadding() + spacing.xxl
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
             ) {
                 item(key = "directory_search") {
                     Box(Modifier.padding(horizontal = sidePad)) {
@@ -151,7 +160,11 @@ fun CarrierDirectoryScreen(
 
                 if (filtered.isEmpty()) {
                     item(key = "directory_empty") {
-                        Box(Modifier.padding(horizontal = sidePad)) {
+                        ToraStateTransition(
+                            targetState = selectedCategory?.name ?: "ALL",
+                            modifier = Modifier.padding(horizontal = sidePad),
+                            label = "directoryEmptyTransition"
+                        ) {
                             EmptyDataBanner(
                                 icon = SolarBoldDuotoneIcons.HubWarehouse,
                                 title = "일치하는 택배사가 없습니다",
@@ -229,24 +242,27 @@ private fun CarrierDirectoryCard(
 ) {
     val colors = IrisTheme.colors
     val statusColors = ToraStatusTheme.colors
-    val typo = IrisTheme.typography
-    val shapes = IrisTheme.shapes
+    val typo = ToraIrisTheme.typography
+    val shapes = ToraIrisTheme.shapes
+    val spacing = ToraIrisTheme.spacing
 
-    IrisCard(
+    ToraSurfaceCard(
         modifier = modifier,
+        pressedScale = 0.98f,
+        haptic = ToraHapticKind.Snap,
         onClick = onToggle,
-        contentPadding = PaddingValues(16.dp)
+        contentPadding = PaddingValues(spacing.md)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
                         .size(42.dp)
-                        .clip(shapes.field)
+                        .clip(shapes.sm)
                         .background(statusColors.accentSoft),
                     contentAlignment = Alignment.Center
                 ) {
@@ -264,7 +280,7 @@ private fun CarrierDirectoryCard(
                 ) {
                     IrisText(
                         text = carrier.nameKo,
-                        style = typo.headline,
+                        style = typo.titleMedium,
                         color = colors.content
                     )
                     IrisText(
@@ -289,15 +305,12 @@ private fun CarrierDirectoryCard(
                 enter = ToraBoxMotion.expandEnter(),
                 exit = ToraBoxMotion.shrinkExit()
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    IrisDivider()
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                    ToraSubtleHairline()
 
                     IrisText(
                         text = "${carrier.shortName} 배송 진행단계 (${carrier.stagePipeline.size}단계)",
-                        style = typo.bodySmall.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            fontFeatureSettings = "tnum"
-                        ),
+                        style = typo.numericCaption,
                         color = colors.accentText
                     )
 
@@ -307,7 +320,7 @@ private fun CarrierDirectoryCard(
                         accentColor = colors.accent
                     )
 
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
                         carrier.stagePipeline.forEach { step ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -315,10 +328,7 @@ private fun CarrierDirectoryCard(
                             ) {
                                 IrisText(
                                     text = "${step.index + 1}. ${step.stageName}",
-                                    style = typo.bodySmall.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontFeatureSettings = "tnum"
-                                    ),
+                                    style = typo.bodySmall.tabular().copy(fontWeight = FontWeight.SemiBold),
                                     color = colors.content
                                 )
                                 IrisText(
@@ -331,8 +341,8 @@ private fun CarrierDirectoryCard(
                     }
 
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
+                        verticalArrangement = Arrangement.spacedBy(spacing.xxs)
                     ) {
                         ToraStatusPill(
                             text = "코드 ${carrier.sweetTrackerCode}",
@@ -357,7 +367,7 @@ private fun CarrierDirectoryCard(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                     ) {
                         if (carrier.phone.isNotBlank()) {
                             IrisSecondaryButton(

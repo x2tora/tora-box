@@ -5,15 +5,11 @@ import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,14 +73,16 @@ import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
+import com.x2tora.torabox.ui.theme.iris.ToraHapticKind
+import com.x2tora.torabox.ui.theme.iris.ToraHeroCard
+import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
+import com.x2tora.torabox.ui.theme.iris.ToraStateTransition
+import com.x2tora.torabox.ui.theme.iris.rememberToraHaptics
 import com.x2tora.torabox.viewmodel.ToraBoxViewModel
 import dev.irisui.buttons.IconButtonStyle
 import dev.irisui.buttons.IrisIconButton
 import dev.irisui.buttons.IrisPrimaryButton
 import dev.irisui.buttons.IrisSecondaryButton
-import dev.irisui.content.IrisCard
-import dev.irisui.content.IrisDivider
-import dev.irisui.core.IrisEasing
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 import dev.irisui.inputs.IrisTextField
@@ -403,7 +401,10 @@ private fun MainTabsHost(
     val updateUiState by viewModel.updateUiState.collectAsStateWithLifecycle()
     val colors = IrisTheme.colors
     val statusColors = ToraStatusTheme.colors
-    val typo = IrisTheme.typography
+    val typo = ToraIrisTheme.typography
+    val spacing = ToraIrisTheme.spacing
+    val motion = ToraIrisTheme.motion
+    val haptics = rememberToraHaptics()
     val hostContext = LocalContext.current
     val focusManager = LocalFocusManager.current
     @Suppress("DEPRECATION")
@@ -535,12 +536,8 @@ private fun MainTabsHost(
             AnimatedContent(
                 targetState = isSelectionMode,
                 transitionSpec = {
-                    val slideSpec = spring<IntOffset>(
-                        dampingRatio = 0.80f,
-                        stiffness = 420f
-                    )
-                    (slideInVertically(animationSpec = slideSpec) { it } + fadeIn(tween(180))) togetherWith
-                        (slideOutVertically(animationSpec = tween(160)) { it } + fadeOut(tween(140)))
+                    (slideInVertically(animationSpec = motion.smoothIntOffset) { it } + fadeIn(motion.smoothFloat)) togetherWith
+                        (slideOutVertically(animationSpec = motion.snappyIntOffset) { it } + fadeOut(motion.snappyFloat))
                 },
                 label = "bottomBarSelectionTransition"
             ) { selecting ->
@@ -596,6 +593,7 @@ private fun MainTabsHost(
                         },
                         onOpenQuickAdd = {
                             focusManager.clearFocus()
+                            haptics.perform(ToraHapticKind.Snap)
                             showQuickAddSheet = true
                         },
                         onSelectArchive = {
@@ -612,9 +610,8 @@ private fun MainTabsHost(
             }
         }
     ) { scaffoldPadding ->
-        Crossfade(
+        ToraStateTransition(
             targetState = selectedTab,
-            animationSpec = tween(180, easing = IrisEasing.Standard),
             label = "mainTabCrossfade"
         ) { tab ->
             when (tab) {
@@ -751,24 +748,24 @@ private fun MainTabsHost(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(bottom = spacing.md),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
             IrisText(
                 text = "송장 빠른 등록",
-                style = typo.title,
+                style = typo.titleLarge,
                 color = colors.content,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
+                    .padding(horizontal = spacing.lg)
             )
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = spacing.md),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IrisTextField(
@@ -857,12 +854,13 @@ private fun MainTabsHost(
             ) {
                 val dup = sheetDuplicate
                 if (dup != null) {
-                    IrisCard(
-                        color = colors.surfaceElevated,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    ToraHeroCard(
+                        accentColor = statusColors.outForDelivery,
+                        shape = ToraIrisTheme.shapes.md,
+                        contentPadding = PaddingValues(horizontal = spacing.sm, vertical = spacing.xs),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
+                            .padding(horizontal = spacing.md)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -871,7 +869,7 @@ private fun MainTabsHost(
                         ) {
                             IrisText(
                                 text = "이미 등록된 송장입니다",
-                                style = typo.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                style = typo.captionStrong,
                                 color = statusColors.outForDelivery
                             )
                             ToraStatusPill(
@@ -892,6 +890,7 @@ private fun MainTabsHost(
                 text = if (isProbing) "조회 중..." else "조회 및 등록",
                 enabled = !isProbing && sheetWaybill.length >= 6,
                 onClick = {
+                    haptics.perform(ToraHapticKind.Confirm)
                     showQuickAddSheet = false
                     viewModel.trackAndAddShipment(
                         rawWaybill = sheetWaybill,
@@ -910,22 +909,21 @@ private fun MainTabsHost(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = spacing.md)
             )
-
-            IrisDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = spacing.md, vertical = spacing.xxs),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 IrisSecondaryButton(
                     text = "바코드 스캔",
                     leadingIcon = SolarBoldDuotoneIcons.BarcodeScan.vector,
                     compact = true,
                     onClick = {
+                        haptics.perform(ToraHapticKind.Tap)
                         showQuickAddSheet = false
                         onOpenScanner()
                     },
@@ -937,6 +935,7 @@ private fun MainTabsHost(
                     leadingIcon = SolarBoldDuotoneIcons.SmsParse.vector,
                     compact = true,
                     onClick = {
+                        haptics.perform(ToraHapticKind.Tap)
                         showQuickAddSheet = false
                         onOpenSmartDetect()
                     },
@@ -948,6 +947,7 @@ private fun MainTabsHost(
                     leadingIcon = SolarBoldDuotoneIcons.WaybillSlip.vector,
                     compact = true,
                     onClick = {
+                        haptics.perform(ToraHapticKind.Tap)
                         showQuickAddSheet = false
                         onOpenAdd(sheetWaybill.ifBlank { null }, sheetSelectedCarrierId ?: sheetParsed.carrierHintId)
                     },

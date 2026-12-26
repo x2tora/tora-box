@@ -26,11 +26,11 @@ import androidx.compose.ui.unit.dp
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
+import com.x2tora.torabox.ui.theme.iris.ToraHapticKind
+import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
+import com.x2tora.torabox.ui.theme.iris.toraPressable
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
-import dev.irisui.effects.TouchDragAxes
-import dev.irisui.effects.irisClickable
-import dev.irisui.effects.touchMotion
 import dev.irisui.navigation.IrisSegmentedTabs
 import dev.irisui.popups.IrisBottomSheet
 
@@ -44,8 +44,9 @@ fun ToraIconPickerSheet(
 ) {
     val colors = IrisTheme.colors
     val statusColors = ToraStatusTheme.colors
-    val typo = IrisTheme.typography
-    val shapes = IrisTheme.shapes
+    val typo = ToraIrisTheme.typography
+    val shapes = ToraIrisTheme.shapes
+    val spacing = ToraIrisTheme.spacing
     var categoryIdx by remember(show) { mutableIntStateOf(0) }
     val normalizedCurrent = remember(currentIconKey) { ToraBoxIconCatalog.normalizeId(currentIconKey) }
     val tabLabels = remember { listOf("전체") + ToraBoxIconCatalog.categories.map { it.label } }
@@ -62,12 +63,12 @@ fun ToraIconPickerSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = spacing.lg, vertical = spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
             IrisText(
                 text = title,
-                style = typo.title,
+                style = typo.titleLarge,
                 color = colors.content,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
@@ -84,31 +85,34 @@ fun ToraIconPickerSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(276.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 items(visibleIcons, key = { it.id }) { spec ->
                     val selected = spec.id == normalizedCurrent
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .touchMotion(shape = shapes.field, dragAxes = TouchDragAxes.None)
-                            .clip(shapes.field)
+                            .clip(shapes.md)
                             .background(
-                                if (selected) statusColors.accentSoft else colors.surfaceElevated,
-                                shapes.field
+                                if (selected) statusColors.accentSoft else ToraIrisTheme.colors.surfaceElevated,
+                                shapes.md
                             )
                             .then(
-                                if (selected) Modifier.border(1.5.dp, colors.accent, shapes.field)
-                                else Modifier
+                                if (selected) Modifier.border(1.5.dp, colors.accent, shapes.md)
+                                else Modifier.border(0.5.dp, ToraIrisTheme.colors.hairlineBorder, shapes.md)
                             )
-                            .irisClickable(onClick = {
-                                onSelect(spec.id)
-                                onDismiss()
-                            })
-                            .padding(vertical = 10.dp, horizontal = 4.dp),
+                            .toraPressable(
+                                onClick = {
+                                    onSelect(spec.id)
+                                    onDismiss()
+                                },
+                                pressedScale = 0.94f,
+                                haptic = ToraHapticKind.Tap
+                            )
+                            .padding(vertical = spacing.sm, horizontal = spacing.xxs),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(spacing.xxs)
                     ) {
                         Box(
                             modifier = Modifier.size(34.dp),
