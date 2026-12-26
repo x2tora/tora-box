@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -586,24 +588,38 @@ fun SwipeableShipmentCard(
     val triggerThresholdPx = with(density) { 84.dp.toPx() }
     val offsetX = remember { Animatable(0f) }
     var triggeredHaptic by remember { mutableStateOf(false) }
+    val swipeDir by remember {
+        derivedStateOf {
+            when {
+                offsetX.value > 6f -> 1
+                offsetX.value < -6f -> -1
+                else -> 0
+            }
+        }
+    }
+    val isArmed by remember(triggerThresholdPx) {
+        derivedStateOf { abs(offsetX.value) >= triggerThresholdPx }
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(shapes.lg)
     ) {
-        if (offsetX.value > 6f) {
-            val progress = (offsetX.value / triggerThresholdPx).coerceIn(0f, 1f)
-            val armed = progress >= 1f
+        if (swipeDir > 0) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(statusColors.delivered.copy(alpha = 0.10f + progress * 0.16f))
+                    .drawBehind {
+                        val progress = (offsetX.value / triggerThresholdPx).coerceIn(0f, 1f)
+                        drawRect(statusColors.delivered.copy(alpha = 0.10f + progress * 0.16f))
+                    }
                     .padding(horizontal = 20.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 Box(
                     modifier = Modifier.graphicsLayer {
+                        val progress = (offsetX.value / triggerThresholdPx).coerceIn(0f, 1f)
                         val s = 0.78f + (0.22f * progress)
                         scaleX = s
                         scaleY = s
@@ -613,23 +629,25 @@ fun SwipeableShipmentCard(
                     ToraStatusPill(
                         text = rightActionLabel,
                         leadingToraIcon = rightActionIcon,
-                        backgroundColor = if (armed) statusColors.delivered else ToraIrisTheme.colors.surfaceElevated,
-                        contentColor = if (armed) Color.White else statusColors.delivered
+                        backgroundColor = if (isArmed) statusColors.delivered else ToraIrisTheme.colors.surfaceElevated,
+                        contentColor = if (isArmed) Color.White else statusColors.delivered
                     )
                 }
             }
-        } else if (offsetX.value < -6f) {
-            val progress = (-offsetX.value / triggerThresholdPx).coerceIn(0f, 1f)
-            val armed = progress >= 1f
+        } else if (swipeDir < 0) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(statusColors.error.copy(alpha = 0.10f + progress * 0.16f))
+                    .drawBehind {
+                        val progress = (-offsetX.value / triggerThresholdPx).coerceIn(0f, 1f)
+                        drawRect(statusColors.error.copy(alpha = 0.10f + progress * 0.16f))
+                    }
                     .padding(horizontal = 20.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
                 Box(
                     modifier = Modifier.graphicsLayer {
+                        val progress = (-offsetX.value / triggerThresholdPx).coerceIn(0f, 1f)
                         val s = 0.78f + (0.22f * progress)
                         scaleX = s
                         scaleY = s
@@ -639,8 +657,8 @@ fun SwipeableShipmentCard(
                     ToraStatusPill(
                         text = leftActionLabel,
                         leadingToraIcon = leftActionIcon,
-                        backgroundColor = if (armed) statusColors.error else ToraIrisTheme.colors.surfaceElevated,
-                        contentColor = if (armed) Color.White else statusColors.error
+                        backgroundColor = if (isArmed) statusColors.error else ToraIrisTheme.colors.surfaceElevated,
+                        contentColor = if (isArmed) Color.White else statusColors.error
                     )
                 }
             }

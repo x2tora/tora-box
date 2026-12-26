@@ -34,9 +34,25 @@ class SmoothRoundedCornerShape(
 ) : Shape {
     constructor(radius: Dp, smoothing: Float = 0.55f) : this(radius, radius, radius, radius, smoothing)
 
+    private val cacheLock = Any()
+    private val cacheKeys = LongArray(8)
+    private val cacheDensities = IntArray(8)
+    private val cacheOutlines = arrayOfNulls<Outline>(8)
+    private var cacheWriteIdx = 0
+
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val w = size.width
         val h = size.height
+        val sizeKey = (w.toRawBits().toLong() shl 32) or (h.toRawBits().toLong() and 0xFFFFFFFFL)
+        val densKey = density.density.toRawBits()
+        synchronized(cacheLock) {
+            for (i in 0 until 8) {
+                val cached = cacheOutlines[i]
+                if (cached != null && cacheKeys[i] == sizeKey && cacheDensities[i] == densKey) {
+                    return cached
+                }
+            }
+        }
         val budget = min(w, h) / 2f
         val tl = with(density) { topStart.toPx() }.coerceIn(0f, budget)
         val tr = with(density) { topEnd.toPx() }.coerceIn(0f, budget)
@@ -100,7 +116,15 @@ class SmoothRoundedCornerShape(
         corner(br, w, h, 0f, 1f, -1f, 0f)
         corner(bl, 0f, h, -1f, 0f, 0f, -1f)
         path.close()
-        return Outline.Generic(path)
+        val built = Outline.Generic(path)
+        synchronized(cacheLock) {
+            val idx = cacheWriteIdx
+            cacheKeys[idx] = sizeKey
+            cacheDensities[idx] = densKey
+            cacheOutlines[idx] = built
+            cacheWriteIdx = (idx + 1) and 7
+        }
+        return built
     }
 
     override fun equals(other: Any?): Boolean =
@@ -127,13 +151,34 @@ class SmoothRoundedCornerShape(
  */
 @Immutable
 class SmoothPillShape(private val smoothing: Float = 1.0f) : Shape {
+    private val cacheLock = Any()
+    private val cacheKeys = LongArray(8)
+    private val cacheOutlines = arrayOfNulls<Outline>(8)
+    private var cacheWriteIdx = 0
+
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val sizeKey = (size.width.toRawBits().toLong() shl 32) or (size.height.toRawBits().toLong() and 0xFFFFFFFFL)
+        synchronized(cacheLock) {
+            for (i in 0 until 8) {
+                val cached = cacheOutlines[i]
+                if (cached != null && cacheKeys[i] == sizeKey) {
+                    return cached
+                }
+            }
+        }
         val vertical = size.height > size.width
         val a = if (vertical) size.height else size.width
         val b = if (vertical) size.width else size.height
         val r = b / 2f
         if (r < 0.5f || smoothing <= 0f || a <= b * 1.001f) {
-            return Outline.Rounded(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r)))
+            val rounded = Outline.Rounded(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r)))
+            synchronized(cacheLock) {
+                val idx = cacheWriteIdx
+                cacheKeys[idx] = sizeKey
+                cacheOutlines[idx] = rounded
+                cacheWriteIdx = (idx + 1) and 7
+            }
+            return rounded
         }
         val cap = PillCap.forFit(smoothing.toDouble(), a / (2.0 * r))
         val n = PillCap.STEPS
@@ -159,7 +204,14 @@ class SmoothPillShape(private val smoothing: Float = 1.0f) : Shape {
             path.lineTo(q.x, q.y)
         }
         path.close()
-        return Outline.Generic(path)
+        val built = Outline.Generic(path)
+        synchronized(cacheLock) {
+            val idx = cacheWriteIdx
+            cacheKeys[idx] = sizeKey
+            cacheOutlines[idx] = built
+            cacheWriteIdx = (idx + 1) and 7
+        }
+        return built
     }
 
     override fun equals(other: Any?): Boolean = other is SmoothPillShape && smoothing == other.smoothing
@@ -173,7 +225,7 @@ class SmoothPillShape(private val smoothing: Float = 1.0f) : Shape {
  */
 private class PillCap(val xs: DoubleArray, val ys: DoubleArray, val width: Double) {
     companion object {
-        const val STEPS = 72
+        const val STEPS = 24
         private const val TABLE = 33
         private const val MAX_RAMP = 1.6
 

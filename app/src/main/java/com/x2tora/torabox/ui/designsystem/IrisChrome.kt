@@ -1,7 +1,7 @@
 package com.x2tora.torabox.ui.designsystem
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -17,10 +17,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,19 +32,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
 import com.x2tora.torabox.ui.theme.iris.ToraHapticKind
@@ -66,7 +71,7 @@ import dev.irisui.effects.irisClickable
 import dev.irisui.effects.softShadow
 import dev.irisui.effects.touchGlow
 import dev.irisui.effects.touchMotion
-import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * Returns a smooth pixel scroll offset for compact headers and progressive top-bar blur,
@@ -83,8 +88,8 @@ fun LazyListState.smoothHeaderScrollPx(): Float {
 }
 
 /**
- * Compact single-row collapsing glass header with a scroll-linked 0.5dp bottom hairline.
- * Transparent background relies on [dev.irisui.navigation.IrisScaffold]'s ProgressiveBlur.
+ * Zero-recomposition compact single-row collapsing glass header with a scroll-linked 0.5dp bottom hairline.
+ * Height collapses in the layout phase and title scales on GPU without re-shaping glyphs.
  */
 @Composable
 fun IrisCollapsingTopBar(
@@ -97,16 +102,22 @@ fun IrisCollapsingTopBar(
     val spacing = ToraIrisTheme.spacing
     val hairlineColor = ToraIrisTheme.colors.hairlineBorder
     val collapseRangePx = with(density) { 48.dp.toPx() }
-    val f = (scrollPx() / collapseRangePx).coerceIn(0f, 1f)
-    val titleSizeSp = (26f - 8f * f).sp
-    val lineHeightSp = (32f - 8f * f).sp
-    val barHeight = (62f - 10f * f).dp
+    val expandedHeightPx = with(density) { 62.dp.roundToPx() }
+    val collapsedHeightPx = with(density) { 52.dp.roundToPx() }
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(barHeight)
+            .layout { measurable, constraints ->
+                val f = (scrollPx() / collapseRangePx).coerceIn(0f, 1f)
+                val h = (expandedHeightPx - (expandedHeightPx - collapsedHeightPx) * f).toInt()
+                val placeable = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
+                layout(placeable.width, h) {
+                    placeable.place(0, 0)
+                }
+            }
             .drawBehind {
+                val f = (scrollPx() / collapseRangePx).coerceIn(0f, 1f)
                 if (f > 0.02f) {
                     val strokePx = 0.5.dp.toPx()
                     drawLine(
@@ -122,16 +133,19 @@ fun IrisCollapsingTopBar(
     ) {
         IrisText(
             text = title,
-            style = ToraIrisTheme.typography.display.copy(
-                fontSize = titleSizeSp,
-                lineHeight = lineHeightSp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.4f + 0.2f * f).sp
-            ),
+            style = ToraIrisTheme.typography.display,
             color = IrisTheme.colors.content,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .graphicsLayer {
+                    val f = (scrollPx() / collapseRangePx).coerceIn(0f, 1f)
+                    val s = 1f - (1f - 18f / 26f) * f
+                    scaleX = s
+                    scaleY = s
+                    transformOrigin = TransformOrigin(0f, 0.5f)
+                }
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -143,8 +157,8 @@ fun IrisCollapsingTopBar(
 
 /**
  * Compact 3-slot balanced bottom navigation bar (배송 | + 등록 | 보관함)
- * rendered inside a single Aquamorphic floating glass pill with a spring-gliding
- * active tab capsule indicator.
+ * rendered inside a single Aquamorphic floating glass pill with a zero-layout-cost
+ * spring-gliding active tab capsule indicator drawn in the draw phase.
  */
 @Composable
 fun IrisToraBottomBar(
@@ -162,7 +176,6 @@ fun IrisToraBottomBar(
     val motion = ToraIrisTheme.motion
     val shape = ToraIrisTheme.shapes.pill
     val haptics = rememberToraHaptics()
-    val density = LocalDensity.current
 
     val homeSelected = selectedTab == 0
     val archiveSelected = selectedTab == 1
@@ -182,26 +195,25 @@ fun IrisToraBottomBar(
     var archiveBounds by remember { mutableStateOf<Rect?>(null) }
     val targetBounds = if (homeSelected) homeBounds else archiveBounds
 
-    val indicatorX by animateFloatAsState(
-        targetValue = targetBounds?.left ?: 0f,
-        animationSpec = motion.smoothFloat,
-        label = "navIndicatorX"
-    )
-    val indicatorW by animateFloatAsState(
-        targetValue = targetBounds?.width ?: 0f,
-        animationSpec = motion.smoothFloat,
-        label = "navIndicatorW"
-    )
-    var hasSnappedOnce by remember { mutableStateOf(false) }
-    val activeX = if (!hasSnappedOnce && targetBounds != null) {
-        hasSnappedOnce = true
-        targetBounds.left
-    } else indicatorX
-    val activeW = if (!hasSnappedOnce && targetBounds != null) targetBounds.width else indicatorW
+    val indicatorX = remember { Animatable(-1f) }
+    val indicatorW = remember { Animatable(0f) }
 
-    val centerBrush = Brush.verticalGradient(
-        listOf(lerp(colors.accent, Color.White, 0.06f), lerp(colors.accent, Color.White, 0.16f))
-    )
+    LaunchedEffect(homeSelected, targetBounds) {
+        val target = targetBounds ?: return@LaunchedEffect
+        if (indicatorX.value < 0f) {
+            indicatorX.snapTo(target.left)
+            indicatorW.snapTo(target.width)
+        } else {
+            launch { indicatorX.animateTo(target.left, motion.smoothFloat) }
+            launch { indicatorW.animateTo(target.width, motion.smoothFloat) }
+        }
+    }
+
+    val centerBrush = remember(colors.accent) {
+        Brush.verticalGradient(
+            listOf(lerp(colors.accent, Color.White, 0.06f), lerp(colors.accent, Color.White, 0.16f))
+        )
+    }
     val indicatorColor = if (tc.isDark) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.06f)
 
     Box(
@@ -234,19 +246,22 @@ fun IrisToraBottomBar(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 6.dp, vertical = 5.dp)
+                    .drawBehind {
+                        val w = indicatorW.value
+                        val x = indicatorX.value
+                        if (w > 1f && x >= 0f) {
+                            val outline = shape.createOutline(Size(w, size.height), layoutDirection, this)
+                            translate(left = x, top = 0f) {
+                                drawOutline(outline, color = indicatorColor)
+                                drawOutline(
+                                    outline,
+                                    color = tc.hairlineBorder,
+                                    style = Stroke(width = 0.5.dp.toPx())
+                                )
+                            }
+                        }
+                    }
             ) {
-                if (activeW > 1f) {
-                    Box(
-                        modifier = Modifier
-                            .offset { IntOffset(activeX.roundToInt(), 0) }
-                            .width(with(density) { activeW.toDp() })
-                            .fillMaxHeight()
-                            .clip(shape)
-                            .background(indicatorColor, shape)
-                            .border(0.5.dp, tc.hairlineBorder, shape)
-                    )
-                }
-
                 Row(
                     modifier = Modifier.fillMaxSize(),
                     verticalAlignment = Alignment.CenterVertically
@@ -255,7 +270,10 @@ fun IrisToraBottomBar(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .onGloballyPositioned { homeBounds = it.boundsInParent() }
+                            .onGloballyPositioned { coords ->
+                                val b = coords.boundsInParent()
+                                if (b != homeBounds) homeBounds = b
+                            }
                             .touchMotion(
                                 shape = shape,
                                 dragAxes = TouchDragAxes.None,
@@ -357,7 +375,10 @@ fun IrisToraBottomBar(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .onGloballyPositioned { archiveBounds = it.boundsInParent() }
+                            .onGloballyPositioned { coords ->
+                                val b = coords.boundsInParent()
+                                if (b != archiveBounds) archiveBounds = b
+                            }
                             .touchMotion(
                                 shape = shape,
                                 dragAxes = TouchDragAxes.None,
@@ -479,7 +500,7 @@ fun IrisSelectionBar(
                     color = colors.content,
                     maxLines = 1
                 )
-                Spacer(modifier = Modifier.width(spacing.xxs))
+                Spacer(modifier = Modifier.widthIn(min = spacing.xxs))
                 ToraStatusPill(
                     text = if (allSelected) "해제" else "전체",
                     backgroundColor = statusColors.accentSoft,

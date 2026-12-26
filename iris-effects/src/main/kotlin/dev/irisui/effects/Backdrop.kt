@@ -6,12 +6,13 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
@@ -49,17 +50,35 @@ import kotlin.math.ceil
  * The content that glass surfaces blur. Mark the page content with [backdropSource] and put the
  * glass surfaces next to it (as siblings that are drawn later), never inside it.
  */
+private object BackdropRecordingGuard {
+    var depth: Int = 0
+}
+
 @Stable
 class Backdrop internal constructor(internal val layer: GraphicsLayer) {
     internal var sourcePosition: Offset by mutableStateOf(Offset.Zero)
+    internal var sourceNode: BackdropSourceNode? = null
+    internal var recordedSize: IntSize = IntSize.Zero
+    private val consumers = LinkedHashSet<GlassNode>()
 
-    /** Bumped whenever the source was drawn, so glass nodes that live in their own layer redraw. */
-    internal var version: Int by mutableIntStateOf(0)
-    private var counter = 0
+    internal val hasActiveConsumers: Boolean get() = consumers.isNotEmpty()
 
-    internal fun markDirty() {
-        counter += 1
-        version = counter
+    internal fun registerConsumer(node: GlassNode) {
+        val wasEmpty = consumers.isEmpty()
+        consumers.add(node)
+        if (wasEmpty) {
+            sourceNode?.invalidateIfAttached()
+        }
+    }
+
+    internal fun unregisterConsumer(node: GlassNode) {
+        consumers.remove(node)
+    }
+
+    internal fun notifyConsumers() {
+        for (consumer in consumers) {
+            consumer.invalidateFromBackdrop()
+        }
     }
 }
 
@@ -82,7 +101,12 @@ fun Modifier.backdropSource(backdrop: Backdrop): Modifier = this.then(BackdropSo
 private data class BackdropSourceElement(val backdrop: Backdrop) : ModifierNodeElement<BackdropSourceNode>() {
     override fun create() = BackdropSourceNode(backdrop)
     override fun update(node: BackdropSourceNode) {
-        node.backdrop = backdrop
+        if (node.backdrop !== backdrop) {
+            if (node.backdrop.sourceNode === node) node.backdrop.sourceNode = null
+            node.backdrop = backdrop
+            if (node.isAttached) backdrop.sourceNode = node
+            node.invalidateIfAttached()
+        }
     }
 
     override fun InspectorInfo.inspectableProperties() {
@@ -90,22 +114,51 @@ private data class BackdropSourceElement(val backdrop: Backdrop) : ModifierNodeE
     }
 }
 
-private class BackdropSourceNode(var backdrop: Backdrop) :
+internal class BackdropSourceNode(var backdrop: Backdrop) :
     Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
 
+    override fun onAttach() {
+        backdrop.sourceNode = this
+    }
+
+    override fun onDetach() {
+        if (backdrop.sourceNode === this) backdrop.sourceNode = null
+    }
+
+    internal fun invalidateIfAttached() {
+        if (isAttached) invalidateDraw()
+    }
+
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
-        backdrop.sourcePosition = coordinates.positionInRoot()
+        val pos = coordinates.positionInRoot()
+        if (pos != backdrop.sourcePosition) {
+            backdrop.sourcePosition = pos
+        }
     }
 
     override fun ContentDrawScope.draw() {
-        // Draw the content normally and record a second copy into the backdrop layer. The layer is
-        // only ever drawn by glass surfaces; drawing it here as well makes it undrawable elsewhere.
-        drawContent()
-        // DrawScope.record retargets this scope's canvas to the layer, so drawContent() lands in it.
-        backdrop.layer.record(IntSize(size.width.toInt(), size.height.toInt())) {
-            this@draw.drawContent()
+        val w = size.width.toInt()
+        val h = size.height.toInt()
+        if (Build.VERSION.SDK_INT < 31 || !backdrop.hasActiveConsumers || w <= 0 || h <= 0) {
+            drawContent()
+            return
         }
-        backdrop.markDirty()
+        if (BackdropRecordingGuard.depth > 0) {
+            drawContent()
+            return
+        }
+        val targetSize = IntSize(w, h)
+        BackdropRecordingGuard.depth += 1
+        try {
+            backdrop.layer.record(targetSize) {
+                this@draw.drawContent()
+            }
+            backdrop.recordedSize = targetSize
+        } finally {
+            BackdropRecordingGuard.depth -= 1
+        }
+        drawLayer(backdrop.layer)
+        backdrop.notifyConsumers()
     }
 }
 
@@ -281,18 +334,27 @@ fun Modifier.glass(
     shape: Shape,
     style: GlassStyle = GlassDefaults.bottomBar(),
     backdrop: Backdrop? = LocalBackdrop.current,
-): Modifier = this.then(GlassElement(backdrop, shape, style))
+    enabled: () -> Boolean = { true },
+): Modifier = this.then(GlassElement(backdrop, shape, style, enabled))
 
 private data class GlassElement(
     val backdrop: Backdrop?,
     val shape: Shape,
     val style: GlassStyle,
+    val enabled: () -> Boolean,
 ) : ModifierNodeElement<GlassNode>() {
-    override fun create() = GlassNode(backdrop, shape, style)
+    override fun create() = GlassNode(backdrop, shape, style, enabled)
     override fun update(node: GlassNode) {
+        val oldBackdrop = node.backdrop
         node.backdrop = backdrop
         node.shape = shape
         node.style = style
+        node.enabled = enabled
+        if (node.isAttached && oldBackdrop !== backdrop) {
+            oldBackdrop?.unregisterConsumer(node)
+            backdrop?.registerConsumer(node)
+        }
+        node.invalidateOutlineCache()
         node.invalidateDraw()
     }
 
@@ -424,10 +486,11 @@ private class OuterLight {
     }
 }
 
-private class GlassNode(
+internal class GlassNode(
     var backdrop: Backdrop?,
     var shape: Shape,
     var style: GlassStyle,
+    var enabled: () -> Boolean,
 ) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
 
     private var blurLayer: GraphicsLayer? = null
@@ -436,6 +499,19 @@ private class GlassNode(
     private val outerLight = OuterLight()
     private var appliedKey = Long.MIN_VALUE
     private var position = Offset.Zero
+    private var lastOutlineSize = Size.Unspecified
+    private var lastOutlineDir: LayoutDirection? = null
+    private var lastOutlineShape: Shape? = null
+    private var cachedOutline: Outline? = null
+    private var cachedPath: Path? = null
+
+    internal fun invalidateOutlineCache() {
+        lastOutlineShape = null
+    }
+
+    internal fun invalidateFromBackdrop() {
+        if (isAttached && enabled()) invalidateDraw()
+    }
 
     override fun onAttach() {
         val context = requireGraphicsContext()
@@ -443,9 +519,11 @@ private class GlassNode(
         edgeLight.attach(context)
         bottomLight.attach(context)
         outerLight.attach(context)
+        backdrop?.registerConsumer(this)
     }
 
     override fun onDetach() {
+        backdrop?.unregisterConsumer(this)
         val context = requireGraphicsContext()
         blurLayer?.let { context.releaseGraphicsLayer(it) }
         edgeLight.detach(context)
@@ -453,6 +531,9 @@ private class GlassNode(
         outerLight.detach(context)
         blurLayer = null
         appliedKey = Long.MIN_VALUE
+        lastOutlineShape = null
+        cachedOutline = null
+        cachedPath = null
     }
 
     private fun ContentDrawScope.drawEdgeGlow(path: Path, st: GlassStyle) {
@@ -478,21 +559,38 @@ private class GlassNode(
     }
 
     override fun ContentDrawScope.draw() {
-        val outline = shape.createOutline(size, layoutDirection, this)
-        val path = outline.toPath()
+        if (!enabled()) {
+            drawContent()
+            return
+        }
+        val currentShape = shape
+        val outline: Outline
+        val path: Path
+        if (lastOutlineSize == size && lastOutlineDir == layoutDirection && lastOutlineShape == currentShape &&
+            cachedOutline != null && cachedPath != null
+        ) {
+            outline = cachedOutline!!
+            path = cachedPath!!
+        } else {
+            outline = currentShape.createOutline(size, layoutDirection, this)
+            path = outline.toPath()
+            lastOutlineSize = size
+            lastOutlineDir = layoutDirection
+            lastOutlineShape = currentShape
+            cachedOutline = outline
+            cachedPath = path
+        }
         val st = style
         val material = st.material
 
         if (st.outerGlow.alpha > 0f) {
-            outerLight.draw(this, path, shape, st.outerGlow, st.outerGlowOffset.toPx(), st.outerGlowRadius.toPx())
+            outerLight.draw(this, path, currentShape, st.outerGlow, st.outerGlowOffset.toPx(), st.outerGlowRadius.toPx())
         }
 
         val b = backdrop
         val layer = blurLayer
         val wantsBlur = material != null || st.blur > 0.dp
-        if (b != null && layer != null && Build.VERSION.SDK_INT >= 31 && wantsBlur) {
-            // Reading the version registers a draw dependency on the source.
-            @Suppress("UNUSED_VARIABLE") val version = b.version
+        if (b != null && layer != null && Build.VERSION.SDK_INT >= 31 && wantsBlur && b.recordedSize != IntSize.Zero) {
             val effective = material ?: GlassMaterial(st.blur, emptyList())
             val blurPx = effective.blur.toPx()
             val key = effective.effectKey(requireDensity().density)

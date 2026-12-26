@@ -2,7 +2,6 @@ package com.x2tora.torabox.ui.theme.iris
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -13,8 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,23 +20,29 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.irisui.core.IrisTheme
@@ -50,7 +54,9 @@ import dev.irisui.effects.LocalBackdrop
 import dev.irisui.effects.LocalColorOSHaptics
 import dev.irisui.effects.glass
 import dev.irisui.effects.softShadow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 enum class ToraHapticKind {
@@ -96,9 +102,121 @@ fun rememberToraHaptics(): ToraHapticsController {
     return remember(iris, platform) { ToraHapticsController(iris, platform) }
 }
 
+private data class ToraPressVisualElement(
+    val interactionSource: MutableInteractionSource,
+    val enabled: Boolean,
+    val pressedScale: Float,
+    val overlayColor: Color,
+    val showOverlay: Boolean
+) : ModifierNodeElement<ToraPressVisualNode>() {
+    override fun create() = ToraPressVisualNode(
+        interactionSource = interactionSource,
+        enabled = enabled,
+        pressedScale = pressedScale,
+        overlayColor = overlayColor,
+        showOverlay = showOverlay
+    )
+
+    override fun update(node: ToraPressVisualNode) {
+        val sourceChanged = node.interactionSource !== interactionSource
+        node.interactionSource = interactionSource
+        node.enabled = enabled
+        node.pressedScale = pressedScale
+        node.overlayColor = overlayColor
+        node.showOverlay = showOverlay
+        if (!enabled) {
+            node.reset()
+        } else if (sourceChanged) {
+            node.restartObserver()
+        }
+    }
+}
+
+private class ToraPressVisualNode(
+    var interactionSource: MutableInteractionSource,
+    var enabled: Boolean,
+    var pressedScale: Float,
+    var overlayColor: Color,
+    var showOverlay: Boolean
+) : Modifier.Node(), LayoutModifierNode, DrawModifierNode {
+    private val scaleAnim = Animatable(1f)
+    private val overlayAnim = Animatable(0f)
+    private var observeJob: Job? = null
+    private var animJob: Job? = null
+
+    override fun onAttach() {
+        restartObserver()
+    }
+
+    override fun onDetach() {
+        observeJob?.cancel()
+        animJob?.cancel()
+        observeJob = null
+        animJob = null
+    }
+
+    fun reset() {
+        animJob?.cancel()
+        animJob = coroutineScope.launch {
+            launch { scaleAnim.snapTo(1f) }
+            launch { overlayAnim.snapTo(0f) }
+            invalidateDraw()
+        }
+    }
+
+    fun restartObserver() {
+        observeJob?.cancel()
+        if (!isAttached) return
+        observeJob = coroutineScope.launch {
+            val activePresses = mutableSetOf<PressInteraction.Press>()
+            interactionSource.interactions.collectLatest { interaction ->
+                when (interaction) {
+                    is PressInteraction.Press -> if (enabled) activePresses.add(interaction)
+                    is PressInteraction.Release -> activePresses.remove(interaction.press)
+                    is PressInteraction.Cancel -> activePresses.remove(interaction.press)
+                }
+                val isPressed = enabled && activePresses.isNotEmpty()
+                val targetScale = if (isPressed) pressedScale else 1f
+                val targetOverlay = if (isPressed && showOverlay) overlayColor.alpha * 0.55f else 0f
+                animJob?.cancel()
+                animJob = coroutineScope.launch {
+                    launch { scaleAnim.animateTo(targetScale, ToraIrisMotionDefaults.snappyFloat) }
+                    launch { overlayAnim.animateTo(targetOverlay, ToraIrisMotionDefaults.snappyFloat) }
+                }
+            }
+        }
+    }
+
+    override fun MeasureScope.measure(
+        measurable: Measurable,
+        constraints: Constraints
+    ): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(placeable.width, placeable.height) {
+            val s = scaleAnim.value
+            if (s != 1f) {
+                placeable.placeWithLayer(0, 0) {
+                    scaleX = s
+                    scaleY = s
+                }
+            } else {
+                placeable.place(0, 0)
+            }
+        }
+    }
+
+    override fun ContentDrawScope.draw() {
+        drawContent()
+        val a = overlayAnim.value
+        if (a > 0.002f) {
+            drawRect(overlayColor.copy(alpha = a))
+        }
+    }
+}
+
 /**
- * Interactive / Micro tier pressable modifier with SnappySpring scale,
- * subtle brightness/overlay feedback, and unified semantic haptics.
+ * Interactive / Micro tier pressable modifier with zero-recomposition Modifier.Node
+ * SnappySpring scale, subtle press overlay, and unified semantic haptics.
  */
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.toraPressable(
@@ -113,33 +231,19 @@ fun Modifier.toraPressable(
 ): Modifier = composed {
     if (onClick == null && onLongClick == null) return@composed this
     val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val motion = ToraIrisTheme.motion
     val overlayColor = IrisTheme.colors.pressOverlay
     val haptics = rememberToraHaptics()
 
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && enabled) pressedScale else 1f,
-        animationSpec = motion.snappyFloat,
-        label = "toraPressScale"
-    )
-    val overlayAlpha by animateFloatAsState(
-        targetValue = if (pressed && enabled && showOverlay) overlayColor.alpha * 0.55f else 0f,
-        animationSpec = motion.snappyFloat,
-        label = "toraPressOverlay"
-    )
-
     this
-        .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-        }
-        .drawWithContent {
-            drawContent()
-            if (overlayAlpha > 0.002f) {
-                drawRect(overlayColor.copy(alpha = overlayAlpha))
-            }
-        }
+        .then(
+            ToraPressVisualElement(
+                interactionSource = interactionSource,
+                enabled = enabled,
+                pressedScale = pressedScale,
+                overlayColor = overlayColor,
+                showOverlay = showOverlay
+            )
+        )
         .combinedClickable(
             interactionSource = interactionSource,
             indication = null,
@@ -160,7 +264,7 @@ fun Modifier.toraPressable(
 
 /**
  * Primary / Hero tier card: deeper ambient glow wash, crisp top-highlighted rim border,
- * and optional live Liquid Glass (enable [useGlass] only on static overlays, never inside scrolling lists).
+ * cached gradient brushes, and optional live Liquid Glass (enable [useGlass] only on static overlays).
  */
 @Composable
 fun ToraHeroCard(
@@ -176,37 +280,32 @@ fun ToraHeroCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val tc = ToraIrisTheme.colors
-    val glow = tc.ambientGlow(accentColor)
     val base = containerColor ?: tc.surfaceElevated
-    val bgBrush = Brush.verticalGradient(
-        colors = listOf(
-            androidx.compose.ui.graphics.lerp(base, accentColor, if (tc.isDark) 0.14f else 0.07f),
-            base
-        )
-    )
-    val rimBrush = Brush.verticalGradient(
-        colors = listOf(
-            tc.heroTopHighlight,
-            tc.hairlineBorder,
-            tc.hairlineBorder.copy(alpha = tc.hairlineBorder.alpha * 0.45f)
-        )
-    )
-
-    val shadowMod = if (!tc.isDark) {
-        Modifier.softShadow(
-            shape = shape,
-            blur = 18.dp,
-            color = glow.copy(alpha = 0.22f),
-            offsetY = 6.dp
-        )
-    } else {
-        Modifier.softShadow(
-            shape = shape,
-            blur = 18.dp,
-            color = glow.copy(alpha = 0.30f),
-            offsetY = 4.dp
+    val glow = remember(tc, accentColor) { tc.ambientGlow(accentColor) }
+    val bgBrush = remember(base, accentColor, tc.isDark) {
+        Brush.verticalGradient(
+            colors = listOf(
+                lerp(base, accentColor, if (tc.isDark) 0.14f else 0.07f),
+                base
+            )
         )
     }
+    val rimBrush = remember(tc.heroTopHighlight, tc.hairlineBorder) {
+        Brush.verticalGradient(
+            colors = listOf(
+                tc.heroTopHighlight,
+                tc.hairlineBorder,
+                tc.hairlineBorder.copy(alpha = tc.hairlineBorder.alpha * 0.45f)
+            )
+        )
+    }
+
+    val shadowMod = Modifier.softShadow(
+        shape = shape,
+        blur = 18.dp,
+        color = glow.copy(alpha = if (tc.isDark) 0.30f else 0.22f),
+        offsetY = if (tc.isDark) 4.dp else 6.dp
+    )
 
     val surfaceMod = if (useGlass) {
         Modifier.glass(shape, GlassDefaults.popup(), backdrop)
@@ -304,7 +403,7 @@ fun ToraSubtleHairline(
     thickness: Dp = 0.5.dp,
     color: Color = ToraIrisTheme.colors.dividerSubtle
 ) {
-    Box(
+    androidx.compose.foundation.layout.Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = start, end = end)
@@ -347,8 +446,7 @@ fun ToraGroupedCard(
 }
 
 /**
- * Spring-physics AnimatedContent wrapper with subtle scale transition for state swaps
- * (empty states, error states, filter tabs, view modes).
+ * Spring-physics AnimatedContent wrapper with subtle scale transition for state swaps.
  */
 @Composable
 fun <S> ToraStateTransition(
@@ -370,31 +468,74 @@ fun <S> ToraStateTransition(
     )
 }
 
+private class StaggeredEntranceState(var played: Boolean = false)
+
+private data class StaggeredEntranceElement(
+    val index: Int,
+    val state: StaggeredEntranceState
+) : ModifierNodeElement<StaggeredEntranceNode>() {
+    override fun create() = StaggeredEntranceNode(index, state)
+    override fun update(node: StaggeredEntranceNode) {
+        node.index = index
+        node.state = state
+    }
+}
+
+private class StaggeredEntranceNode(
+    var index: Int,
+    var state: StaggeredEntranceState
+) : Modifier.Node(), LayoutModifierNode {
+    private val progress = Animatable(if (state.played) 1f else 0f)
+    private var job: Job? = null
+
+    override fun onAttach() {
+        if (state.played) {
+            coroutineScope.launch { progress.snapTo(1f) }
+            return
+        }
+        job?.cancel()
+        job = coroutineScope.launch {
+            if (index > 0) delay(index.coerceAtMost(6) * 24L)
+            progress.animateTo(1f, ToraIrisMotionDefaults.smoothFloat)
+            state.played = true
+        }
+    }
+
+    override fun onDetach() {
+        job?.cancel()
+        job = null
+    }
+
+    override fun MeasureScope.measure(
+        measurable: Measurable,
+        constraints: Constraints
+    ): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        val distancePx = 12.dp.toPx()
+        return layout(placeable.width, placeable.height) {
+            val p = progress.value
+            if (p < 0.999f || progress.isRunning) {
+                val clamped = p.coerceIn(0f, 1.05f)
+                placeable.placeWithLayer(0, 0) {
+                    alpha = clamped.coerceIn(0f, 1f)
+                    translationY = (1f - clamped) * distancePx
+                }
+            } else {
+                placeable.place(0, 0)
+            }
+        }
+    }
+}
+
 /**
  * Subtle one-shot staggered fade + upward slide for the initial visible items (index < 7).
- * Items beyond index 6 render immediately so fast scrolling never flickers.
+ * Uses a Modifier.Node that drops its hardware layer as soon as the entrance settles.
  */
 fun Modifier.staggeredEntrance(
     index: Int,
     key: Any? = Unit
 ): Modifier = composed {
     if (index >= 7) return@composed this
-    val motion = ToraIrisTheme.motion
-    val distancePx = with(LocalDensity.current) { 12.dp.toPx() }
-    val progress = remember(key) { Animatable(0f) }
-
-    LaunchedEffect(key) {
-        if (progress.value < 1f) {
-            if (index > 0) delay(index.coerceAtMost(6) * 24L)
-            launch {
-                progress.animateTo(1f, motion.smoothFloat)
-            }
-        }
-    }
-
-    graphicsLayer {
-        val p = progress.value.coerceIn(0f, 1.05f)
-        alpha = p.coerceIn(0f, 1f)
-        translationY = (1f - p) * distancePx
-    }
+    val state = remember(key) { StaggeredEntranceState() }
+    this.then(StaggeredEntranceElement(index, state))
 }

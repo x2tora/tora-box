@@ -1,7 +1,6 @@
 package com.x2tora.torabox.ui.designsystem
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,12 +33,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
-import dev.irisui.core.IrisEasing
+import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 import dev.irisui.effects.IrisHaptic
@@ -62,6 +63,7 @@ fun IrisPullToRefresh(
 ) {
     val colors = IrisTheme.colors
     val statusColors = ToraStatusTheme.colors
+    val motion = ToraIrisTheme.motion
     val density = LocalDensity.current
     val haptics = LocalColorOSHaptics.current
     val scope = rememberCoroutineScope()
@@ -81,14 +83,14 @@ fun IrisPullToRefresh(
                 if (isRefreshing) {
                     sawExternalRefreshing = true
                     phase = IrisPullPhase.REFRESHING
-                    offsetPx.animateTo(restingPx, tween(220, easing = IrisEasing.Decelerate))
+                    offsetPx.animateTo(restingPx, motion.smoothFloat)
                 }
             }
             IrisPullPhase.REFRESHING -> {
                 if (isRefreshing) {
                     sawExternalRefreshing = true
                     if (offsetPx.targetValue != restingPx) {
-                        offsetPx.animateTo(restingPx, tween(160, easing = IrisEasing.Standard))
+                        offsetPx.animateTo(restingPx, motion.snappyFloat)
                     }
                 } else {
                     if (!sawExternalRefreshing) {
@@ -101,7 +103,7 @@ fun IrisPullToRefresh(
             }
             IrisPullPhase.COMPLETE -> {
                 delay(420L)
-                offsetPx.animateTo(0f, tween(220, easing = IrisEasing.Decelerate))
+                offsetPx.animateTo(0f, motion.smoothFloat)
                 sawExternalRefreshing = false
                 readyHapticFired = false
                 phase = IrisPullPhase.IDLE
@@ -168,7 +170,7 @@ fun IrisPullToRefresh(
                     readyHapticFired = false
                     phase = IrisPullPhase.REFRESHING
                     scope.launch {
-                        offsetPx.animateTo(restingPx, tween(160, easing = IrisEasing.Standard))
+                        offsetPx.animateTo(restingPx, motion.snappyFloat)
                     }
                     onRefresh()
                     return available
@@ -176,7 +178,7 @@ fun IrisPullToRefresh(
                     readyHapticFired = false
                     phase = IrisPullPhase.IDLE
                     scope.launch {
-                        offsetPx.animateTo(0f, tween(180, easing = IrisEasing.Decelerate))
+                        offsetPx.animateTo(0f, motion.smoothFloat)
                     }
                     return available
                 }
@@ -185,8 +187,11 @@ fun IrisPullToRefresh(
         }
     }
 
-    val pullProgress = (offsetPx.value / triggerPx).coerceIn(0f, 1f)
-    val headerAlpha = (offsetPx.value / (restingPx * 0.55f)).coerceIn(0f, 1f)
+    val showHeader by remember {
+        derivedStateOf {
+            offsetPx.value > 1f || phase == IrisPullPhase.REFRESHING || phase == IrisPullPhase.COMPLETE
+        }
+    }
 
     val statusText = when (phase) {
         IrisPullPhase.PULLING -> "아래로 당겨 새로고침"
@@ -201,15 +206,22 @@ fun IrisPullToRefresh(
             .clipToBounds()
             .nestedScroll(nestedScrollConnection)
     ) {
-        if (offsetPx.value > 1f || phase == IrisPullPhase.REFRESHING || phase == IrisPullPhase.COMPLETE) {
-            val headerHeightDp = with(density) { offsetPx.value.coerceAtLeast(0f).toDp() }
+        if (showHeader) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = indicatorTopOffset)
-                    .height(headerHeightDp)
+                    .layout { measurable, constraints ->
+                        val h = offsetPx.value.coerceAtLeast(0f).toInt()
+                        val p = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
+                        layout(p.width, h) {
+                            p.place(0, 0)
+                        }
+                    }
                     .align(Alignment.TopCenter)
-                    .graphicsLayer { alpha = headerAlpha },
+                    .graphicsLayer {
+                        alpha = (offsetPx.value / (restingPx * 0.55f)).coerceIn(0f, 1f)
+                    },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -242,6 +254,7 @@ fun IrisPullToRefresh(
                     }
                     else -> {
                         Canvas(modifier = Modifier.size(22.dp)) {
+                            val pullProgress = (offsetPx.value / triggerPx).coerceIn(0f, 1f)
                             val strokePx = 2.4.dp.toPx()
                             val inset = strokePx / 2f
                             val arcSize = Size(size.width - strokePx, size.height - strokePx)

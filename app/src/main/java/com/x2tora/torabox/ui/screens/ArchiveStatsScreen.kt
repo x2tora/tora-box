@@ -112,6 +112,7 @@ fun ArchiveStatsScreen(
     val wideDualEnabled = LocalWideDualLayoutEnabled.current
 
     var viewMode by remember { mutableIntStateOf(0) } // 0=배송 기록, 1=월별 리포트
+    val reportListState = rememberLazyListState()
     var query by remember { mutableStateOf("") }
     var scopeTab by remember { mutableIntStateOf(0) } // 0=전체, 1=보관함, 2=배송완료
     var qrTargetShipment by remember { mutableStateOf<ShipmentRecord?>(null) }
@@ -221,7 +222,7 @@ fun ArchiveStatsScreen(
                 label = "archiveViewModeTransition"
             ) { mode ->
                 LazyColumn(
-                    state = listState,
+                    state = if (mode == 0) listState else reportListState,
                     flingBehavior = rememberIrisFlingBehavior(),
                     modifier = Modifier
                         .fillMaxSize()

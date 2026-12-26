@@ -80,12 +80,12 @@ fun IrisScaffold(
         }
 
         CompositionLocalProvider(LocalBackdrop provides backdrop) {
-            // Progressive blur under the status bar and top bar (radius and page colour fade out towards the content).
+            // Progressive blur under the status bar and top bar (skipped cleanly when alpha == 0).
             ProgressiveBlur(
                 Modifier
                     .fillMaxWidth()
-                    .height(statusTop + topBarHeight)
-                    .graphicsLayer { alpha = topBlurAlpha() },
+                    .height(statusTop + topBarHeight),
+                alpha = topBlurAlpha,
             )
             if (topBar != null) {
                 Column(Modifier.fillMaxWidth().statusBarsPadding()) { topBar() }
