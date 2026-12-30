@@ -284,7 +284,7 @@ fun IrisPullToRefresh(
                     Spacer(modifier = Modifier.height(6.dp))
                     IrisText(
                         text = statusText,
-                        style = IrisTheme.typography.caption,
+                        style = com.x2tora.torabox.ui.theme.iris.ToraIrisTheme.typography.caption,
                         color = if (phase == IrisPullPhase.COMPLETE) statusColors.delivered else colors.contentSecondary,
                         maxLines = 1
                     )

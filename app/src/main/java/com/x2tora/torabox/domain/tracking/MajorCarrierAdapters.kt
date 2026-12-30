@@ -707,9 +707,9 @@ object ConvenienceStoreAdapter : CarrierTrackerAdapter {
             recipientAddress = listOf(cleanValue(receiverObj?.optString("baseAddress")), cleanValue(receiverObj?.optString("detailAddress")))
                 .filter { it.isNotBlank() }.joinToString(" "),
             serviceType = serviceName,
-            currentStatusLabel = latest?.statusName ?: "조회 완료",
-            currentPhase = latest?.phase ?: StandardDeliveryPhase.PREPARING,
-            currentCarrierStageIndex = latest?.carrierStageIndex ?: 0,
+            currentStatusLabel = latest.statusName,
+            currentPhase = latest.phase,
+            currentCarrierStageIndex = latest.carrierStageIndex,
             events = sorted,
             syncSource = "${carrier.shortName} 직접조회"
         )

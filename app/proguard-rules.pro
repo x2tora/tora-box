@@ -22,8 +22,14 @@
 }
 -keep class com.x2tora.torabox.viewmodel.** { *; }
 
--dontwarn top.yukonga.miuix.**
 -dontwarn kotlinx.serialization.**
+
+# Strip verbose/debug/info logs from release builds
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}
 
 # WorkManager & Room (R8 full mode strips reflective WorkDatabase_Impl / Initializer constructors)
 -keep class * extends androidx.room.RoomDatabase { <init>(); }

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -47,6 +48,11 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -87,7 +93,7 @@ fun BarcodeScannerScreen(
     val irisHaptics = LocalColorOSHaptics.current
     val colors = IrisTheme.colors
     val statusColors = ToraStatusTheme.colors
-    val typo = IrisTheme.typography
+    val typo = ToraIrisTheme.typography
     val shapes = IrisTheme.shapes
 
     var hasCameraPermission by remember {
@@ -181,6 +187,12 @@ fun BarcodeScannerScreen(
 
                 Box(
                     modifier = Modifier
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .semantics {
+                            contentDescription = "카메라 플래시"
+                            stateDescription = if (torchEnabled) "켜짐" else "꺼짐"
+                            role = Role.Button
+                        }
                         .touchMotion(shape = shapes.pill, dragAxes = TouchDragAxes.None)
                         .then(
                             if (torchEnabled) {
@@ -197,7 +209,7 @@ fun BarcodeScannerScreen(
                 ) {
                     IrisText(
                         text = if (torchEnabled) "플래시 끄기" else "플래시 켜기",
-                        style = typo.chip.copy(fontWeight = FontWeight.SemiBold),
+                        style = typo.label,
                         color = Color.White,
                         maxLines = 1
                     )

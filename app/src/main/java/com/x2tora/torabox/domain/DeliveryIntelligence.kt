@@ -4,7 +4,10 @@ import com.x2tora.torabox.model.DeliveryAnomalyType
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.TrackingEvent
-import java.text.SimpleDateFormat
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.ResolverStyle
 import java.util.Calendar
 import java.util.Locale
 
@@ -40,12 +43,12 @@ object DeliveryIntelligence {
     private val misroutedKeywords = listOf("오분류", "오배송", "재분류", "타지역", "잘못된 권역")
     private val customsHoldKeywords = listOf("통관보류", "통관 보류", "검사대상", "서류보완", "과세보류", "통관지연")
 
-    private val dateFormats = listOf(
-        "yyyy-MM-dd HH:mm:ss",
-        "yyyy-MM-dd HH:mm",
-        "yyyy.MM.dd HH:mm:ss",
-        "yyyy.MM.dd HH:mm",
-        "yyyy/MM/dd HH:mm"
+    private val dateFormatters: List<DateTimeFormatter> = listOf(
+        DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss", Locale.KOREA).withResolverStyle(ResolverStyle.STRICT),
+        DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm", Locale.KOREA).withResolverStyle(ResolverStyle.STRICT),
+        DateTimeFormatter.ofPattern("uuuu.MM.dd HH:mm:ss", Locale.KOREA).withResolverStyle(ResolverStyle.STRICT),
+        DateTimeFormatter.ofPattern("uuuu.MM.dd HH:mm", Locale.KOREA).withResolverStyle(ResolverStyle.STRICT),
+        DateTimeFormatter.ofPattern("uuuu/MM/dd HH:mm", Locale.KOREA).withResolverStyle(ResolverStyle.STRICT)
     )
 
     fun detectAnomaly(
@@ -259,9 +262,10 @@ object DeliveryIntelligence {
         val raw = event.timeIso.ifBlank { event.displayTime }.trim()
         if (raw.isEmpty()) return null
         val normalized = raw.replace('T', ' ').take(19)
-        for (pattern in dateFormats) {
+        val zone = ZoneId.systemDefault()
+        for (formatter in dateFormatters) {
             val parsed = runCatching {
-                SimpleDateFormat(pattern, Locale.KOREA).apply { isLenient = false }.parse(normalized)?.time
+                LocalDateTime.parse(normalized, formatter).atZone(zone).toInstant().toEpochMilli()
             }.getOrNull()
             if (parsed != null) return parsed
         }

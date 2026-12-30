@@ -118,23 +118,23 @@ fun Modifier.touchGlow(
     return this
         .pointerInput(Unit) {
             var isPressed = false
-            var glowJob: Job? = null
+            var animJob: Job? = null
             try {
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
-                        val pressedChange = event.changes.firstOrNull { it.pressed }
-                        if (pressedChange != null) {
-                            position = pressedChange.position
+                        val active = event.changes.firstOrNull { it.pressed }
+                        if (active != null) {
+                            position = active.position
                             if (!isPressed) {
                                 isPressed = true
-                                glowJob?.cancel()
-                                glowJob = scope.launch { alpha.animateTo(1f, tween(110)) }
+                                animJob?.cancel()
+                                animJob = scope.launch { alpha.animateTo(1f, tween(110)) }
                             }
                         } else if (isPressed || alpha.value > 0f || alpha.targetValue > 0f) {
                             isPressed = false
-                            glowJob?.cancel()
-                            glowJob = scope.launch {
+                            animJob?.cancel()
+                            animJob = scope.launch {
                                 alpha.animateTo(0f, tween(320))
                                 if (!isPressed && alpha.value <= 0f) {
                                     position = Offset.Unspecified
@@ -145,10 +145,10 @@ fun Modifier.touchGlow(
                 }
             } finally {
                 isPressed = false
-                glowJob?.cancel()
+                animJob?.cancel()
                 scope.launch {
-                    alpha.animateTo(0f, tween(180))
-                    if (alpha.value <= 0f) position = Offset.Unspecified
+                    alpha.snapTo(0f)
+                    position = Offset.Unspecified
                 }
             }
         }

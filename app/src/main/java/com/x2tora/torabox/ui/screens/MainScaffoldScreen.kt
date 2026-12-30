@@ -4,34 +4,25 @@ import android.app.Activity
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -43,15 +34,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -64,37 +51,24 @@ import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.ui.components.AppUpdateDialog
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
 import com.x2tora.torabox.ui.designsystem.IrisToastHost
-import com.x2tora.torabox.ui.designsystem.ToraStatusPill
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.rememberIrisToastHostState
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
-import com.x2tora.torabox.ui.theme.ToraBoxMotion
-import com.x2tora.torabox.ui.theme.ToraStatusTheme
 import com.x2tora.torabox.ui.theme.iris.ToraHapticKind
-import com.x2tora.torabox.ui.theme.iris.ToraHeroCard
 import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
 import com.x2tora.torabox.ui.theme.iris.ToraStateTransition
 import com.x2tora.torabox.ui.theme.iris.rememberToraHaptics
 import com.x2tora.torabox.viewmodel.ToraBoxViewModel
 import dev.irisui.buttons.IconButtonStyle
 import dev.irisui.buttons.IrisIconButton
-import dev.irisui.buttons.IrisPrimaryButton
-import dev.irisui.buttons.IrisSecondaryButton
-import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
-import dev.irisui.inputs.IrisTextField
 import dev.irisui.navigation.IrisBottomNavPill
-import dev.irisui.navigation.IrisChip
-import dev.irisui.navigation.IrisChipRow
 import dev.irisui.navigation.IrisLargeTitleScaffold
 import dev.irisui.navigation.IrisPageHost
 import dev.irisui.navigation.NavCenterAction
 import dev.irisui.navigation.NavItem
 import dev.irisui.navigation.rememberPageStack
 import dev.irisui.navigation.titleScrollOffset
-import dev.irisui.popups.IrisBottomSheet
-import dev.irisui.popups.IrisFloatingToolbar
-import dev.irisui.popups.ToolbarAction
 import kotlinx.coroutines.launch
 
 sealed interface AppRoute {
@@ -126,6 +100,7 @@ fun MainScaffoldScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val refreshingIds by viewModel.refreshingIds.collectAsStateWithLifecycle()
     val isProbing by viewModel.isProbingWaybill.collectAsStateWithLifecycle()
+    val updateUiState by viewModel.updateUiState.collectAsStateWithLifecycle()
     val pageStack = rememberPageStack<AppRoute>(AppRoute.Main)
     val toastHostState = rememberIrisToastHostState()
     val colors = IrisTheme.colors
@@ -213,6 +188,11 @@ fun MainScaffoldScreen(
             onConsumeSharedText()
         }
     }
+
+    val toastBottomPadding by animateDpAsState(
+        targetValue = if (pageStack.current == AppRoute.Main) 104.dp else 24.dp,
+        label = "toastBottomPadding"
+    )
 
     Box(
         modifier = Modifier
@@ -375,13 +355,21 @@ fun MainScaffoldScreen(
             }
         }
 
+        AppUpdateDialog(
+            uiState = updateUiState,
+            onDismiss = viewModel::dismissUpdateDialog,
+            onStartDownload = viewModel::startUpdateDownloadAndInstall,
+            onRetryInstall = viewModel::retryApkInstall,
+            onOpenPermissionSettings = viewModel::openInstallUnknownSourcesSettings
+        )
+
         IrisToastHost(
             hostState = toastHostState,
             modifier = Modifier
                 .windowInsetsPadding(
                     WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)
                 )
-                .padding(bottom = 112.dp)
+                .padding(bottom = toastBottomPadding)
         )
     }
 }
@@ -399,11 +387,7 @@ private fun MainTabsHost(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val refreshingIds by viewModel.refreshingIds.collectAsStateWithLifecycle()
     val isProbing by viewModel.isProbingWaybill.collectAsStateWithLifecycle()
-    val updateUiState by viewModel.updateUiState.collectAsStateWithLifecycle()
     val colors = IrisTheme.colors
-    val statusColors = ToraStatusTheme.colors
-    val typo = ToraIrisTheme.typography
-    val spacing = ToraIrisTheme.spacing
     val motion = ToraIrisTheme.motion
     val haptics = rememberToraHaptics()
     val hostContext = LocalContext.current
@@ -601,89 +585,42 @@ private fun MainTabsHost(
                 label = "bottomBarSelectionTransition"
             ) { selecting ->
                 if (selecting) {
-                    val hasSelection = selectedIds.isNotEmpty()
-                    val actions = buildList {
-                        add(
-                            ToolbarAction(
-                                label = if (allSelectedInTab) "해제" else "전체",
-                                icon = SolarBoldDuotoneIcons.VerifiedCheck.vector,
-                                onClick = {
-                                    selectedIds = if (allSelectedInTab) emptySet() else currentTabIds.toSet()
-                                }
-                            )
-                        )
-                        if (selectedTab == 0) {
-                            add(
-                                ToolbarAction(
-                                    label = "고정",
-                                    icon = SolarBoldDuotoneIcons.Pin.vector,
-                                    enabled = hasSelection,
-                                    onClick = {
-                                        val targets = selectedIds
-                                        val count = targets.size
-                                        viewModel.togglePinShipments(targets)
-                                        clearSelection()
-                                        notify("${count}건의 고정 상태를 변경했어요")
-                                    }
-                                )
-                            )
-                            add(
-                                ToolbarAction(
-                                    label = "보관",
-                                    icon = SolarBoldDuotoneIcons.ArchiveBox.vector,
-                                    tint = colors.accent,
-                                    enabled = hasSelection,
-                                    onClick = {
-                                        val targets = selectedIds
-                                        val count = targets.size
-                                        viewModel.archiveShipments(targets, archived = true)
-                                        clearSelection()
-                                        notifyWithUndo("${count}건을 보관함으로 이동했어요") {
-                                            viewModel.archiveShipments(targets, archived = false)
-                                        }
-                                    }
-                                )
-                            )
-                        } else {
-                            add(
-                                ToolbarAction(
-                                    label = "복원",
-                                    icon = SolarBoldDuotoneIcons.ArchiveBox.vector,
-                                    tint = statusColors.delivered,
-                                    enabled = hasSelection,
-                                    onClick = {
-                                        val targets = selectedIds
-                                        val count = targets.size
-                                        viewModel.archiveShipments(targets, archived = false)
-                                        clearSelection()
-                                        notifyWithUndo("${count}건을 배송 목록으로 복원했어요") {
-                                            viewModel.archiveShipments(targets, archived = true)
-                                        }
-                                    }
-                                )
-                            )
+                    SelectionToolbar(
+                        selectedTab = selectedTab,
+                        hasSelection = selectedIds.isNotEmpty(),
+                        allSelectedInTab = allSelectedInTab,
+                        onToggleSelectAll = {
+                            selectedIds = if (allSelectedInTab) emptySet() else currentTabIds.toSet()
+                        },
+                        onTogglePinSelected = {
+                            val targets = selectedIds
+                            val count = targets.size
+                            viewModel.togglePinShipments(targets)
+                            clearSelection()
+                            notify("${count}건의 고정 상태를 변경했어요")
+                        },
+                        onArchiveSelected = {
+                            val targets = selectedIds
+                            val count = targets.size
+                            viewModel.archiveShipments(targets, archived = true)
+                            clearSelection()
+                            notifyWithUndo("${count}건을 보관함으로 이동했어요") {
+                                viewModel.archiveShipments(targets, archived = false)
+                            }
+                        },
+                        onRestoreSelected = {
+                            val targets = selectedIds
+                            val count = targets.size
+                            viewModel.archiveShipments(targets, archived = false)
+                            clearSelection()
+                            notifyWithUndo("${count}건을 배송 목록으로 복원했어요") {
+                                viewModel.archiveShipments(targets, archived = true)
+                            }
+                        },
+                        onDeleteSelected = {
+                            if (selectedIds.isNotEmpty()) showBatchDeleteConfirm = true
                         }
-                        add(
-                            ToolbarAction(
-                                label = "삭제",
-                                icon = SolarBoldDuotoneIcons.Delete.vector,
-                                destructive = true,
-                                enabled = hasSelection,
-                                onClick = {
-                                    if (selectedIds.isNotEmpty()) showBatchDeleteConfirm = true
-                                }
-                            )
-                        )
-                    }
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        IrisFloatingToolbar(
-                            actions = actions,
-                            visible = true
-                        )
-                    }
+                    )
                 } else {
                     IrisBottomNavPill(
                         items = navItems,
@@ -915,246 +852,32 @@ private fun MainTabsHost(
         }
     }
 
-    var quickSheetInput by remember(showQuickAddSheet) { mutableStateOf("") }
-    val sheetParsed = remember(quickSheetInput) { WaybillDetector.parseNotificationText(quickSheetInput) }
-    val sheetWaybill = sheetParsed.waybillNumber
-    val sheetRecs = remember(sheetWaybill, sheetParsed.carrierHintId) {
-        if (sheetWaybill.length >= 6) {
-            WaybillDetector.recommendCarriers(sheetWaybill, sheetParsed.carrierHintId)
-        } else emptyList()
-    }
-    var sheetSelectedCarrierId by remember(sheetWaybill, sheetRecs) { mutableStateOf<String?>(null) }
-    val sheetDuplicate = remember(sheetWaybill, state.shipments) {
-        if (sheetWaybill.length >= 6) {
-            state.shipments.firstOrNull { WaybillDetector.normalizeWaybill(it.waybillNumber) == sheetWaybill }
-        } else null
-    }
-
-    IrisBottomSheet(
+    QuickAddBottomSheet(
         visible = showQuickAddSheet,
-        onDismissRequest = { showQuickAddSheet = false },
-        showHandle = true,
-        floatingCard = true
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = spacing.md),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm)
-        ) {
-            IrisText(
-                text = "송장 빠른 등록",
-                style = typo.titleLarge,
-                color = colors.content,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.lg)
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.md),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IrisTextField(
-                    value = quickSheetInput,
-                    onValueChange = { quickSheetInput = it },
-                    placeholder = "운송장 번호 또는 안내 문자 붙여넣기",
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(
-                        onSearch = {
-                            if (sheetWaybill.length >= 6) {
-                                showQuickAddSheet = false
-                                viewModel.trackAndAddShipment(
-                                    rawWaybill = sheetWaybill,
-                                    preferredCarrierId = sheetSelectedCarrierId ?: sheetParsed.carrierHintId,
-                                    itemNameHint = sheetParsed.itemNameHint,
-                                    senderNameHint = sheetParsed.senderNameHint
-                                ) { res ->
-                                    res.onSuccess { added ->
-                                        notify("송장을 조회·등록했습니다")
-                                        onOpenDetail(added.id)
-                                    }.onFailure { err ->
-                                        notify(err.message ?: "조회 실패 · 직접 등록으로 이동합니다")
-                                        onOpenAdd(sheetWaybill, sheetSelectedCarrierId ?: sheetParsed.carrierHintId)
-                                    }
-                                }
-                            }
-                        }
-                    ),
-                    trailing = if (quickSheetInput.isNotEmpty()) {
-                        {
-                            IrisIconButton(
-                                icon = SolarBoldDuotoneIcons.Close.vector,
-                                onClick = { quickSheetInput = "" },
-                                contentDescription = "지우기",
-                                style = IconButtonStyle.Plain,
-                                size = 28.dp,
-                                tint = colors.contentTertiary
-                            )
-                        }
-                    } else null,
-                    modifier = Modifier.weight(1f)
-                )
-                IrisIconButton(
-                    icon = SolarBoldDuotoneIcons.Paste.vector,
-                    onClick = {
-                        val clip = clipboardManager.getText()?.text.orEmpty()
-                        if (clip.isBlank()) {
-                            notify("클립보드가 비어 있습니다")
-                        } else {
-                            quickSheetInput = clip
-                        }
-                    },
-                    contentDescription = "붙여넣기",
-                    style = IconButtonStyle.Filled,
-                    size = 48.dp
-                )
-            }
-
-            AnimatedVisibility(
-                visible = sheetRecs.isNotEmpty(),
-                enter = ToraBoxMotion.expandEnter(),
-                exit = ToraBoxMotion.shrinkExit()
-            ) {
-                IrisChipRow(contentPadding = PaddingValues(horizontal = 16.dp)) {
-                    item {
-                        IrisChip(
-                            text = "자동 탐지",
-                            selected = sheetSelectedCarrierId == null,
-                            onClick = { sheetSelectedCarrierId = null }
-                        )
-                    }
-                    items(sheetRecs, key = { it.carrier.id }) { rec ->
-                        IrisChip(
-                            text = "${rec.carrier.shortName} ${rec.confidencePercent}%",
-                            selected = sheetSelectedCarrierId == rec.carrier.id,
-                            onClick = { sheetSelectedCarrierId = rec.carrier.id }
-                        )
-                    }
+        isProbing = isProbing,
+        existingShipments = state.shipments,
+        onDismiss = { showQuickAddSheet = false },
+        onTrackAndAdd = { waybill, carrierId, itemHint, senderHint ->
+            viewModel.trackAndAddShipment(
+                rawWaybill = waybill,
+                preferredCarrierId = carrierId,
+                itemNameHint = itemHint,
+                senderNameHint = senderHint
+            ) { res ->
+                res.onSuccess { added ->
+                    notify("송장을 조회·등록했습니다")
+                    onOpenDetail(added.id)
+                }.onFailure { err ->
+                    notify(err.message ?: "조회 실패 · 직접 등록으로 이동합니다")
+                    onOpenAdd(waybill, carrierId)
                 }
             }
-
-            AnimatedVisibility(
-                visible = sheetDuplicate != null,
-                enter = ToraBoxMotion.expandEnter(),
-                exit = ToraBoxMotion.shrinkExit()
-            ) {
-                val dup = sheetDuplicate
-                if (dup != null) {
-                    ToraHeroCard(
-                        accentColor = statusColors.outForDelivery,
-                        shape = ToraIrisTheme.shapes.md,
-                        contentPadding = PaddingValues(horizontal = spacing.sm, vertical = spacing.xs),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = spacing.md)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            IrisText(
-                                text = "이미 등록된 송장입니다",
-                                style = typo.captionStrong,
-                                color = statusColors.outForDelivery
-                            )
-                            ToraStatusPill(
-                                text = "상세 보기",
-                                backgroundColor = statusColors.accentSoft,
-                                contentColor = colors.accentText,
-                                onClick = {
-                                    showQuickAddSheet = false
-                                    onOpenDetail(dup.id)
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-
-            IrisPrimaryButton(
-                text = if (isProbing) "조회 중..." else "조회 및 등록",
-                enabled = !isProbing && sheetWaybill.length >= 6,
-                onClick = {
-                    haptics.perform(ToraHapticKind.Confirm)
-                    showQuickAddSheet = false
-                    viewModel.trackAndAddShipment(
-                        rawWaybill = sheetWaybill,
-                        preferredCarrierId = sheetSelectedCarrierId ?: sheetParsed.carrierHintId,
-                        itemNameHint = sheetParsed.itemNameHint,
-                        senderNameHint = sheetParsed.senderNameHint
-                    ) { res ->
-                        res.onSuccess { added ->
-                            notify("송장을 조회·등록했습니다")
-                            onOpenDetail(added.id)
-                        }.onFailure { err ->
-                            notify(err.message ?: "조회 실패 · 직접 등록으로 이동합니다")
-                            onOpenAdd(sheetWaybill, sheetSelectedCarrierId ?: sheetParsed.carrierHintId)
-                        }
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.md)
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.sm, vertical = spacing.xxs),
-                horizontalArrangement = Arrangement.spacedBy(spacing.xs)
-            ) {
-                IrisSecondaryButton(
-                    text = "바코드 스캔",
-                    leadingIcon = SolarBoldDuotoneIcons.BarcodeScan.vector,
-                    compact = true,
-                    onClick = {
-                        haptics.perform(ToraHapticKind.Tap)
-                        showQuickAddSheet = false
-                        onOpenScanner()
-                    },
-                    containerColor = colors.surfaceElevated,
-                    modifier = Modifier.weight(1f)
-                )
-                IrisSecondaryButton(
-                    text = "문자 분석",
-                    leadingIcon = SolarBoldDuotoneIcons.SmsParse.vector,
-                    compact = true,
-                    onClick = {
-                        haptics.perform(ToraHapticKind.Tap)
-                        showQuickAddSheet = false
-                        selectedTab = 1
-                    },
-                    containerColor = colors.surfaceElevated,
-                    modifier = Modifier.weight(1f)
-                )
-                IrisSecondaryButton(
-                    text = "직접 입력",
-                    leadingIcon = SolarBoldDuotoneIcons.WaybillSlip.vector,
-                    compact = true,
-                    onClick = {
-                        haptics.perform(ToraHapticKind.Tap)
-                        showQuickAddSheet = false
-                        onOpenAdd(sheetWaybill.ifBlank { null }, sheetSelectedCarrierId ?: sheetParsed.carrierHintId)
-                    },
-                    containerColor = colors.surfaceElevated,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-
-    AppUpdateDialog(
-        uiState = updateUiState,
-        onDismiss = viewModel::dismissUpdateDialog,
-        onStartDownload = viewModel::startUpdateDownloadAndInstall,
-        onRetryInstall = viewModel::retryApkInstall,
-        onOpenPermissionSettings = viewModel::openInstallUnknownSourcesSettings
+        },
+        onOpenDetail = onOpenDetail,
+        onOpenScanner = onOpenScanner,
+        onOpenSmartDetect = { selectedTab = 1 },
+        onOpenManualAdd = onOpenAdd,
+        onNotify = notify
     )
 
     ConfirmActionDialog(
@@ -1240,13 +963,5 @@ private fun SettingsScreenHost(
         onResetAllData = viewModel::resetAllData,
         onCheckForUpdate = { viewModel.checkForUpdate(manual = true, onFeedback = notify) },
         onNotify = notify
-    )
-
-    AppUpdateDialog(
-        uiState = updateUiState,
-        onDismiss = viewModel::dismissUpdateDialog,
-        onStartDownload = viewModel::startUpdateDownloadAndInstall,
-        onRetryInstall = viewModel::retryApkInstall,
-        onOpenPermissionSettings = viewModel::openInstallUnknownSourcesSettings
     )
 }

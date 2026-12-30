@@ -20,6 +20,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -265,9 +271,22 @@ fun ToraStageRouteStepper(
                 val isPast = idx < safeActive
                 val isInspected = selectedIndex == idx
                 val clickMod = if (onStageClick != null) {
+                    val stageState = when {
+                        isInspected && isCurrent -> "현재 단계, 상세 표시 중"
+                        isInspected -> "상세 표시 중"
+                        isCurrent -> "현재 단계"
+                        isPast -> "완료됨"
+                        else -> "진행 전"
+                    }
                     Modifier
                         .clip(shapes.xs)
                         .background(if (isInspected) statusColors.accentSoft else Color.Transparent)
+                        .semantics {
+                            contentDescription = "${idx + 1}단계 $label"
+                            stateDescription = stageState
+                            selected = isInspected
+                            role = Role.Button
+                        }
                         .toraPressable(
                             onClick = { onStageClick(idx) },
                             pressedScale = 0.95f,

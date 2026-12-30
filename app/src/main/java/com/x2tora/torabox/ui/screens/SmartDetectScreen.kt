@@ -521,7 +521,7 @@ fun SmartDetectScreen(
 @Composable
 private fun InfoLine(label: String, value: String) {
     val colors = IrisTheme.colors
-    val typo = IrisTheme.typography
+    val typo = ToraIrisTheme.typography
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween

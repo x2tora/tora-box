@@ -580,7 +580,7 @@ private fun CarrierPickerSheet(
 ) {
     val colors = IrisTheme.colors
     val statusColors = ToraStatusTheme.colors
-    val typo = IrisTheme.typography
+    val typo = ToraIrisTheme.typography
     val shapes = IrisTheme.shapes
     var search by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<CarrierCategory?>(null) }
@@ -605,7 +605,7 @@ private fun CarrierPickerSheet(
         ) {
             IrisText(
                 text = "택배사 선택 (${KoreanCarrierCatalog.allCarriers.size}개)",
-                style = typo.title,
+                style = typo.titleLarge,
                 color = colors.content,
                 textAlign = TextAlign.Center,
                 modifier = Modifier

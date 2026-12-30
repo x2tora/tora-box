@@ -15,13 +15,14 @@ import kotlinx.serialization.json.Json
  * ACID SQLite local storage engine replacing flat-file JSON reads/writes for scalable performance
  * while keeping full backwards compatibility with JSON backup/restore.
  */
-internal class ToraBoxSqliteStore(
+internal class ToraBoxSqliteStore private constructor(
     context: Context,
     private val json: Json
 ) : SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
 
     override fun onConfigure(db: SQLiteDatabase) {
         super.onConfigure(db)
+        runCatching { db.enableWriteAheadLogging() }
         runCatching { db.rawQuery("PRAGMA busy_timeout = 5000", null).use { it.moveToFirst() } }
     }
 
@@ -113,18 +114,7 @@ internal class ToraBoxSqliteStore(
         try {
             db.delete(TABLE_SHIPMENTS, null, null)
             sanitizedState.shipments.forEachIndexed { idx, record ->
-                val cv = ContentValues().apply {
-                    put("id", record.id)
-                    put("waybill_number", record.waybillNumber)
-                    put("carrier_id", record.carrierId)
-                    put("current_phase", record.currentPhase.name)
-                    put("is_archived", if (record.isArchived) 1 else 0)
-                    put("is_pinned", if (record.isPinned) 1 else 0)
-                    put("last_updated_ms", maxOf(record.lastUpdatedEpochMs, record.createdAtEpochMs))
-                    put("sort_order", idx)
-                    put("payload_json", json.encodeToString(record))
-                }
-                db.insertWithOnConflict(TABLE_SHIPMENTS, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
+                upsertShipmentRow(db, record, idx)
             }
 
             putMeta(db, KEY_SETTINGS, json.encodeToString(sanitizedState.settings))
@@ -136,6 +126,77 @@ internal class ToraBoxSqliteStore(
         } finally {
             db.endTransaction()
         }
+    }
+
+    /**
+     * Incrementally persists only changed shipment rows and metadata keys inside one transaction.
+     */
+    fun writeStateDiff(previous: ToraBoxDataState, next: ToraBoxDataState) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            if (previous.shipments != next.shipments) {
+                val prevById = HashMap<String, ShipmentRecord>(previous.shipments.size)
+                val prevIdxById = HashMap<String, Int>(previous.shipments.size)
+                previous.shipments.forEachIndexed { idx, record ->
+                    prevById[record.id] = record
+                    prevIdxById[record.id] = idx
+                }
+                val nextIds = next.shipments.mapTo(HashSet(next.shipments.size)) { it.id }
+                previous.shipments.forEach { old ->
+                    if (old.id !in nextIds) {
+                        db.delete(TABLE_SHIPMENTS, "id = ?", arrayOf(old.id))
+                    }
+                }
+                next.shipments.forEachIndexed { idx, record ->
+                    if (prevById[record.id] != record || prevIdxById[record.id] != idx) {
+                        upsertShipmentRow(db, record, idx)
+                    }
+                }
+            }
+
+            if (previous.settings != next.settings) {
+                putMeta(db, KEY_SETTINGS, json.encodeToString(next.settings))
+            }
+            if (previous.recentSearches != next.recentSearches) {
+                putMeta(db, KEY_RECENT, json.encodeToString(next.recentSearches))
+            }
+            if (previous.pendingCaptures != next.pendingCaptures) {
+                putMeta(db, KEY_PENDING, json.encodeToString(next.pendingCaptures))
+            }
+            putMeta(db, KEY_INITIALIZED, "1")
+
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun upsertShipmentRow(record: ShipmentRecord, sortOrder: Int) {
+        upsertShipmentRow(writableDatabase, record, sortOrder)
+    }
+
+    fun deleteShipmentRow(id: String) {
+        writableDatabase.delete(TABLE_SHIPMENTS, "id = ?", arrayOf(id))
+    }
+
+    fun saveSettingsRow(sanitizedSettings: AppSettings) {
+        putMeta(writableDatabase, KEY_SETTINGS, json.encodeToString(sanitizedSettings))
+    }
+
+    private fun upsertShipmentRow(db: SQLiteDatabase, record: ShipmentRecord, sortOrder: Int) {
+        val cv = ContentValues().apply {
+            put("id", record.id)
+            put("waybill_number", record.waybillNumber)
+            put("carrier_id", record.carrierId)
+            put("current_phase", record.currentPhase.name)
+            put("is_archived", if (record.isArchived) 1 else 0)
+            put("is_pinned", if (record.isPinned) 1 else 0)
+            put("last_updated_ms", maxOf(record.lastUpdatedEpochMs, record.createdAtEpochMs))
+            put("sort_order", sortOrder)
+            put("payload_json", json.encodeToString(record))
+        }
+        db.insertWithOnConflict(TABLE_SHIPMENTS, null, cv, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
     private fun putMeta(db: SQLiteDatabase, key: String, value: String) {
@@ -155,5 +216,15 @@ internal class ToraBoxSqliteStore(
         private const val KEY_SETTINGS = "settings_json"
         private const val KEY_RECENT = "recent_searches_json"
         private const val KEY_PENDING = "pending_captures_json"
+
+        @Volatile
+        private var instance: ToraBoxSqliteStore? = null
+
+        fun getInstance(context: Context, json: Json): ToraBoxSqliteStore =
+            instance ?: synchronized(this) {
+                instance ?: ToraBoxSqliteStore(context.applicationContext, json).also {
+                    instance = it
+                }
+            }
     }
 }

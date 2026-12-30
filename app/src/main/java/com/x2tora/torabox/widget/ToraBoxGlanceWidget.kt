@@ -42,6 +42,9 @@ import com.x2tora.torabox.notification.NotificationHelper
 import com.x2tora.torabox.worker.ShipmentSyncScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class ToraBoxGlanceWidget : GlanceAppWidget() {
@@ -483,10 +486,18 @@ class ToraBoxFocusWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 object ToraBoxWidgetUpdater {
-    fun updateAllAsync(context: Context) {
+    private val updateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val jobLock = Any()
+    private var pendingUpdateJob: Job? = null
+
+    fun updateAllAsync(context: Context, debounceMs: Long = 350L) {
         val appContext = context.applicationContext
-        CoroutineScope(Dispatchers.IO).launch {
-            updateAll(appContext)
+        synchronized(jobLock) {
+            pendingUpdateJob?.cancel()
+            pendingUpdateJob = updateScope.launch {
+                delay(debounceMs)
+                updateAll(appContext)
+            }
         }
     }
 

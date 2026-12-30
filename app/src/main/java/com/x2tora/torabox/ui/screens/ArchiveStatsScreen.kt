@@ -28,12 +28,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,19 +73,22 @@ import com.x2tora.torabox.ui.theme.iris.rememberToraHaptics
 import com.x2tora.torabox.ui.theme.iris.staggeredEntrance
 import com.x2tora.torabox.ui.theme.iris.tabular
 import com.x2tora.torabox.ui.theme.iris.toraPressable
-import dev.irisui.buttons.IconButtonStyle
-import dev.irisui.buttons.IrisIconButton
 import dev.irisui.content.IrisListItem
 import dev.irisui.content.IrisSectionHeader
 import dev.irisui.core.IrisIcon
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
+import dev.irisui.effects.GlassDefaults
+import dev.irisui.effects.IrisHaptic
+import dev.irisui.effects.glass
+import dev.irisui.effects.irisClickable
 import dev.irisui.effects.rememberIrisFlingBehavior
 import dev.irisui.inputs.IrisProgressBar
 import dev.irisui.inputs.IrisSearchBar
 import dev.irisui.navigation.IrisChip
 import dev.irisui.navigation.IrisChipRow
 import dev.irisui.navigation.IrisSegmentedTabs
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -117,6 +127,7 @@ fun ArchiveStatsScreen(
     val context = LocalContext.current
     val isDarkTheme = colors.isDark
     val haptics = rememberToraHaptics()
+    val scope = rememberCoroutineScope()
     val wideDualEnabled = LocalWideDualLayoutEnabled.current
 
     var viewMode by remember { mutableIntStateOf(0) } // 0=배송 기록, 1=월별 리포트
@@ -199,6 +210,12 @@ fun ArchiveStatsScreen(
                 cal.get(Calendar.YEAR) == reportYear && (cal.get(Calendar.MONTH) + 1) == reportMonth
             }
         }.sortedByDescending { maxOf(it.lastUpdatedEpochMs, it.createdAtEpochMs) }
+    }
+    val monthDelivered = remember(monthShipments) {
+        monthShipments.count { it.currentPhase == StandardDeliveryPhase.DELIVERED }
+    }
+    val monthAvgHours = remember(monthShipments) {
+        DeliveryIntelligence.computeOverallAverageDeliveryHours(monthShipments)
     }
 
     val selectedDayShipments = remember(monthShipments, selectedCalendarDateKey) {
@@ -311,8 +328,10 @@ fun ArchiveStatsScreen(
                                             contentColor = colors.accentText,
                                             minHeight = 32.dp,
                                             onClick = {
-                                                ShipmentCsvExporter.exportAndShareCsv(context, allShipments)
-                                                    .onFailure { onNotify("CSV 파일을 생성하지 못했습니다") }
+                                                scope.launch {
+                                                    ShipmentCsvExporter.exportAndShareCsvAsync(context, allShipments)
+                                                        .onFailure { onNotify("CSV 파일을 생성하지 못했습니다") }
+                                                }
                                             }
                                         )
                                     }
@@ -370,8 +389,10 @@ fun ArchiveStatsScreen(
                                         archiveActionLabel = if (shipment.isArchived) "목록으로 복원" else "보관함 이동",
                                         onShare = { shareArchiveShipmentSummary(context, shipment) },
                                         onShareImage = {
-                                            ShipmentShareRenderer.shareShipmentCardImage(context, shipment, isDarkTheme)
-                                                .onFailure { onNotify("이미지 카드를 생성하지 못했습니다") }
+                                            scope.launch {
+                                                ShipmentShareRenderer.shareShipmentCardImageAsync(context, shipment, isDarkTheme)
+                                                    .onFailure { onNotify("이미지 카드를 생성하지 못했습니다") }
+                                            }
                                         },
                                         onShowQr = { qrTargetShipment = shipment },
                                         onDelete = { onRequestDeleteSingle(shipment) },
@@ -384,8 +405,6 @@ fun ArchiveStatsScreen(
                             }
                         }
                     } else {
-                        val monthDelivered = monthShipments.count { it.currentPhase == StandardDeliveryPhase.DELIVERED }
-                        val monthAvgHours = DeliveryIntelligence.computeOverallAverageDeliveryHours(monthShipments)
                         val isCurrentMonth = reportYear == todayYear && reportMonth == todayMonth
 
                         item(key = "month_navigator_and_calendar") {
@@ -412,32 +431,68 @@ fun ArchiveStatsScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(spacing.xxs)
                                         ) {
-                                            IrisIconButton(
-                                                icon = SolarBoldDuotoneIcons.AltArrowLeft.vector,
-                                                onClick = {
-                                                    haptics.perform(ToraHapticKind.Tap)
-                                                    shiftReportMonth(-1)
-                                                },
-                                                contentDescription = "이전 달",
-                                                style = IconButtonStyle.Glass,
-                                                size = 34.dp
-                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(48.dp)
+                                                    .clip(shapes.pill)
+                                                    .irisClickable(
+                                                        onClick = {
+                                                            haptics.perform(ToraHapticKind.Tap)
+                                                            shiftReportMonth(-1)
+                                                        },
+                                                        haptic = IrisHaptic.Tick
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(34.dp)
+                                                        .glass(shapes.pill, GlassDefaults.toolbarButton())
+                                                        .clip(shapes.pill),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    IrisIcon(
+                                                        imageVector = SolarBoldDuotoneIcons.AltArrowLeft.vector,
+                                                        contentDescription = "이전 달",
+                                                        tint = colors.content,
+                                                        size = 18.dp
+                                                    )
+                                                }
+                                            }
                                             IrisText(
                                                 text = "${reportYear}년 ${reportMonth}월",
                                                 style = typo.numericTitle,
                                                 color = colors.content,
-                                                modifier = Modifier.padding(horizontal = spacing.xs)
+                                                modifier = Modifier.padding(horizontal = spacing.xxs)
                                             )
-                                            IrisIconButton(
-                                                icon = SolarBoldDuotoneIcons.ChevronRight.vector,
-                                                onClick = {
-                                                    haptics.perform(ToraHapticKind.Tap)
-                                                    shiftReportMonth(1)
-                                                },
-                                                contentDescription = "다음 달",
-                                                style = IconButtonStyle.Glass,
-                                                size = 34.dp
-                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(48.dp)
+                                                    .clip(shapes.pill)
+                                                    .irisClickable(
+                                                        onClick = {
+                                                            haptics.perform(ToraHapticKind.Tap)
+                                                            shiftReportMonth(1)
+                                                        },
+                                                        haptic = IrisHaptic.Tick
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(34.dp)
+                                                        .glass(shapes.pill, GlassDefaults.toolbarButton())
+                                                        .clip(shapes.pill),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    IrisIcon(
+                                                        imageVector = SolarBoldDuotoneIcons.ChevronRight.vector,
+                                                        contentDescription = "다음 달",
+                                                        tint = colors.content,
+                                                        size = 18.dp
+                                                    )
+                                                }
+                                            }
                                         }
 
                                         if (!isCurrentMonth) {
@@ -516,6 +571,21 @@ fun ArchiveStatsScreen(
                                                         val isToday = cell.dateKey == todayDateKey
                                                         val isPicked = selectedCalendarDateKey == cell.dateKey
                                                         val hasItems = cell.count > 0
+                                                        val cellDesc = buildString {
+                                                            append("${reportMonth}월 ${cell.dayOfMonth}일")
+                                                            if (hasItems) {
+                                                                append(", 배송 ${cell.count}건")
+                                                                if (cell.hasDelivered) append(", 배송완료 포함")
+                                                            } else {
+                                                                append(", 배송 없음")
+                                                            }
+                                                        }
+                                                        val cellState = when {
+                                                            isPicked && isToday -> "오늘, 선택됨"
+                                                            isPicked -> "선택됨"
+                                                            isToday -> "오늘"
+                                                            else -> ""
+                                                        }
                                                         Column(
                                                             modifier = Modifier
                                                                 .weight(1f)
@@ -533,6 +603,12 @@ fun ArchiveStatsScreen(
                                                                         Modifier.border(1.25.dp, colors.accent, shapes.xs)
                                                                     } else Modifier
                                                                 )
+                                                                .semantics(mergeDescendants = true) {
+                                                                    contentDescription = cellDesc
+                                                                    if (cellState.isNotEmpty()) stateDescription = cellState
+                                                                    selected = isPicked
+                                                                    if (hasItems || isPicked) role = Role.Button
+                                                                }
                                                                 .toraPressable(
                                                                     onClick = if (hasItems || isPicked) {
                                                                         { selectedCalendarDateKey = if (isPicked) null else cell.dateKey }
@@ -697,6 +773,12 @@ fun ArchiveStatsScreen(
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .clip(shapes.xs)
+                                                        .semantics(mergeDescendants = true) {
+                                                            contentDescription = "${bucket.monthLabel} 배송 ${bucket.count}건"
+                                                            if (isSelectedMonth) stateDescription = "현재 선택된 월"
+                                                            selected = isSelectedMonth
+                                                            role = Role.Button
+                                                        }
                                                         .toraPressable(
                                                             onClick = {
                                                                 val y = bucket.yearMonthKey.substringBefore('-').toIntOrNull()
@@ -754,6 +836,11 @@ fun ArchiveStatsScreen(
                                         .sortedByDescending { it.value.size }
                                         .take(4)
                                 }
+                                val avgHoursByCarrier = remember(allShipments, topCarriers) {
+                                    topCarriers.associate { (carrierId, _) ->
+                                        carrierId to DeliveryIntelligence.computeAverageDeliveryHours(allShipments, carrierId)
+                                    }
+                                }
                                 val maxCarrierCount = (topCarriers.maxOfOrNull { it.value.size } ?: 1).coerceAtLeast(1)
                                 val topSenders = remember(allShipments) {
                                     DeliveryIntelligence.computeTopSenders(allShipments, limit = 5)
@@ -774,7 +861,7 @@ fun ArchiveStatsScreen(
                                         topCarriers.forEachIndexed { idx, (carrierId, records) ->
                                             val carrier = KoreanCarrierCatalog.findById(carrierId)
                                             val name = carrier?.shortName ?: carrierId
-                                            val avgHours = DeliveryIntelligence.computeAverageDeliveryHours(allShipments, carrierId)
+                                            val avgHours = avgHoursByCarrier[carrierId]
                                             val ratio = (records.size.toFloat() / maxCarrierCount.toFloat()).coerceIn(0.12f, 1f)
                                             val barColor = if (idx == 0) colors.accent else colors.contentTertiary
 

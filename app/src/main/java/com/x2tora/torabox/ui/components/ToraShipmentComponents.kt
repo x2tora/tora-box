@@ -35,7 +35,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -62,12 +66,12 @@ import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
 import com.x2tora.torabox.ui.theme.iris.ToraSurfaceCard
 import com.x2tora.torabox.ui.theme.iris.rememberToraHaptics
 import com.x2tora.torabox.ui.theme.iris.tabular
-import dev.irisui.buttons.IconButtonStyle
-import dev.irisui.buttons.IrisIconButton
 import dev.irisui.buttons.IrisPrimaryButton
 import dev.irisui.buttons.IrisSecondaryButton
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
+import dev.irisui.effects.IrisHaptic
+import dev.irisui.effects.irisClickable
 import dev.irisui.inputs.IrisCheckbox
 import dev.irisui.popups.IrisDialog
 import dev.irisui.popups.IrisMenuDivider
@@ -281,11 +285,28 @@ fun ShipmentSummaryCard(
         }
     }
 
+    val cardCustomActions = buildList {
+        if (!selectionMode) {
+            if (onTogglePin != null) {
+                add(CustomAccessibilityAction(if (shipment.isPinned) "고정 해제" else "상단 고정") { onTogglePin(); true })
+            }
+            if (onToggleArchive != null) {
+                add(CustomAccessibilityAction(archiveActionLabel) { onToggleArchive(); true })
+            }
+            if (onDelete != null) {
+                add(CustomAccessibilityAction("삭제") { onDelete(); true })
+            }
+        }
+    }
+
     ToraSurfaceCard(
         modifier = modifier
             .fillMaxWidth()
-            .semantics(mergeDescendants = true) {
+            .semantics {
                 contentDescription = cardAccessibilityLabel
+                if (cardCustomActions.isNotEmpty()) {
+                    customActions = cardCustomActions
+                }
             },
         selected = selectionMode && isSelected,
         selectedAccent = colors.accent,
@@ -373,7 +394,7 @@ fun ShipmentSummaryCard(
                         Box(
                             modifier = Modifier
                                 .clip(shapes.pill)
-                                .clickable {
+                                .clickable(role = Role.Button) {
                                     clipboardManager.setText(AnnotatedString(shipment.waybillNumber))
                                     haptics.perform(ToraHapticKind.Confirm)
                                     copiedFeedback = true
@@ -472,14 +493,23 @@ fun ShipmentSummaryCard(
                                 }
                             }
                         ) {
-                            IrisIconButton(
-                                icon = SolarBoldDuotoneIcons.MoreVert.vector,
-                                onClick = { showQuickMenu = true },
-                                contentDescription = "추가 작업",
-                                style = IconButtonStyle.Plain,
-                                size = 30.dp,
-                                tint = colors.contentSecondary
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .irisClickable(
+                                        onClick = { showQuickMenu = true },
+                                        haptic = IrisHaptic.Tick
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                ToraMonoIcon(
+                                    icon = SolarBoldDuotoneIcons.MoreVert,
+                                    contentDescription = "추가 작업",
+                                    tint = colors.contentSecondary,
+                                    size = 20.dp
+                                )
+                            }
                         }
                     }
                 }
@@ -605,6 +635,14 @@ fun SwipeableShipmentCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(shapes.lg)
+            .semantics {
+                if (enabled) {
+                    customActions = listOf(
+                        CustomAccessibilityAction(rightActionLabel) { onSwipeRight(); true },
+                        CustomAccessibilityAction(leftActionLabel) { onSwipeLeft(); true }
+                    )
+                }
+            }
     ) {
         if (swipeDir > 0) {
             Box(

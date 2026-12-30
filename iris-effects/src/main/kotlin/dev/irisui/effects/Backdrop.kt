@@ -6,13 +6,13 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
@@ -27,7 +27,10 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.layer.CompositingStrategy as LayerCompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -42,6 +45,7 @@ import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.irisui.core.IrisTheme
 import kotlin.math.ceil
@@ -50,63 +54,65 @@ import kotlin.math.ceil
  * The content that glass surfaces blur. Mark the page content with [backdropSource] and put the
  * glass surfaces next to it (as siblings that are drawn later), never inside it.
  */
-private object BackdropRecordingGuard {
-    var depth: Int = 0
-}
-
 @Stable
-class Backdrop internal constructor(internal val layer: GraphicsLayer) {
+class Backdrop internal constructor(
+    internal val layer: GraphicsLayer,
+    internal val isModal: Boolean = false,
+) {
     internal var sourcePosition: Offset by mutableStateOf(Offset.Zero)
-    internal var sourceNode: BackdropSourceNode? = null
-    internal var recordedSize: IntSize = IntSize.Zero
-    private val consumers = LinkedHashSet<GlassNode>()
 
-    internal val hasActiveConsumers: Boolean get() = consumers.isNotEmpty()
+    /** Bumped whenever the source was drawn, so glass nodes that live in their own layer redraw. */
+    internal var version: Int by mutableIntStateOf(0)
+    internal var readerCount: Int by mutableIntStateOf(0)
+    internal var scale: Float = 1f
+    private var counter = 0
 
-    internal fun registerConsumer(node: GlassNode) {
-        val wasEmpty = consumers.isEmpty()
-        consumers.add(node)
-        if (wasEmpty) {
-            sourceNode?.invalidateIfAttached()
-        }
+    internal fun addReader() {
+        readerCount += 1
     }
 
-    internal fun unregisterConsumer(node: GlassNode) {
-        consumers.remove(node)
+    internal fun removeReader() {
+        readerCount = (readerCount - 1).coerceAtLeast(0)
     }
 
-    internal fun notifyConsumers() {
-        for (consumer in consumers) {
-            consumer.invalidateFromBackdrop()
-        }
+    internal fun markDirty() {
+        counter += 1
+        version = counter
     }
 }
+
+private var backdropRecordingDepth = 0
 
 /**
  * Creates and remembers a [Backdrop]: mark the content to blur with [backdropSource] and draw glass surfaces above it with [glass].
  * `IrisApp` and the scaffolds do this for you.
  */
 @Composable
-fun rememberBackdrop(): Backdrop {
+fun rememberBackdrop(isModal: Boolean = false): Backdrop {
     val layer = rememberGraphicsLayer()
-    return remember(layer) { Backdrop(layer) }
+    return remember(layer, isModal) { Backdrop(layer, isModal) }
 }
 
 /** Backdrop that glass surfaces use when none is passed explicitly. Scaffolds provide it. */
 val LocalBackdrop = compositionLocalOf<Backdrop?> { null }
 
 /** Records this content into [backdrop] (and still draws it normally). */
-fun Modifier.backdropSource(backdrop: Backdrop): Modifier = this.then(BackdropSourceElement(backdrop))
+fun Modifier.backdropSource(
+    backdrop: Backdrop,
+    enabled: () -> Boolean = { true },
+    captureKey: (() -> Any?)? = null,
+): Modifier = this.then(BackdropSourceElement(backdrop, enabled, captureKey))
 
-private data class BackdropSourceElement(val backdrop: Backdrop) : ModifierNodeElement<BackdropSourceNode>() {
-    override fun create() = BackdropSourceNode(backdrop)
+private data class BackdropSourceElement(
+    val backdrop: Backdrop,
+    val enabled: () -> Boolean,
+    val captureKey: (() -> Any?)?,
+) : ModifierNodeElement<BackdropSourceNode>() {
+    override fun create() = BackdropSourceNode(backdrop, enabled, captureKey)
     override fun update(node: BackdropSourceNode) {
-        if (node.backdrop !== backdrop) {
-            if (node.backdrop.sourceNode === node) node.backdrop.sourceNode = null
-            node.backdrop = backdrop
-            if (node.isAttached) backdrop.sourceNode = node
-            node.invalidateIfAttached()
-        }
+        node.backdrop = backdrop
+        node.enabled = enabled
+        node.captureKey = captureKey
     }
 
     override fun InspectorInfo.inspectableProperties() {
@@ -114,51 +120,70 @@ private data class BackdropSourceElement(val backdrop: Backdrop) : ModifierNodeE
     }
 }
 
-internal class BackdropSourceNode(var backdrop: Backdrop) :
-    Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
+private class BackdropSourceNode(
+    var backdrop: Backdrop,
+    var enabled: () -> Boolean,
+    var captureKey: (() -> Any?)?,
+) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
 
-    override fun onAttach() {
-        backdrop.sourceNode = this
-    }
-
-    override fun onDetach() {
-        if (backdrop.sourceNode === this) backdrop.sourceNode = null
-    }
-
-    internal fun invalidateIfAttached() {
-        if (isAttached) invalidateDraw()
-    }
+    private var lastCaptureKey: Any? = null
+    private var lastCaptureW = 0
+    private var lastCaptureH = 0
+    private var hadReaders = false
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
-        val pos = coordinates.positionInRoot()
-        if (pos != backdrop.sourcePosition) {
-            backdrop.sourcePosition = pos
-        }
+        backdrop.sourcePosition = coordinates.positionInRoot()
     }
 
     override fun ContentDrawScope.draw() {
+        // Draw the content normally and record a second copy into the backdrop layer only when at
+        // least one glass reader is attached and we are not already inside an outer backdrop capture.
+        drawContent()
+        // Always read captureKey before early returns so Compose keeps observing snapshot changes.
+        val key = captureKey?.invoke()
+        val readers = backdrop.readerCount
+        if (readers <= 0) {
+            hadReaders = false
+            return
+        }
+        if (Build.VERSION.SDK_INT < 31 || backdropRecordingDepth > 0) return
         val w = size.width.toInt()
         val h = size.height.toInt()
-        if (Build.VERSION.SDK_INT < 31 || !backdrop.hasActiveConsumers || w <= 0 || h <= 0) {
-            drawContent()
-            return
-        }
-        if (BackdropRecordingGuard.depth > 0) {
-            drawContent()
-            return
-        }
-        val targetSize = IntSize(w, h)
-        BackdropRecordingGuard.depth += 1
-        try {
-            backdrop.layer.record(targetSize) {
-                this@draw.drawContent()
+        if (w <= 0 || h <= 0) return
+        val shouldRecord = if (captureKey != null) {
+            if (key == null) {
+                lastCaptureKey = null
+                false
+            } else {
+                !hadReaders || backdrop.version == 0 || key !== lastCaptureKey || w != lastCaptureW || h != lastCaptureH
             }
-            backdrop.recordedSize = targetSize
-        } finally {
-            BackdropRecordingGuard.depth -= 1
+        } else if (backdrop.isModal) {
+            !hadReaders || backdrop.version == 0 || w != lastCaptureW || h != lastCaptureH
+        } else {
+            enabled()
         }
-        drawLayer(backdrop.layer)
-        backdrop.notifyConsumers()
+        if (!shouldRecord) return
+        val captureScale = 0.5f
+        val bw = ceil(size.width * captureScale).toInt().coerceAtLeast(1)
+        val bh = ceil(size.height * captureScale).toInt().coerceAtLeast(1)
+        backdrop.layer.compositingStrategy = LayerCompositingStrategy.Offscreen
+        backdrop.scale = captureScale
+        backdropRecordingDepth++
+        try {
+            // DrawScope.record retargets this scope's canvas to the layer, so drawContent() lands in it.
+            backdrop.layer.record(IntSize(bw, bh)) {
+                withTransform({ scale(scaleX = captureScale, scaleY = captureScale, pivot = Offset.Zero) }) {
+                    this@draw.drawContent()
+                }
+            }
+        } finally {
+            backdropRecordingDepth--
+        }
+        lastCaptureKey = key
+        lastCaptureW = w
+        lastCaptureH = h
+        hadReaders = true
+        backdrop.markDirty()
     }
 }
 
@@ -345,16 +370,17 @@ private data class GlassElement(
 ) : ModifierNodeElement<GlassNode>() {
     override fun create() = GlassNode(backdrop, shape, style, enabled)
     override fun update(node: GlassNode) {
-        val oldBackdrop = node.backdrop
+        val backdropChanged = node.backdrop !== backdrop
         node.backdrop = backdrop
         node.shape = shape
         node.style = style
         node.enabled = enabled
-        if (node.isAttached && oldBackdrop !== backdrop) {
-            oldBackdrop?.unregisterConsumer(node)
-            backdrop?.registerConsumer(node)
+        if (backdropChanged) {
+            node.invalidateBackdropCache()
         }
-        node.invalidateOutlineCache()
+        if (node.isAttached) {
+            node.syncReaderRegistration(true)
+        }
         node.invalidateDraw()
     }
 
@@ -370,6 +396,7 @@ private data class GlassElement(
  * size, shape or colours change.
  */
 private class EdgeLight {
+    private var graphicsContext: GraphicsContext? = null
     private var layer: GraphicsLayer? = null
     private var lastSigma = -1f
     private var lastSize = IntSize.Zero
@@ -377,19 +404,19 @@ private class EdgeLight {
     private var lastShape: Shape? = null
 
     fun attach(context: GraphicsContext) {
-        layer = context.createGraphicsLayer()
+        graphicsContext = context
     }
 
     fun detach(context: GraphicsContext) {
         layer?.let { context.releaseGraphicsLayer(it) }
         layer = null
+        graphicsContext = null
         lastSigma = -1f
         lastKey = null
     }
 
     /** [colors] are the gradient colours from the top to the bottom edge, [positions] where they sit (0..1). */
     fun draw(scope: ContentDrawScope, path: Path, shape: Shape, sigmaPx: Float, colors: List<Color>, positions: List<Float>) {
-        val layer = layer ?: return
         with(scope) {
             val w = ceil(this.size.width).toInt()
             val h = ceil(this.size.height).toInt()
@@ -402,28 +429,43 @@ private class EdgeLight {
                 }
                 return
             }
-            val pad = ceil(sigmaPx * 3f).toInt() + 2
+            val layer = this@EdgeLight.layer ?: graphicsContext?.createGraphicsLayer()?.also {
+                it.compositingStrategy = LayerCompositingStrategy.Offscreen
+                this@EdgeLight.layer = it
+            } ?: return
+            val scale = when {
+                sigmaPx >= 20f -> 0.25f
+                sigmaPx >= 10f -> 0.5f
+                else -> 1f
+            }
+            val scaledSigmaPx = sigmaPx * scale
+            val scaledW = ceil(w * scale).toInt().coerceAtLeast(1)
+            val scaledH = ceil(h * scale).toInt().coerceAtLeast(1)
+            val scaledPad = ceil(scaledSigmaPx * 3f).toInt() + 2
             val newSize = IntSize(w, h)
             val newKey = colors to positions
             if (sigmaPx != lastSigma || newSize != lastSize || newKey != lastKey || shape != lastShape) {
                 if (sigmaPx != lastSigma) {
-                    layer.renderEffect = androidx.compose.ui.graphics.BlurEffect(sigmaPx, sigmaPx, androidx.compose.ui.graphics.TileMode.Decal)
+                    layer.renderEffect = androidx.compose.ui.graphics.BlurEffect(scaledSigmaPx, scaledSigmaPx, androidx.compose.ui.graphics.TileMode.Decal)
                 }
-                layer.record(IntSize(w + 2 * pad, h + 2 * pad)) {
-                    translate(pad.toFloat(), pad.toFloat()) {
-                        val outside = Path().apply {
-                            fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
-                            addRect(androidx.compose.ui.geometry.Rect(-pad * 2f, -pad * 2f, w + pad * 2f, h + pad * 2f))
-                            addPath(path)
+                layer.record(IntSize(scaledW + 2 * scaledPad, scaledH + 2 * scaledPad)) {
+                    translate(scaledPad.toFloat(), scaledPad.toFloat()) {
+                        scale(scale, scale, pivot = Offset.Zero) {
+                            val padUnscaled = scaledPad / scale
+                            val outside = Path().apply {
+                                fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+                                addRect(androidx.compose.ui.geometry.Rect(-padUnscaled * 2f, -padUnscaled * 2f, w + padUnscaled * 2f, h + padUnscaled * 2f))
+                                addPath(path)
+                            }
+                            drawPath(
+                                outside,
+                                Brush.verticalGradient(
+                                    colorStops = positions.indices.map { positions[it] to colors[it] }.toTypedArray(),
+                                    startY = 0f,
+                                    endY = h.toFloat(),
+                                ),
+                            )
                         }
-                        drawPath(
-                            outside,
-                            Brush.verticalGradient(
-                                colorStops = positions.indices.map { positions[it] to colors[it] }.toTypedArray(),
-                                startY = 0f,
-                                endY = h.toFloat(),
-                            ),
-                        )
                     }
                 }
                 lastSigma = sigmaPx
@@ -432,7 +474,12 @@ private class EdgeLight {
                 lastShape = shape
             }
             clipPath(path) {
-                translate(-pad.toFloat(), -pad.toFloat()) { drawLayer(layer) }
+                val inv = 1f / scale
+                translate(-scaledPad * inv, -scaledPad * inv) {
+                    scale(inv, inv, pivot = Offset.Zero) {
+                        drawLayer(layer)
+                    }
+                }
             }
         }
     }
@@ -443,23 +490,24 @@ private class EdgeLight {
  * under it). Only recorded again when something it depends on changes.
  */
 private class OuterLight {
+    private var graphicsContext: GraphicsContext? = null
     private var layer: GraphicsLayer? = null
     private var lastKey: Any? = null
     private var lastSigma = -1f
 
     fun attach(context: GraphicsContext) {
-        layer = context.createGraphicsLayer()
+        graphicsContext = context
     }
 
     fun detach(context: GraphicsContext) {
         layer?.let { context.releaseGraphicsLayer(it) }
         layer = null
+        graphicsContext = null
         lastKey = null
         lastSigma = -1f
     }
 
     fun draw(scope: ContentDrawScope, path: Path, shape: Shape, color: Color, offsetPx: Float, sigmaPx: Float) {
-        val layer = layer ?: return
         with(scope) {
             val w = ceil(this.size.width).toInt()
             val h = ceil(this.size.height).toInt()
@@ -468,25 +516,50 @@ private class OuterLight {
                 translate(top = offsetPx) { drawPath(path, color.copy(alpha = color.alpha * 0.6f)) }
                 return
             }
-            val pad = ceil(sigmaPx * 3f).toInt() + 2
-            val extra = ceil(offsetPx).toInt()
+            val layer = this@OuterLight.layer ?: graphicsContext?.createGraphicsLayer()?.also {
+                it.compositingStrategy = LayerCompositingStrategy.Offscreen
+                this@OuterLight.layer = it
+            } ?: return
+            val scale = when {
+                sigmaPx >= 20f -> 0.25f
+                sigmaPx >= 10f -> 0.5f
+                else -> 1f
+            }
+            val scaledSigmaPx = sigmaPx * scale
+            val scaledW = ceil(w * scale).toInt().coerceAtLeast(1)
+            val scaledH = ceil(h * scale).toInt().coerceAtLeast(1)
+            val scaledExtra = ceil(offsetPx * scale).toInt()
+            val scaledPad = ceil(scaledSigmaPx * 3f).toInt() + 2
             val key = listOf(IntSize(w, h), color, offsetPx, shape)
             if (key != lastKey || sigmaPx != lastSigma) {
                 if (sigmaPx != lastSigma) {
-                    layer.renderEffect = androidx.compose.ui.graphics.BlurEffect(sigmaPx, sigmaPx, androidx.compose.ui.graphics.TileMode.Decal)
+                    layer.renderEffect = if (scaledSigmaPx > 0f) {
+                        androidx.compose.ui.graphics.BlurEffect(scaledSigmaPx, scaledSigmaPx, androidx.compose.ui.graphics.TileMode.Decal)
+                    } else {
+                        null
+                    }
                 }
-                layer.record(IntSize(w + 2 * pad, h + extra + 2 * pad)) {
-                    translate(pad.toFloat(), pad + offsetPx) { drawPath(path, color) }
+                layer.record(IntSize(scaledW + 2 * scaledPad, scaledH + scaledExtra + 2 * scaledPad)) {
+                    translate(scaledPad.toFloat(), scaledPad + offsetPx * scale) {
+                        scale(scale, scale, pivot = Offset.Zero) {
+                            drawPath(path, color)
+                        }
+                    }
                 }
                 lastKey = key
                 lastSigma = sigmaPx
             }
-            translate(-pad.toFloat(), -pad.toFloat()) { drawLayer(layer) }
+            val inv = 1f / scale
+            translate(-scaledPad * inv, -scaledPad * inv) {
+                scale(inv, inv, pivot = Offset.Zero) {
+                    drawLayer(layer)
+                }
+            }
         }
     }
 }
 
-internal class GlassNode(
+private class GlassNode(
     var backdrop: Backdrop?,
     var shape: Shape,
     var style: GlassStyle,
@@ -497,20 +570,40 @@ internal class GlassNode(
     private val edgeLight = EdgeLight()
     private val bottomLight = EdgeLight()
     private val outerLight = OuterLight()
+    private var registeredBackdrop: Backdrop? = null
     private var appliedKey = Long.MIN_VALUE
     private var position = Offset.Zero
-    private var lastOutlineSize = Size.Unspecified
-    private var lastOutlineDir: LayoutDirection? = null
-    private var lastOutlineShape: Shape? = null
+
     private var cachedOutline: Outline? = null
     private var cachedPath: Path? = null
+    private var lastOutlineSize = Size.Unspecified
+    private var lastLayoutDirection: LayoutDirection? = null
+    private var lastOutlineShape: Shape? = null
 
-    internal fun invalidateOutlineCache() {
-        lastOutlineShape = null
+    private var cachedRimBrush: Brush? = null
+    private var lastRimHeight = -1f
+    private var lastRimHighlight = Color.Unspecified
+    private var lastRimShade = Color.Unspecified
+    private var lastRimReach = Dp.Unspecified
+
+    private var lastRecordedVersion = -1
+    private var lastRecordedOrigin = Offset.Unspecified
+    private var lastRecordedLayerSize = IntSize.Zero
+    private var lastRecordedFallback = Color.Unspecified
+    private var lastRecordedKey = Long.MIN_VALUE
+    private var lastRecordedBackdropScale = -1f
+
+    internal fun invalidateBackdropCache() {
+        lastRecordedVersion = -1
+        lastRecordedBackdropScale = -1f
     }
 
-    internal fun invalidateFromBackdrop() {
-        if (isAttached && enabled()) invalidateDraw()
+    internal fun syncReaderRegistration(attached: Boolean) {
+        val target = if (attached) backdrop else null
+        if (registeredBackdrop === target) return
+        registeredBackdrop?.removeReader()
+        registeredBackdrop = target
+        registeredBackdrop?.addReader()
     }
 
     override fun onAttach() {
@@ -519,11 +612,11 @@ internal class GlassNode(
         edgeLight.attach(context)
         bottomLight.attach(context)
         outerLight.attach(context)
-        backdrop?.registerConsumer(this)
+        syncReaderRegistration(true)
     }
 
     override fun onDetach() {
-        backdrop?.unregisterConsumer(this)
+        syncReaderRegistration(false)
         val context = requireGraphicsContext()
         blurLayer?.let { context.releaseGraphicsLayer(it) }
         edgeLight.detach(context)
@@ -531,9 +624,19 @@ internal class GlassNode(
         outerLight.detach(context)
         blurLayer = null
         appliedKey = Long.MIN_VALUE
-        lastOutlineShape = null
+        lastRecordedVersion = -1
+        lastRecordedOrigin = Offset.Unspecified
+        lastRecordedLayerSize = IntSize.Zero
+        lastRecordedFallback = Color.Unspecified
+        lastRecordedKey = Long.MIN_VALUE
+        lastRecordedBackdropScale = -1f
         cachedOutline = null
         cachedPath = null
+        lastOutlineSize = Size.Unspecified
+        lastLayoutDirection = null
+        lastOutlineShape = null
+        cachedRimBrush = null
+        lastRimHeight = -1f
     }
 
     private fun ContentDrawScope.drawEdgeGlow(path: Path, st: GlassStyle) {
@@ -566,19 +669,23 @@ internal class GlassNode(
         val currentShape = shape
         val outline: Outline
         val path: Path
-        if (lastOutlineSize == size && lastOutlineDir == layoutDirection && lastOutlineShape == currentShape &&
-            cachedOutline != null && cachedPath != null
+        val prevOutline = cachedOutline
+        val prevPath = cachedPath
+        if (prevOutline != null && prevPath != null &&
+            size == lastOutlineSize &&
+            layoutDirection == lastLayoutDirection &&
+            currentShape == lastOutlineShape
         ) {
-            outline = cachedOutline!!
-            path = cachedPath!!
+            outline = prevOutline
+            path = prevPath
         } else {
             outline = currentShape.createOutline(size, layoutDirection, this)
             path = outline.toPath()
-            lastOutlineSize = size
-            lastOutlineDir = layoutDirection
-            lastOutlineShape = currentShape
             cachedOutline = outline
             cachedPath = path
+            lastOutlineSize = size
+            lastLayoutDirection = layoutDirection
+            lastOutlineShape = currentShape
         }
         val st = style
         val material = st.material
@@ -590,30 +697,84 @@ internal class GlassNode(
         val b = backdrop
         val layer = blurLayer
         val wantsBlur = material != null || st.blur > 0.dp
-        if (b != null && layer != null && Build.VERSION.SDK_INT >= 31 && wantsBlur && b.recordedSize != IntSize.Zero) {
+        if (b != null && layer != null && Build.VERSION.SDK_INT >= 31 && wantsBlur) {
+            // Reading the version registers a draw dependency on the source.
+            val version = b.version
             val effective = material ?: GlassMaterial(st.blur, emptyList())
             val blurPx = effective.blur.toPx()
-            val key = effective.effectKey(requireDensity().density)
+            val targetScale = when {
+                blurPx >= 48f -> 0.25f
+                blurPx >= 24f -> 0.35f
+                blurPx >= 6f -> 0.5f
+                else -> 1f
+            }
+            layer.compositingStrategy = if (effective.sampleOutside) {
+                LayerCompositingStrategy.Offscreen
+            } else {
+                LayerCompositingStrategy.Auto
+            }
+            val bScale = b.scale.coerceAtLeast(0.1f)
+            val relScale = targetScale / bScale
+            val key = effective.effectKey(requireDensity().density) * 31L + targetScale.toBits().toLong()
             if (key != appliedKey) {
-                layer.renderEffect = effective.buildRenderEffect(blurPx)
+                layer.renderEffect = effective.buildRenderEffect(blurPx * targetScale)
                 appliedKey = key
             }
-            val w = ceil(size.width).toInt()
-            val h = ceil(size.height).toInt()
             val sourceOrigin = position - b.sourcePosition
             // View level glass blurs exactly the content behind the view and mirrors at its edges. Window level glass
             // (popup, dialog, sheet) is blurred by the compositor, which also sees the content around the panel, so
             // the layer holds a margin of three sigmas of it.
             val pad = if (effective.sampleOutside) ceil(blurPx * 3f).toInt() else 0
-            layer.record(IntSize(w + 2 * pad, h + 2 * pad)) {
-                drawRect(st.fallbackBackdrop)
-                translate(left = pad - sourceOrigin.x, top = pad - sourceOrigin.y) {
-                    drawLayer(b.layer)
+            val scaledPad = ceil(pad * targetScale).toInt()
+            val scaledW = ceil(size.width * targetScale).toInt().coerceAtLeast(1)
+            val scaledH = ceil(size.height * targetScale).toInt().coerceAtLeast(1)
+            val layerSize = IntSize(scaledW + 2 * scaledPad, scaledH + 2 * scaledPad)
+            if (version != lastRecordedVersion ||
+                sourceOrigin != lastRecordedOrigin ||
+                layerSize != lastRecordedLayerSize ||
+                st.fallbackBackdrop != lastRecordedFallback ||
+                key != lastRecordedKey ||
+                bScale != lastRecordedBackdropScale
+            ) {
+                layer.record(layerSize) {
+                    drawRect(st.fallbackBackdrop)
+                    if (version > 0) {
+                        val tx = scaledPad.toFloat() - sourceOrigin.x * targetScale
+                        val ty = scaledPad.toFloat() - sourceOrigin.y * targetScale
+                        if (relScale == 1f) {
+                            translate(left = tx, top = ty) {
+                                drawLayer(b.layer)
+                            }
+                        } else {
+                            withTransform({
+                                translate(left = tx, top = ty)
+                                scale(scaleX = relScale, scaleY = relScale, pivot = Offset.Zero)
+                            }) {
+                                drawLayer(b.layer)
+                            }
+                        }
+                    }
                 }
+                lastRecordedVersion = version
+                lastRecordedOrigin = sourceOrigin
+                lastRecordedLayerSize = layerSize
+                lastRecordedFallback = st.fallbackBackdrop
+                lastRecordedKey = key
+                lastRecordedBackdropScale = bScale
             }
             clipPath(path) {
-                translate(left = -pad.toFloat(), top = -pad.toFloat()) {
-                    drawLayer(layer)
+                if (targetScale == 1f) {
+                    translate(left = -scaledPad.toFloat(), top = -scaledPad.toFloat()) {
+                        drawLayer(layer)
+                    }
+                } else {
+                    val invScale = 1f / targetScale
+                    withTransform({
+                        translate(left = -scaledPad * invScale, top = -scaledPad * invScale)
+                        scale(scaleX = invScale, scaleY = invScale, pivot = Offset.Zero)
+                    }) {
+                        drawLayer(layer)
+                    }
                 }
             }
         } else if (material != null) {
@@ -629,18 +790,29 @@ internal class GlassNode(
 
         val rimW = st.rimWidth.toPx()
         if (rimW > 0f && (st.rimHighlight.alpha > 0f || st.rimShade.alpha > 0f)) {
-            val reach = if (st.rimReach == Dp.Unspecified) 0.3f else (st.rimReach.toPx() / size.height).coerceAtMost(0.5f)
+            val h = size.height
+            val rimBrush = cachedRimBrush?.takeIf {
+                h == lastRimHeight &&
+                    st.rimHighlight == lastRimHighlight &&
+                    st.rimShade == lastRimShade &&
+                    st.rimReach == lastRimReach
+            } ?: run {
+                val reach = if (st.rimReach == Dp.Unspecified) 0.3f else (st.rimReach.toPx() / h).coerceAtMost(0.5f)
+                Brush.verticalGradient(
+                    0f to st.rimHighlight,
+                    reach to st.rimHighlight.copy(alpha = 0f),
+                    1f - reach to st.rimShade.copy(alpha = 0f),
+                    1f to st.rimShade,
+                ).also {
+                    cachedRimBrush = it
+                    lastRimHeight = h
+                    lastRimHighlight = st.rimHighlight
+                    lastRimShade = st.rimShade
+                    lastRimReach = st.rimReach
+                }
+            }
             clipPath(path) {
-                drawOutline(
-                    outline,
-                    brush = Brush.verticalGradient(
-                        0f to st.rimHighlight,
-                        reach to st.rimHighlight.copy(alpha = 0f),
-                        1f - reach to st.rimShade.copy(alpha = 0f),
-                        1f to st.rimShade,
-                    ),
-                    style = Stroke(rimW * 2f),
-                )
+                drawOutline(outline, brush = rimBrush, style = Stroke(rimW * 2f))
             }
         }
 

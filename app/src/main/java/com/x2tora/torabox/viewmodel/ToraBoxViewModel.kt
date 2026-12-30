@@ -3,7 +3,6 @@ package com.x2tora.torabox.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.x2tora.torabox.BuildConfig
 import com.x2tora.torabox.data.LocalBackupSnapshot
 import com.x2tora.torabox.data.ToraBoxRepository
 import com.x2tora.torabox.domain.DeliveryIntelligence
@@ -22,11 +21,7 @@ import com.x2tora.torabox.model.ThemeOption
 import com.x2tora.torabox.model.ToraBoxDataState
 import com.x2tora.torabox.model.TrackingResult
 import com.x2tora.torabox.notification.LiveUpdateNotificationManager
-import com.x2tora.torabox.ui.components.AppUpdatePhase
 import com.x2tora.torabox.ui.components.AppUpdateUiState
-import com.x2tora.torabox.update.AppUpdater
-import com.x2tora.torabox.update.InstallLaunchOutcome
-import com.x2tora.torabox.update.UpdateCheckOutcome
 import com.x2tora.torabox.widget.ToraBoxWidgetUpdater
 import com.x2tora.torabox.worker.ShipmentSyncScheduler
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +35,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.File
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -50,8 +44,11 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
     private val persistenceMutex = Mutex()
     private val pendingPersistCount = AtomicInteger(0)
 
-    private val _state = MutableStateFlow(repo.load())
+    private val _state = MutableStateFlow(ToraBoxDataState())
     val state: StateFlow<ToraBoxDataState> = _state.asStateFlow()
+
+    private val _isLoaded = MutableStateFlow(false)
+    val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
     private val _refreshingIds = MutableStateFlow<Set<String>>(emptySet())
     val refreshingIds: StateFlow<Set<String>> = _refreshingIds.asStateFlow()
@@ -63,12 +60,15 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
     val isBiometricUnlocked: StateFlow<Boolean> = _isBiometricUnlocked.asStateFlow()
     private var lastBackgroundedEpochMs: Long = 0L
 
-    private val _updateUiState = MutableStateFlow(
-        AppUpdateUiState(currentVersionName = BuildConfig.VERSION_NAME)
+    private val updaterCoordinator = ToraUpdaterCoordinator(application, viewModelScope)
+    private val backupCoordinator = ToraBackupCoordinator(
+        application = application,
+        repo = repo,
+        currentState = { _state.value },
+        updateAndSave = ::updateAndSave
     )
-    val updateUiState: StateFlow<AppUpdateUiState> = _updateUiState.asStateFlow()
 
-    private var downloadedApkFile: File? = null
+    val updateUiState: StateFlow<AppUpdateUiState> = updaterCoordinator.updateUiState
 
     fun markBiometricUnlocked() {
         _isBiometricUnlocked.value = true
@@ -94,23 +94,33 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
     }
 
     init {
-        applyAutoArchiveIfNeeded()
-        val settings = _state.value.settings
-        ShipmentSyncScheduler.syncSchedule(
-            context = application,
-            enabled = settings.backgroundSyncEnabled,
-            intervalHours = settings.backgroundSyncIntervalHours
-        )
-        LiveUpdateNotificationManager.syncLiveUpdates(
-            context = application,
-            shipments = _state.value.shipments,
-            settings = settings
-        )
-        if (settings.autoRefreshOnLaunch && _state.value.shipments.isNotEmpty()) {
-            refreshAllActiveShipments(silent = true)
+        viewModelScope.launch(Dispatchers.IO) {
+            val loaded = persistenceMutex.withLock {
+                runCatching { repo.load() }.getOrDefault(ToraBoxDataState())
+            }
+            if (pendingPersistCount.get() == 0) {
+                _state.value = loaded
+            }
+            _isLoaded.value = true
+
+            applyAutoArchiveIfNeeded()
+            val settings = _state.value.settings
+            ShipmentSyncScheduler.syncSchedule(
+                context = application,
+                enabled = settings.backgroundSyncEnabled,
+                intervalHours = settings.backgroundSyncIntervalHours
+            )
+            LiveUpdateNotificationManager.syncLiveUpdates(
+                context = application,
+                shipments = _state.value.shipments,
+                settings = settings
+            )
+            if (settings.autoRefreshOnLaunch && _state.value.shipments.isNotEmpty()) {
+                refreshAllActiveShipments(silent = true)
+            }
+            updaterCoordinator.cleanupCache()
+            updaterCoordinator.checkForUpdate(manual = false)
         }
-        AppUpdater.cleanupCache(application)
-        checkForUpdate(manual = false)
     }
 
     private fun updateAndSave(transform: (ToraBoxDataState) -> ToraBoxDataState) {
@@ -474,11 +484,14 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
             val mapById = results.toMap()
             updateAndSave { prev ->
                 var localSuccess = 0
+                val avgHoursByCarrier = mutableMapOf<String, Double?>()
                 val nextShipments = prev.shipments.map { cur ->
                     val tr = mapById[cur.id]
                     if (tr != null) {
                         localSuccess++
-                        val avgHours = DeliveryIntelligence.computeAverageDeliveryHours(prev.shipments, tr.carrierId)
+                        val avgHours = avgHoursByCarrier.getOrPut(tr.carrierId) {
+                            DeliveryIntelligence.computeAverageDeliveryHours(prev.shipments, tr.carrierId)
+                        }
                         ShipmentMaintenance.applyTrackingResult(
                             base = cur,
                             tr = tr,
@@ -640,6 +653,7 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun reloadFromStorage() {
+        if (!_isLoaded.value) return
         viewModelScope.launch(Dispatchers.IO) {
             persistenceMutex.withLock {
                 if (pendingPersistCount.get() == 0) {
@@ -864,141 +878,37 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
         updateAndSave { prev -> prev.copy(settings = transform(prev.settings)) }
     }
 
-    fun exportBackupJson(includeSecrets: Boolean = false): String = repo.exportJson(_state.value, includeSecrets)
+    fun exportBackupJson(includeSecrets: Boolean = false): String =
+        backupCoordinator.exportBackupJson(includeSecrets)
 
-    fun listLocalSnapshots(): List<LocalBackupSnapshot> = repo.listLocalSnapshots()
+    fun listLocalSnapshots(): List<LocalBackupSnapshot> =
+        backupCoordinator.listLocalSnapshots()
 
-    fun createManualLocalSnapshot(): LocalBackupSnapshot? = repo.createManualLocalSnapshot(_state.value)
+    fun createManualLocalSnapshot(): LocalBackupSnapshot? =
+        backupCoordinator.createManualLocalSnapshot()
 
-    fun restoreLocalSnapshot(fileName: String): Result<Int> = runCatching {
-        val parsed = repo.readLocalSnapshot(fileName).getOrThrow()
-        updateAndSave { prev ->
-            parsed.copy(
-                settings = parsed.settings.copy(
-                    sweetTrackerApiKey = prev.settings.sweetTrackerApiKey,
-                    personalCustomsCode = prev.settings.personalCustomsCode
-                )
-            )
-        }
-        parsed.shipments.size
-    }
+    fun restoreLocalSnapshot(fileName: String): Result<Int> =
+        backupCoordinator.restoreLocalSnapshot(fileName)
 
-    fun previewBackupJson(raw: String): Result<ToraBoxDataState> = repo.parseBackupJson(raw)
+    fun previewBackupJson(raw: String): Result<ToraBoxDataState> =
+        backupCoordinator.previewBackupJson(raw)
 
-    fun importBackupJson(raw: String): Result<Unit> = runCatching {
-        val parsed = repo.parseBackupJson(raw).getOrThrow()
-        updateAndSave { prev ->
-            parsed.copy(
-                settings = parsed.settings.copy(
-                    sweetTrackerApiKey = parsed.settings.sweetTrackerApiKey.ifBlank { prev.settings.sweetTrackerApiKey },
-                    personalCustomsCode = parsed.settings.personalCustomsCode.ifBlank { prev.settings.personalCustomsCode }
-                )
-            )
-        }
-        ShipmentSyncScheduler.syncSchedule(
-            context = getApplication(),
-            enabled = parsed.settings.backgroundSyncEnabled,
-            intervalHours = parsed.settings.backgroundSyncIntervalHours
-        )
-    }
+    fun importBackupJson(raw: String): Result<Unit> =
+        backupCoordinator.importBackupJson(raw)
 
-    fun resetAllData() {
-        updateAndSave { prev -> repo.createResetState(prev.settings) }
-    }
+    fun resetAllData() = backupCoordinator.resetAllData()
 
     // === In-App GitHub Updater (x2tora/tora-box) ===
-    fun checkForUpdate(manual: Boolean = false, onFeedback: (String) -> Unit = {}) {
-        if (_updateUiState.value.isChecking) return
-        viewModelScope.launch {
-            _updateUiState.update { it.copy(isChecking = true) }
-            when (val outcome = AppUpdater.checkLatestRelease(BuildConfig.VERSION_NAME)) {
-                is UpdateCheckOutcome.UpdateAvailable -> {
-                    _updateUiState.update {
-                        it.copy(
-                            isChecking = false,
-                            showDialog = true,
-                            phase = AppUpdatePhase.Available(outcome.release),
-                            lastStatusNote = "새 버전 v${outcome.release.versionName}"
-                        )
-                    }
-                }
-                is UpdateCheckOutcome.UpToDate -> {
-                    _updateUiState.update {
-                        it.copy(
-                            isChecking = false,
-                            lastStatusNote = "최신 버전입니다"
-                        )
-                    }
-                    if (manual) onFeedback("현재 최신 버전(v${BuildConfig.VERSION_NAME})을 사용 중입니다")
-                }
-                is UpdateCheckOutcome.Failed -> {
-                    _updateUiState.update {
-                        it.copy(
-                            isChecking = false,
-                            lastStatusNote = outcome.message
-                        )
-                    }
-                    if (manual) onFeedback(outcome.message)
-                }
-            }
-        }
-    }
+    fun checkForUpdate(manual: Boolean = false, onFeedback: (String) -> Unit = {}) =
+        updaterCoordinator.checkForUpdate(manual, onFeedback)
 
-    fun dismissUpdateDialog() {
-        _updateUiState.update { it.copy(showDialog = false) }
-    }
+    fun dismissUpdateDialog() = updaterCoordinator.dismissUpdateDialog()
 
-    fun startUpdateDownloadAndInstall() {
-        val release = when (val p = _updateUiState.value.phase) {
-            is AppUpdatePhase.Available -> p.release
-            is AppUpdatePhase.Error -> p.release ?: return
-            else -> return
-        }
-        val app = getApplication<Application>()
-        viewModelScope.launch {
-            _updateUiState.update {
-                it.copy(
-                    phase = AppUpdatePhase.Downloading(release, 0f, 0L, release.selectedAsset.sizeBytes)
-                )
-            }
-            val dl = AppUpdater.downloadApk(app, release.selectedAsset) { prog, down, total ->
-                _updateUiState.update {
-                    it.copy(phase = AppUpdatePhase.Downloading(release, prog, down, total))
-                }
-            }
-            dl.onSuccess { file ->
-                downloadedApkFile = file
-                val outcome = AppUpdater.launchApkInstaller(app, file)
-                val needsPerm = outcome == InstallLaunchOutcome.NEEDS_UNKNOWN_SOURCE_PERMISSION
-                _updateUiState.update {
-                    it.copy(phase = AppUpdatePhase.ReadyToInstall(release, needsPermission = needsPerm))
-                }
-            }.onFailure { err ->
-                _updateUiState.update {
-                    it.copy(phase = AppUpdatePhase.Error(release, err.message ?: "다운로드에 실패했습니다"))
-                }
-            }
-        }
-    }
+    fun startUpdateDownloadAndInstall() = updaterCoordinator.startUpdateDownloadAndInstall()
 
-    fun retryApkInstall() {
-        val file = downloadedApkFile ?: return
-        val app = getApplication<Application>()
-        val rel = (_updateUiState.value.phase as? AppUpdatePhase.ReadyToInstall)?.release ?: return
-        val outcome = AppUpdater.launchApkInstaller(app, file)
-        _updateUiState.update {
-            it.copy(
-                phase = AppUpdatePhase.ReadyToInstall(
-                    rel,
-                    needsPermission = outcome == InstallLaunchOutcome.NEEDS_UNKNOWN_SOURCE_PERMISSION
-                )
-            )
-        }
-    }
+    fun retryApkInstall() = updaterCoordinator.retryApkInstall()
 
-    fun openInstallUnknownSourcesSettings() {
-        AppUpdater.openInstallPermissionSettings(getApplication())
-    }
+    fun openInstallUnknownSourcesSettings() = updaterCoordinator.openInstallUnknownSourcesSettings()
 
     companion object {
         private const val BIOMETRIC_RELOCK_TIMEOUT_MS = 60_000L

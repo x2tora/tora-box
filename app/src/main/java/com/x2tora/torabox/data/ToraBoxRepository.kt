@@ -21,16 +21,23 @@ class ToraBoxRepository(context: Context) {
     private val appContext = context.applicationContext
     private val legacyJsonFile = File(appContext.filesDir, "torabox_data.json")
     private val emergencyJsonFile = File(appContext.filesDir, "torabox_data_emergency.json")
-    private val snapshotManager = LocalSnapshotBackupManager(File(appContext.filesDir, "auto_backups"))
+    private val backupDir = File(appContext.filesDir, "auto_backups")
+    private val snapshotManager: LocalSnapshotBackupManager
+        get() = getSnapshotManager(backupDir)
+    private val dbJson = Json {
+        prettyPrint = false
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
     private val json = Json {
         prettyPrint = true
         ignoreUnknownKeys = true
         encodeDefaults = true
     }
-    private val sqliteStore by lazy { ToraBoxSqliteStore(appContext, json) }
+    private val sqliteStore by lazy { ToraBoxSqliteStore.getInstance(appContext, dbJson) }
 
     fun load(): ToraBoxDataState = storeLock.withLock {
-        loadUnlocked(strictRead = false)
+        loadUnlocked(strictRead = false).state
     }
 
     fun save(state: ToraBoxDataState) = storeLock.withLock {
@@ -44,10 +51,14 @@ class ToraBoxRepository(context: Context) {
      */
     fun transact(transform: (ToraBoxDataState) -> ToraBoxDataState): ToraBoxDataState =
         storeLock.withLock {
-            val current = loadUnlocked(strictRead = true)
+            val loaded = loadUnlocked(strictRead = true)
+            val current = loaded.state
             val next = transform(current)
             if (next != current) {
-                saveUnlocked(next)
+                saveUnlocked(
+                    state = next,
+                    previous = if (loaded.fromSqlite) current else null
+                )
             }
             next
         }
@@ -84,15 +95,23 @@ class ToraBoxRepository(context: Context) {
         }
     }
 
-    private fun loadUnlocked(strictRead: Boolean): ToraBoxDataState {
+    private data class LoadedState(
+        val state: ToraBoxDataState,
+        val fromSqlite: Boolean
+    )
+
+    private fun loadUnlocked(strictRead: Boolean): LoadedState {
         val dbFile = appContext.getDatabasePath("torabox.db")
+        val walFile = File(dbFile.path + "-wal")
+        val dbLastModified = maxOf(dbFile.lastModified(), walFile.lastModified())
         val initializedResult = runCatching { sqliteStore.isInitialized() }
+        var fromSqlite = false
         val base = when {
             initializedResult.isSuccess && initializedResult.getOrThrow() -> {
                 val sqlResult = runCatching { sqliteStore.readState() }
                 val emergencyState = readJsonFileIfValid(emergencyJsonFile)
                 val emergencyIsNewer = emergencyState != null &&
-                    (!dbFile.exists() || emergencyJsonFile.lastModified() >= dbFile.lastModified())
+                    (!dbFile.exists() || emergencyJsonFile.lastModified() >= dbLastModified)
                 when {
                     sqlResult.isFailure -> {
                         emergencyState
@@ -105,12 +124,16 @@ class ToraBoxRepository(context: Context) {
                     }
                     emergencyIsNewer -> {
                         runCatching {
-                            sqliteStore.writeState(emergencyState!!)
+                            sqliteStore.writeState(emergencyState)
                             emergencyJsonFile.delete()
+                            fromSqlite = true
                         }
-                        emergencyState!!
+                        emergencyState
                     }
-                    else -> sqlResult.getOrThrow()
+                    else -> {
+                        fromSqlite = true
+                        sqlResult.getOrThrow()
+                    }
                 }
             }
             initializedResult.isSuccess -> {
@@ -128,6 +151,7 @@ class ToraBoxRepository(context: Context) {
                         )
                     )
                     if (emergencyJsonFile.exists()) emergencyJsonFile.delete()
+                    fromSqlite = true
                 }
                 migrated
             }
@@ -160,15 +184,18 @@ class ToraBoxRepository(context: Context) {
                 if (it.isNotBlank()) SecureVault.savePersonalCustomsCode(appContext, it)
             }
         }
-        return base.copy(
-            settings = base.settings.copy(
-                sweetTrackerApiKey = effectiveKey,
-                personalCustomsCode = effectivePccc
-            )
+        return LoadedState(
+            state = base.copy(
+                settings = base.settings.copy(
+                    sweetTrackerApiKey = effectiveKey,
+                    personalCustomsCode = effectivePccc
+                )
+            ),
+            fromSqlite = fromSqlite
         )
     }
 
-    private fun saveUnlocked(state: ToraBoxDataState) {
+    private fun saveUnlocked(state: ToraBoxDataState, previous: ToraBoxDataState? = null) {
         SecureVault.saveSweetTrackerApiKey(appContext, state.settings.sweetTrackerApiKey)
         SecureVault.savePersonalCustomsCode(appContext, state.settings.personalCustomsCode)
         ToraBoxNotificationListenerService.updateCaptureGate(
@@ -182,8 +209,21 @@ class ToraBoxRepository(context: Context) {
                 personalCustomsCode = ""
             )
         )
+        val sanitizedPrev = previous?.copy(
+            settings = previous.settings.copy(
+                sweetTrackerApiKey = "",
+                personalCustomsCode = ""
+            )
+        )
+        if (sanitizedPrev != null && sanitized == sanitizedPrev) {
+            return
+        }
         runCatching {
-            sqliteStore.writeState(sanitized)
+            if (sanitizedPrev != null) {
+                sqliteStore.writeStateDiff(sanitizedPrev, sanitized)
+            } else {
+                sqliteStore.writeState(sanitized)
+            }
             if (emergencyJsonFile.exists()) emergencyJsonFile.delete()
         }.onFailure {
             // Emergency fallback to atomic JSON file if SQLite write ever fails
@@ -196,6 +236,14 @@ class ToraBoxRepository(context: Context) {
 
     companion object {
         private val storeLock = ReentrantLock()
+        private val snapshotManagers = mutableMapOf<String, LocalSnapshotBackupManager>()
+
+        private fun getSnapshotManager(backupDir: File): LocalSnapshotBackupManager =
+            synchronized(snapshotManagers) {
+                snapshotManagers.getOrPut(backupDir.canonicalPath) {
+                    LocalSnapshotBackupManager(backupDir)
+                }
+            }
     }
 
     fun exportJson(state: ToraBoxDataState, includeSecrets: Boolean = false): String {

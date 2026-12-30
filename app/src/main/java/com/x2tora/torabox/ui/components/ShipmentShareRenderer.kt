@@ -9,6 +9,7 @@ import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,13 +30,16 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.core.content.res.ResourcesCompat
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.x2tora.torabox.R
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
+import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
 import dev.irisui.buttons.IrisPrimaryButton
 import dev.irisui.buttons.IrisSecondaryButton
 import dev.irisui.core.IrisText
@@ -43,10 +47,29 @@ import dev.irisui.core.IrisTheme
 import dev.irisui.effects.IrisHaptic
 import dev.irisui.effects.LocalColorOSHaptics
 import dev.irisui.popups.IrisDialogContainer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
 object ShipmentShareRenderer {
+
+    @Volatile
+    private var cachedWantedBase: Typeface? = null
+
+    private fun resolveWantedTypeface(context: Context, weight: Int): Typeface {
+        val base = cachedWantedBase ?: runCatching {
+            ResourcesCompat.getFont(context.applicationContext, R.font.wanted_sans_variable)
+        }.getOrNull()?.also { cachedWantedBase = it }
+        if (base != null) {
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                Typeface.create(base, weight, false)
+            } else {
+                Typeface.create(base, if (weight >= 600) Typeface.BOLD else Typeface.NORMAL)
+            }
+        }
+        return Typeface.create(Typeface.DEFAULT, if (weight >= 600) Typeface.BOLD else Typeface.NORMAL)
+    }
 
     fun renderShipmentShareCard(
         context: Context,
@@ -106,16 +129,19 @@ object ShipmentShareRenderer {
         canvas.drawRoundRect(cardRect, 54f, 54f, paint)
         paint.style = Paint.Style.FILL
 
+        val boldFace = resolveWantedTypeface(context, 700)
+        val regularFace = resolveWantedTypeface(context, 400)
+
         val brandPill = RectF(104f, 108f, 300f, 166f)
         paint.color = brandSoft
         canvas.drawRoundRect(brandPill, 29f, 29f, paint)
         paint.color = brandOnSoft
         paint.textSize = 28f
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        paint.typeface = boldFace
         canvas.drawText("토라박스", 132f, 147f, paint)
 
         paint.textSize = 30f
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        paint.typeface = boldFace
         val statusW = paint.measureText(statusText) + 56f
         val statusRect = RectF(width - 104f - statusW, 108f, width - 104f, 168f)
         paint.color = Color.argb(34, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
@@ -125,24 +151,24 @@ object ShipmentShareRenderer {
 
         paint.color = textPrimary
         paint.textSize = 48f
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        paint.typeface = boldFace
         val clippedTitle = if (titleText.length > 18) titleText.take(17) + "…" else titleText
         canvas.drawText(clippedTitle, 104f, 258f, paint)
 
         paint.color = textSecondary
         paint.textSize = 32f
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+        paint.typeface = regularFace
         canvas.drawText("$carrierShort  ·  ${shipment.waybillNumber}", 104f, 314f, paint)
 
         paint.color = accentColor
         paint.textSize = 30f
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        paint.typeface = boldFace
         canvas.drawText("${activeIdx + 1}/$totalSteps  ·  $activeStageName", 104f, 396f, paint)
 
         if (latest?.displayTime?.isNotBlank() == true) {
             paint.color = textMuted
             paint.textSize = 26f
-            paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+            paint.typeface = regularFace
             val tw = paint.measureText(latest.displayTime)
             canvas.drawText(latest.displayTime, width - 104f - tw, 396f, paint)
         }
@@ -199,7 +225,7 @@ object ShipmentShareRenderer {
         val clippedSummary = if (summaryLine.length > 34) summaryLine.take(33) + "…" else summaryLine
         paint.color = textSecondary
         paint.textSize = 29f
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+        paint.typeface = regularFace
         canvas.drawText(clippedSummary, 104f, 526f, paint)
 
         paint.color = textMuted
@@ -213,6 +239,30 @@ object ShipmentShareRenderer {
         }
         bitmap.recycle()
         return file
+    }
+
+    suspend fun shareShipmentCardImageAsync(
+        context: Context,
+        shipment: ShipmentRecord,
+        isDark: Boolean
+    ): Result<Unit> {
+        val appContext = context.applicationContext
+        val uriResult = withContext(Dispatchers.IO) {
+            runCatching {
+                val file = renderShipmentShareCard(appContext, shipment, isDark)
+                FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", file)
+            }
+        }
+        return withContext(Dispatchers.Main) {
+            uriResult.mapCatching { uri ->
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "image/png"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(intent, "배송 현황 이미지 카드 공유"))
+            }
+        }
     }
 
     fun shareShipmentCardImage(
@@ -260,7 +310,7 @@ fun QrCodeShareDialog(
     onCopied: () -> Unit = {}
 ) {
     val colors = IrisTheme.colors
-    val typo = IrisTheme.typography
+    val typo = ToraIrisTheme.typography
     val shapes = IrisTheme.shapes
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
@@ -287,7 +337,7 @@ fun QrCodeShareDialog(
         ) {
             IrisText(
                 text = "송장 QR 코드 공유",
-                style = typo.dialogTitle,
+                style = typo.titleLarge,
                 color = colors.content,
                 textAlign = TextAlign.Center
             )
@@ -319,7 +369,7 @@ fun QrCodeShareDialog(
             ) {
                 IrisText(
                     text = shipment.displayTitle(carrierShort),
-                    style = typo.headline,
+                    style = typo.titleMedium,
                     color = colors.content,
                     textAlign = TextAlign.Center
                 )

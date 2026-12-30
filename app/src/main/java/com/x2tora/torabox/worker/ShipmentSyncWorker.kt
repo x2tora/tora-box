@@ -1,6 +1,7 @@
 package com.x2tora.torabox.worker
 
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -9,6 +10,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.WorkRequest
 import androidx.work.WorkerParameters
 import com.x2tora.torabox.data.ToraBoxRepository
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
@@ -24,6 +26,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 class ShipmentSyncWorker(
@@ -57,12 +60,12 @@ class ShipmentSyncWorker(
         }
 
         val workerSemaphore = Semaphore(3)
-        val trackingMap = activeTargets.map { record ->
+        val trackingResults = activeTargets.map { record ->
             async {
                 workerSemaphore.withPermit {
                     val carrier = KoreanCarrierCatalog.findById(record.carrierId)
                         ?: return@withPermit record.id to null
-                    val tracking = ParcelTrackingEngine.track(
+                    val res = ParcelTrackingEngine.track(
                         carrier = carrier,
                         rawWaybill = record.waybillNumber,
                         sweetTrackerApiKey = settings.sweetTrackerApiKey,
@@ -70,11 +73,22 @@ class ShipmentSyncWorker(
                         appContext = applicationContext,
                         personalCustomsCode = settings.personalCustomsCode,
                         allowWebViewFallback = false
-                    ).getOrNull()
-                    record.id to tracking
+                    )
+                    record.id to res
                 }
             }
-        }.awaitAll().toMap()
+        }.awaitAll()
+
+        val successCount = trackingResults.count { it.second?.isSuccess == true }
+        val transientFailureCount = trackingResults.count { (_, res) ->
+            val err = res?.exceptionOrNull() ?: return@count false
+            isTransientNetworkError(err)
+        }
+        val trackingMap = trackingResults.associate { (id, res) -> id to res?.getOrNull() }
+
+        if (successCount == 0 && transientFailureCount > 0 && runAttemptCount < MAX_TRANSIENT_RETRIES) {
+            return@coroutineScope Result.retry()
+        }
 
         var phaseChanges: List<PhaseChangeNotice> = emptyList()
         var previousById: Map<String, com.x2tora.torabox.model.ShipmentRecord> = emptyMap()
@@ -117,6 +131,25 @@ class ShipmentSyncWorker(
         }
         Result.success()
     }
+
+    private fun isTransientNetworkError(error: Throwable): Boolean {
+        var cur: Throwable? = error
+        while (cur != null) {
+            if (cur is IOException) return true
+            val msg = cur.message.orEmpty()
+            if (TRANSIENT_MARKERS.any { msg.contains(it, ignoreCase = true) }) return true
+            cur = cur.cause
+        }
+        return false
+    }
+
+    companion object {
+        private const val MAX_TRANSIENT_RETRIES = 3
+        private val TRANSIENT_MARKERS = listOf(
+            "timeout", "timed out", "시간이 초과", "네트워크", "연결",
+            "502", "503", "504", "429", "unable to resolve host"
+        )
+    }
 }
 
 object ShipmentSyncScheduler {
@@ -132,9 +165,15 @@ object ShipmentSyncScheduler {
         val clampedHours = intervalHours.coerceIn(1, 24).toLong()
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
+            .setRequiresBatteryNotLow(true)
             .build()
         val request = PeriodicWorkRequestBuilder<ShipmentSyncWorker>(clampedHours, TimeUnit.HOURS)
             .setConstraints(constraints)
+            .setBackoffCriteria(
+                BackoffPolicy.EXPONENTIAL,
+                WorkRequest.MIN_BACKOFF_MILLIS,
+                TimeUnit.MILLISECONDS
+            )
             .build()
         workManager.enqueueUniquePeriodicWork(
             PERIODIC_WORK_NAME,
@@ -150,6 +189,11 @@ object ShipmentSyncScheduler {
             .build()
         val request = OneTimeWorkRequestBuilder<ShipmentSyncWorker>()
             .setConstraints(constraints)
+            .setBackoffCriteria(
+                BackoffPolicy.EXPONENTIAL,
+                WorkRequest.MIN_BACKOFF_MILLIS,
+                TimeUnit.MILLISECONDS
+            )
             .build()
         workManager.enqueueUniqueWork(
             IMMEDIATE_WORK_NAME,

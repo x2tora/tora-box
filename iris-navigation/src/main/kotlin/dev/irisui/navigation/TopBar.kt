@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,7 +46,7 @@ fun IrisTopBar(
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val hairlineColor = if (IrisTheme.colors.isDark) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.06f)
+    val hairlineColor = IrisTheme.colors.divider
     Row(
         modifier
             .fillMaxWidth()
@@ -97,6 +96,10 @@ fun IrisTopBar(
 
 /** Round glass back button for [IrisTopBar]. */
 @Composable
-fun IrisBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IrisIconButton(IrisIcons.Back, onClick, modifier, contentDescription = "Back")
+fun IrisBackButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    backContentDescription: String = "뒤로",
+) {
+    IrisIconButton(IrisIcons.Back, onClick, modifier, contentDescription = backContentDescription)
 }

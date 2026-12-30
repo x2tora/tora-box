@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
 import com.x2tora.torabox.model.ShipmentRecord
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -42,6 +44,29 @@ object ShipmentCsvExporter {
             sb.append(row).append('\n')
         }
         return sb.toString()
+    }
+
+    suspend fun exportAndShareCsvAsync(context: Context, shipments: List<ShipmentRecord>): Result<Unit> {
+        val appContext = context.applicationContext
+        val uriResult = withContext(Dispatchers.IO) {
+            runCatching {
+                val dateStamp = SimpleDateFormat("yyyyMMdd", Locale.KOREA).format(Date())
+                val dir = File(appContext.cacheDir, "exports").apply { mkdirs() }
+                val file = File(dir, "torabox_shipments_$dateStamp.csv")
+                file.writeText(buildCsvContent(shipments), Charsets.UTF_8)
+                FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", file)
+            }
+        }
+        return withContext(Dispatchers.Main) {
+            uriResult.mapCatching { uri ->
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/csv"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(intent, "배송 내역 CSV 내보내기"))
+            }
+        }
     }
 
     fun exportAndShareCsv(context: Context, shipments: List<ShipmentRecord>): Result<Unit> = runCatching {

@@ -89,7 +89,7 @@ fun AppUpdateDialog(
         ) {
             IrisText(
                 text = title,
-                style = IrisTheme.typography.dialogTitle,
+                style = typo.titleLarge,
                 color = colors.content,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()

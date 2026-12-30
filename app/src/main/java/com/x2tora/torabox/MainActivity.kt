@@ -61,6 +61,8 @@ class MainActivity : FragmentActivity() {
     private var pendingSharedText by mutableStateOf<String?>(null)
     private var pendingShipmentId by mutableStateOf<String?>(null)
     private var pendingShortcutAction by mutableStateOf<String?>(null)
+    @Volatile
+    private var isInitialStateLoaded: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -68,8 +70,10 @@ class MainActivity : FragmentActivity() {
         registerDynamicShortcuts()
         consumeIntent(intent)
         val splashDeadlineMs = SystemClock.elapsedRealtime() + if (savedInstanceState == null) 450L else 0L
+        val maxSplashWaitMs = SystemClock.elapsedRealtime() + 1_500L
         splashScreen.setKeepOnScreenCondition {
-            SystemClock.elapsedRealtime() < splashDeadlineMs
+            val now = SystemClock.elapsedRealtime()
+            now < splashDeadlineMs || (!isInitialStateLoaded && now < maxSplashWaitMs)
         }
         splashScreen.setOnExitAnimationListener { splashViewProvider ->
             val interpolator = DecelerateInterpolator(1.6f)
@@ -99,6 +103,10 @@ class MainActivity : FragmentActivity() {
         setContent {
             val viewModel: ToraBoxViewModel = viewModel()
             val state by viewModel.state.collectAsStateWithLifecycle()
+            val isLoaded by viewModel.isLoaded.collectAsStateWithLifecycle()
+            LaunchedEffect(isLoaded) {
+                if (isLoaded) isInitialStateLoaded = true
+            }
             val systemDark = isSystemInDarkTheme()
             val effectiveDark = when (state.settings.themeOption) {
                 ThemeOption.SYSTEM -> systemDark
@@ -146,7 +154,8 @@ class MainActivity : FragmentActivity() {
                     onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                 }
 
-                val needsLock = state.settings.biometricLockEnabled &&
+                val needsLock = isLoaded &&
+                    state.settings.biometricLockEnabled &&
                     !isUnlocked &&
                     BiometricAuthHelper.canAuthenticate(this@MainActivity)
 
@@ -160,7 +169,13 @@ class MainActivity : FragmentActivity() {
                     }
                 }
 
-                if (needsLock) {
+                if (!isLoaded) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(IrisTheme.colors.background)
+                    )
+                } else if (needsLock) {
                     val colors = IrisTheme.colors
                     val statusColors = ToraStatusTheme.colors
                     val typo = ToraIrisTheme.typography

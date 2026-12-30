@@ -58,9 +58,12 @@ object ShipmentMaintenance {
         nowEpochMs: Long = System.currentTimeMillis()
     ): Pair<List<ShipmentRecord>, List<PhaseChangeNotice>> {
         val phaseChanges = mutableListOf<PhaseChangeNotice>()
+        val avgHoursByCarrier = mutableMapOf<String, Double?>()
         val merged = latestShipments.map { current ->
             val result = trackingMap[current.id] ?: return@map current
-            val avgHours = DeliveryIntelligence.computeAverageDeliveryHours(latestShipments, result.carrierId)
+            val avgHours = avgHoursByCarrier.getOrPut(result.carrierId) {
+                DeliveryIntelligence.computeAverageDeliveryHours(latestShipments, result.carrierId)
+            }
             val updated = applyTrackingResult(
                 base = current,
                 tr = result,
