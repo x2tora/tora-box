@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
@@ -48,6 +50,32 @@ internal fun buildToraVector(
             pathData = nodes,
             pathFillType = if (p.evenOdd) PathFillType.EvenOdd else PathFillType.NonZero,
             fill = SolidColor(Color.Black)
+        )
+    }
+    return builder.build()
+}
+
+internal fun buildSolarLinearVector(
+    name: String,
+    paths: List<String>,
+    strokeWidth: Float = 1.65f,
+    viewportSize: Float = 24f
+): ImageVector {
+    val builder = ImageVector.Builder(
+        name = name,
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = viewportSize,
+        viewportHeight = viewportSize
+    )
+    paths.forEach { d ->
+        builder.addPath(
+            pathData = PathParser().parsePathString(d).toNodes(),
+            fill = null,
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = strokeWidth,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
         )
     }
     return builder.build()

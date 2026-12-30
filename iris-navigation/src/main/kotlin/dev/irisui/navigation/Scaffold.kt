@@ -61,6 +61,8 @@ fun IrisScaffold(
     floatingActionButton: (@Composable () -> Unit)? = null,
     /** Put the round button centered above the pill (Clock style) instead of beside it (Notes style). */
     fabAbovePill: Boolean = false,
+    /** Dock bottomBar edge-to-edge at the bottom without floating pill margins/insets. */
+    dockedBottomBar: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val colors = IrisTheme.colors
@@ -70,7 +72,11 @@ fun IrisScaffold(
     val topBarHeight = if (topBar != null) IrisTopBarDefaults.Height else 0.dp
     val hasBottom = bottomBar != null || floatingActionButton != null
     val fabAbove = fabAbovePill && floatingActionButton != null && bottomBar != null
-    val bottomArea = if (hasBottom) 66.dp + 16.dp + 16.dp + (if (fabAbove) 64.dp else 0.dp) else 0.dp
+    val bottomArea = when {
+        !hasBottom -> 0.dp
+        dockedBottomBar -> 96.dp
+        else -> 66.dp + 16.dp + 16.dp + (if (fabAbove) 64.dp else 0.dp)
+    }
 
     Box(modifier.fillMaxSize().background(colors.background)) {
         // The background lives inside the source so the blurred copy is opaque and fully covers
@@ -92,13 +98,18 @@ fun IrisScaffold(
             }
 
             if (hasBottom) {
-                Box(
+                val bottomContainerModifier = if (dockedBottomBar) {
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                } else {
                     Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                ) {
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                }
+                Box(bottomContainerModifier) {
                     if (fabAbove) {
                         Column(
                             Modifier.fillMaxWidth(),
@@ -264,6 +275,7 @@ fun IrisLargeTitleScaffold(
     bottomBar: (@Composable () -> Unit)? = null,
     floatingActionButton: (@Composable () -> Unit)? = null,
     fabAbovePill: Boolean = false,
+    dockedBottomBar: Boolean = false,
     titleCollapse: TitleCollapse = TitleCollapse.Fade,
     content: @Composable LargeTitleScope.(PaddingValues) -> Unit,
 ) {
@@ -296,6 +308,7 @@ fun IrisLargeTitleScaffold(
         bottomBar = bottomBar,
         floatingActionButton = floatingActionButton,
         fabAbovePill = fabAbovePill,
+        dockedBottomBar = dockedBottomBar,
         content = { padding -> scope.content(padding) },
     )
 }

@@ -381,7 +381,7 @@ fun MainScaffoldScreen(
                 .windowInsetsPadding(
                     WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom)
                 )
-                .padding(bottom = 84.dp)
+                .padding(bottom = 112.dp)
         )
     }
 }
@@ -491,10 +491,27 @@ private fun MainTabsHost(
     val archivedCount = remember(state.shipments) { state.shipments.count { it.isArchived } }
     val navItems = remember(outForDeliveryCount) {
         listOf(
-            NavItem("배송", SolarBoldDuotoneIcons.ParcelBox.vector, badgeCount = outForDeliveryCount),
-            NavItem("분석기", SolarBoldDuotoneIcons.SmsParse.vector),
-            NavItem("보관함", SolarBoldDuotoneIcons.ArchiveBox.vector),
-            NavItem("리포트", SolarBoldDuotoneIcons.Notes.vector)
+            NavItem(
+                label = "배송",
+                icon = SolarBoldDuotoneIcons.ParcelBoxLinear,
+                selectedIcon = SolarBoldDuotoneIcons.ParcelBox.vector,
+                badgeCount = outForDeliveryCount
+            ),
+            NavItem(
+                label = "분석기",
+                icon = SolarBoldDuotoneIcons.SmsParseLinear,
+                selectedIcon = SolarBoldDuotoneIcons.SmsParse.vector
+            ),
+            NavItem(
+                label = "보관함",
+                icon = SolarBoldDuotoneIcons.ArchiveBoxLinear,
+                selectedIcon = SolarBoldDuotoneIcons.ArchiveBox.vector
+            ),
+            NavItem(
+                label = "리포트",
+                icon = SolarBoldDuotoneIcons.NotesLinear,
+                selectedIcon = SolarBoldDuotoneIcons.Notes.vector
+            )
         )
     }
     val activeListState = when (selectedTab) {
@@ -530,6 +547,7 @@ private fun MainTabsHost(
         title = activeTitle,
         subtitle = activeSubtitle,
         scrollOffset = activeListState.titleScrollOffset(),
+        dockedBottomBar = !(isSelectionMode && (selectedTab == 0 || selectedTab == 2)),
         navigationIcon = if (isSelectionMode) {
             {
                 IrisIconButton(
@@ -668,7 +686,6 @@ private fun MainTabsHost(
                     IrisBottomNavPill(
                         items = navItems,
                         selectedIndex = selectedTab,
-                        modifier = Modifier.widthIn(max = 344.dp),
                         centerAction = NavCenterAction(
                             onClick = {
                                 focusManager.clearFocus()
@@ -902,7 +919,8 @@ private fun MainTabsHost(
     IrisBottomSheet(
         visible = showQuickAddSheet,
         onDismissRequest = { showQuickAddSheet = false },
-        showHandle = true
+        showHandle = true,
+        floatingCard = true
     ) {
         Column(
             modifier = Modifier
@@ -1074,7 +1092,7 @@ private fun MainTabsHost(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = spacing.md, vertical = spacing.xxs),
+                    .padding(horizontal = spacing.sm, vertical = spacing.xxs),
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 IrisSecondaryButton(

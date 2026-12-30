@@ -51,6 +51,49 @@ object SolarBoldDuotoneIcons {
     val Warning: ToraIconSpec by lazy { buildWarning() }
     val MoreVert: ToraIconSpec by lazy { buildMoreVert() }
     val ParcelBox: ToraIconSpec by lazy { buildParcelBox() }
+    val ParcelBoxLinear by lazy {
+        buildSolarLinearVector(
+            name = "ParcelBoxLinear",
+            paths = listOf(
+                "M12 21.95C11.39 21.95 10.78 21.74 9.57 21.1L5.22 18.81C3.28 17.79 2.31 17.28 2.15 16.09C2 15.63 2 14.96 2 13.6V10.4C2 9.04 2 8.37 2.15 7.91C2.31 6.72 3.28 6.21 5.22 5.19L9.57 2.9C10.78 2.26 11.39 2.05 12 2.05C12.61 2.05 13.22 2.26 14.43 2.9L18.78 5.19C20.72 6.21 21.69 6.72 21.85 7.91C22 8.37 22 9.04 22 10.4V13.6C22 14.96 22 15.63 21.85 16.09C21.69 17.28 20.72 17.79 18.78 18.81L14.43 21.1C13.22 21.74 12.61 21.95 12 21.95Z",
+                "M3.1 7.4L12 12L20.9 7.4",
+                "M12 12V21.7",
+                "M7.4 4.3L16.4 9.1V12.5"
+            )
+        )
+    }
+    val SmsParseLinear by lazy {
+        buildSolarLinearVector(
+            name = "SmsParseLinear",
+            paths = listOf(
+                "M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 13.5997 2.37562 15.1116 3.04346 16.4525C3.22094 16.8088 3.28001 17.2161 3.17712 17.6006L2.58151 19.8267C2.32295 20.793 3.20701 21.677 4.17335 21.4185L6.39939 20.8229C6.78393 20.72 7.19121 20.7791 7.54753 20.9565C8.88837 21.6244 10.4003 22 12 22Z",
+                "M8 12H8.01",
+                "M12 12H12.01",
+                "M16 12H16.01"
+            )
+        )
+    }
+    val ArchiveBoxLinear by lazy {
+        buildSolarLinearVector(
+            name = "ArchiveBoxLinear",
+            paths = listOf(
+                "M3.5 3H20.5C21.33 3 22 3.67 22 4.5V6C22 6.83 21.33 7.5 20.5 7.5H3.5C2.67 7.5 2 6.83 2 6V4.5C2 3.67 2.67 3 3.5 3Z",
+                "M4 7.5V14.5C4 18.09 4 19.88 5.17 20.94C6.34 22 8.23 22 12 22C15.77 22 17.66 22 18.83 20.94C20 19.88 20 18.09 20 14.5V7.5",
+                "M9.5 12H14.5"
+            )
+        )
+    }
+    val NotesLinear by lazy {
+        buildSolarLinearVector(
+            name = "NotesLinear",
+            paths = listOf(
+                "M3 10C3 6.22876 3 4.34315 4.17157 3.17157C5.34315 2 7.22876 2 11 2H13C16.7712 2 18.6569 2 19.8284 3.17157C21 4.34315 21 6.22876 21 10V14C21 17.7712 21 19.6569 19.8284 20.8284C18.6569 22 16.7712 22 13 22H11C7.22876 22 5.34315 22 4.17157 20.8284C3 19.6569 3 17.7712 3 14V10Z",
+                "M8 8H16",
+                "M8 12H16",
+                "M8 16H13"
+            )
+        )
+    }
     val BoxMinimal: ToraIconSpec by lazy { buildBoxMinimal() }
     val DeliveryTruck: ToraIconSpec by lazy { buildDeliveryTruck() }
     val HubWarehouse: ToraIconSpec by lazy { buildHubWarehouse() }
