@@ -30,8 +30,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.R
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.model.CarrierCategory
 import com.x2tora.torabox.model.CarrierInfo
@@ -285,14 +287,26 @@ private fun CarrierDirectoryCard(
                         color = colors.contentSecondary
                     )
                 }
+                val badgeText = when {
+                    carrier.supportsDirectQuery -> stringResource(R.string.carrier_badge_direct)
+                    !carrier.trackerDeliveryId.isNullOrBlank() -> stringResource(R.string.carrier_badge_api_fallback)
+                    carrier.trackingUrlTemplate.isNotBlank() -> stringResource(R.string.carrier_badge_web_fallback)
+                    else -> stringResource(R.string.carrier_badge_sweettracker)
+                }
+                val badgeBg = when {
+                    carrier.supportsDirectQuery -> statusColors.delivered.copy(alpha = 0.14f)
+                    !carrier.trackerDeliveryId.isNullOrBlank() -> statusColors.transit.copy(alpha = 0.14f)
+                    else -> colors.surfaceVariant
+                }
+                val badgeFg = when {
+                    carrier.supportsDirectQuery -> statusColors.delivered
+                    !carrier.trackerDeliveryId.isNullOrBlank() -> statusColors.transit
+                    else -> colors.contentSecondary
+                }
                 ToraStatusPill(
-                    text = if (carrier.supportsDirectQuery) "직접조회" else "통합지원",
-                    backgroundColor = if (carrier.supportsDirectQuery) {
-                        statusColors.delivered.copy(alpha = 0.14f)
-                    } else colors.surfaceVariant,
-                    contentColor = if (carrier.supportsDirectQuery) {
-                        statusColors.delivered
-                    } else colors.contentSecondary
+                    text = badgeText,
+                    backgroundColor = badgeBg,
+                    contentColor = badgeFg
                 )
             }
 

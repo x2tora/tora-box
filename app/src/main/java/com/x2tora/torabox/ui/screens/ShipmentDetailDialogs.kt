@@ -14,9 +14,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.R
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
+import com.x2tora.torabox.domain.WaybillDetector
 import com.x2tora.torabox.model.CarrierInfo
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
@@ -233,31 +236,88 @@ internal fun ShipmentEditDialog(
     visible: Boolean,
     shipment: ShipmentRecord,
     onDismiss: () -> Unit,
-    onSave: (ShipmentRecord) -> Unit
+    onSave: (updated: ShipmentRecord, carrierOrWaybillChanged: Boolean) -> Unit
 ) {
+    val colors = IrisTheme.colors
+    val statusColors = ToraStatusTheme.colors
+    val typo = ToraIrisTheme.typography
+
+    var carrierId by remember(visible, shipment.id) { mutableStateOf(shipment.carrierId) }
+    var waybillText by remember(visible, shipment.id) { mutableStateOf(shipment.waybillNumber) }
     var aliasText by remember(visible, shipment.id) { mutableStateOf(shipment.customTitle) }
     var itemText by remember(visible, shipment.id) { mutableStateOf(shipment.itemName) }
     var senderText by remember(visible, shipment.id) { mutableStateOf(shipment.senderName) }
     var memoText by remember(visible, shipment.id) { mutableStateOf(shipment.memo) }
+    var showCarrierPicker by remember(visible, shipment.id) { mutableStateOf(false) }
+
+    val normalizedWaybill = remember(waybillText) { WaybillDetector.normalizeWaybill(waybillText) }
+    val isWaybillValid = normalizedWaybill.length >= 6 && normalizedWaybill.any(Char::isDigit)
+    val selectedCarrier = remember(carrierId) { KoreanCarrierCatalog.findById(carrierId) }
+    val originalNormalizedWaybill = remember(shipment.waybillNumber) {
+        WaybillDetector.normalizeWaybill(shipment.waybillNumber)
+    }
+    val pendingStatusLabel = stringResource(R.string.detail_edit_status_pending)
 
     IrisDialog(
-        visible = visible,
+        visible = visible && !showCarrierPicker,
         onDismissRequest = onDismiss,
-        title = "배송 정보 편집",
-        confirmText = "저장",
-        dismissText = "취소",
+        title = stringResource(R.string.detail_edit_title),
+        confirmText = stringResource(R.string.action_save),
+        dismissText = stringResource(R.string.action_cancel),
+        confirmEnabled = isWaybillValid,
         onConfirm = {
-            onSave(
+            if (!isWaybillValid) return@IrisDialog
+            val carrierChanged = carrierId != shipment.carrierId
+            val waybillChanged = normalizedWaybill != originalNormalizedWaybill
+            val needsRetrack = carrierChanged || waybillChanged
+            val updated = if (needsRetrack) {
+                shipment.copy(
+                    carrierId = carrierId,
+                    waybillNumber = normalizedWaybill,
+                    customTitle = aliasText.trim(),
+                    itemName = itemText.trim(),
+                    senderName = senderText.trim(),
+                    memo = memoText.trim(),
+                    iconKey = if (carrierChanged) (selectedCarrier?.iconKey ?: shipment.iconKey) else shipment.iconKey,
+                    colorHex = if (carrierChanged) (selectedCarrier?.accentColorHex ?: shipment.colorHex) else shipment.colorHex,
+                    currentStatusLabel = pendingStatusLabel,
+                    currentPhase = StandardDeliveryPhase.PREPARING,
+                    currentCarrierStageIndex = 0,
+                    events = emptyList(),
+                    anomalyType = null,
+                    estimatedDeliveryLabel = "",
+                    lastSyncError = ""
+                )
+            } else {
                 shipment.copy(
                     customTitle = aliasText.trim(),
                     itemName = itemText.trim(),
                     senderName = senderText.trim(),
                     memo = memoText.trim()
                 )
-            )
+            }
+            onSave(updated, needsRetrack)
         },
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                IrisListItem(
+                    headline = stringResource(R.string.detail_edit_carrier),
+                    supporting = selectedCarrier?.nameKo ?: carrierId,
+                    showChevron = true,
+                    onClick = { showCarrierPicker = true }
+                )
+                IrisUnderlineTextField(
+                    value = waybillText,
+                    onValueChange = { waybillText = it },
+                    placeholder = stringResource(R.string.detail_edit_waybill_hint)
+                )
+                if (!isWaybillValid) {
+                    IrisText(
+                        text = stringResource(R.string.detail_edit_waybill_error),
+                        style = typo.caption,
+                        color = statusColors.error
+                    )
+                }
                 IrisUnderlineTextField(
                     value = aliasText,
                     onValueChange = { aliasText = it },
@@ -279,7 +339,25 @@ internal fun ShipmentEditDialog(
                     placeholder = "메모",
                     singleLine = false
                 )
+                if (carrierId != shipment.carrierId || normalizedWaybill != originalNormalizedWaybill) {
+                    IrisText(
+                        text = stringResource(R.string.detail_edit_retracking),
+                        style = typo.caption,
+                        color = colors.accentText
+                    )
+                }
             }
         }
     )
+
+    if (visible && showCarrierPicker) {
+        CarrierPickerSheet(
+            selectedCarrierId = carrierId,
+            onDismiss = { showCarrierPicker = false },
+            onSelect = { picked ->
+                carrierId = picked.id
+                showCarrierPicker = false
+            }
+        )
+    }
 }

@@ -392,4 +392,60 @@
     <string name="detail_tag_applied">#%1$s 태그를 적용했습니다</string>
     <string name="detail_tag_cleared">태그를 해제했습니다</string>
     <string name="detail_edited">배송 정보를 수정했습니다</string>
+    <string name="detail_edit_title">배송 정보 편집</string>
+    <string name="detail_edit_carrier">택배사</string>
+    <string name="detail_edit_waybill_hint">운송장 번호 (6자 이상)</string>
+    <string name="detail_edit_waybill_error">숫자를 포함한 6자 이상의 유효한 운송장 번호를 입력해 주세요</string>
+    <string name="detail_edit_retracking">변경된 송장으로 재조회합니다...</string>
+    <string name="detail_edit_status_pending">조회 대기</string>
+
+    <!-- Carrier Directory Badges -->
+    <string name="carrier_badge_direct">인앱 직접조회</string>
+    <string name="carrier_badge_api_fallback">통합 API</string>
+    <string name="carrier_badge_web_fallback">웹 조회</string>
+    <string name="carrier_badge_sweettracker">API 키·웹</string>
+
+    <!-- Home Pagination -->
+    <string name="home_show_more">+%1$d건 더보기</string>
+    <string name="home_show_less">접기</string>
+
+    <!-- Barcode Scanner -->
+    <string name="scanner_title">운송장 바코드 · QR 스캔</string>
+    <string name="scanner_guide">사각형 프레임 안에 택배 상자의 바코드를 맞춰 주세요</string>
+    <string name="scanner_detected">감지됨: %1$s</string>
+    <string name="scanner_flash_cd">카메라 플래시</string>
+    <string name="scanner_flash_on">켜짐</string>
+    <string name="scanner_flash_off">꺼짐</string>
+    <string name="scanner_flash_turn_on">플래시 켜기</string>
+    <string name="scanner_flash_turn_off">플래시 끄기</string>
+    <string name="scanner_gallery">갤러리 스캔</string>
+    <string name="scanner_gallery_no_code">선택한 이미지에서 바코드나 송장번호를 찾지 못했습니다</string>
+    <string name="scanner_gallery_error">이미지를 읽지 못했습니다</string>
+    <string name="scanner_camera_error_init">카메라를 초기화하지 못했습니다 (%1$s)</string>
+    <string name="scanner_camera_error_bind">카메라를 시작할 수 없습니다. 다른 앱이 사용 중인지 확인해 주세요</string>
+    <string name="scanner_permission_title">카메라 권한이 필요합니다</string>
+    <string name="scanner_permission_desc">택배 상자나 영수증의 바코드·QR 코드를 스캔해 송장번호를 바로 입력하려면 카메라 권한을 허용하거나 갤러리에서 사진을 선택해 주세요</string>
+    <string name="scanner_permission_allow">권한 허용</string>
+    <string name="scanner_open_app_settings">앱 설정 열기</string>
+    <string name="scanner_zoom_badge">%1$.1fx</string>
+
+    <!-- Widgets -->
+    <string name="widget_subtitle_active">진행 %1$d건</string>
+    <string name="widget_subtitle_out">진행 %1$d건 · 출발 %2$d건</string>
+    <string name="widget_subtitle_all">등록 %1$d건</string>
+    <string name="widget_synced_at">%1$s 동기화</string>
+    <string name="widget_add_btn">+ 등록</string>
+    <string name="widget_refresh_btn">새로고침</string>
+    <string name="widget_empty">진행 중인 택배가 없습니다. 탭하여 송장을 등록하세요.</string>
+    <string name="widget_focus_empty">고정된 배송이 없습니다. 탭하여 송장을 추가하세요.</string>
+    <string name="widget_compact_exception">확인 필요 %1$d건</string>
+    <string name="widget_compact_out">오늘 출발 %1$d건</string>
+    <string name="widget_compact_active">진행 중 %1$d건</string>
+
+    <!-- Notifications, PCCC & Backup Diff -->
+    <string name="notif_pending_capture_title">감지된 송장 %1$d건 확인 대기</string>
+    <string name="dialog_pccc_error">P로 시작하는 13자리(P + 숫자 12자리)로 입력해 주세요</string>
+    <string name="backup_diff_summary_base">추가 %1$d건 · 변경 %2$d건 · 동일 %3$d건</string>
+    <string name="backup_diff_summary_removed"> (덮어쓰기 시 %1$d건 제외)</string>
+    <string name="backup_diff_summary_settings"> · 설정 변경 포함</string>
 </resources>

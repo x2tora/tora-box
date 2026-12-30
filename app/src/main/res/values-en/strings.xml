@@ -392,4 +392,60 @@
     <string name="detail_tag_applied">Applied tag #%1$s</string>
     <string name="detail_tag_cleared">Tag cleared</string>
     <string name="detail_edited">Parcel details updated</string>
+    <string name="detail_edit_title">Edit Parcel Info</string>
+    <string name="detail_edit_carrier">Carrier</string>
+    <string name="detail_edit_waybill_hint">Tracking # (6+ characters)</string>
+    <string name="detail_edit_waybill_error">Enter a valid tracking number (6+ chars with at least 1 digit)</string>
+    <string name="detail_edit_retracking">Re-tracking updated parcel…</string>
+    <string name="detail_edit_status_pending">Pending lookup</string>
+
+    <!-- Carrier Directory Badges -->
+    <string name="carrier_badge_direct">Direct</string>
+    <string name="carrier_badge_api_fallback">Unified API</string>
+    <string name="carrier_badge_web_fallback">Web fallback</string>
+    <string name="carrier_badge_sweettracker">Key / Web</string>
+
+    <!-- Home Pagination -->
+    <string name="home_show_more">+%1$d more</string>
+    <string name="home_show_less">Show less</string>
+
+    <!-- Barcode Scanner -->
+    <string name="scanner_title">Scan Tracking Barcode · QR</string>
+    <string name="scanner_guide">Align the parcel barcode inside the frame</string>
+    <string name="scanner_detected">Detected: %1$s</string>
+    <string name="scanner_flash_cd">Camera flash</string>
+    <string name="scanner_flash_on">On</string>
+    <string name="scanner_flash_off">Off</string>
+    <string name="scanner_flash_turn_on">Flash on</string>
+    <string name="scanner_flash_turn_off">Flash off</string>
+    <string name="scanner_gallery">Gallery</string>
+    <string name="scanner_gallery_no_code">No barcode or tracking number found in that image</string>
+    <string name="scanner_gallery_error">Could not read the selected image</string>
+    <string name="scanner_camera_error_init">Could not initialize camera (%1$s)</string>
+    <string name="scanner_camera_error_bind">Could not start the camera. Make sure no other app is using it</string>
+    <string name="scanner_permission_title">Camera Permission Required</string>
+    <string name="scanner_permission_desc">Allow camera access to scan barcodes or QR codes directly, or pick a photo from your gallery</string>
+    <string name="scanner_permission_allow">Allow</string>
+    <string name="scanner_open_app_settings">App Settings</string>
+    <string name="scanner_zoom_badge">%1$.1fx</string>
+
+    <!-- Widgets -->
+    <string name="widget_subtitle_active">%1$d active</string>
+    <string name="widget_subtitle_out">%1$d active · %2$d out</string>
+    <string name="widget_subtitle_all">%1$d saved</string>
+    <string name="widget_synced_at">Synced %1$s</string>
+    <string name="widget_add_btn">+ Add</string>
+    <string name="widget_refresh_btn">Refresh</string>
+    <string name="widget_empty">No active parcels. Tap to add a tracking number.</string>
+    <string name="widget_focus_empty">No pinned parcel. Tap to add a tracking number.</string>
+    <string name="widget_compact_exception">%1$d issue(s)</string>
+    <string name="widget_compact_out">%1$d arriving</string>
+    <string name="widget_compact_active">%1$d active</string>
+
+    <!-- Notifications, PCCC & Backup Diff -->
+    <string name="notif_pending_capture_title">%1$d parcel detected for review</string>
+    <string name="dialog_pccc_error">Enter P followed by 12 digits (e.g. P123456789012)</string>
+    <string name="backup_diff_summary_base">Added %1$d · Updated %2$d · Unchanged %3$d</string>
+    <string name="backup_diff_summary_removed"> (%1$d removed on overwrite)</string>
+    <string name="backup_diff_summary_settings"> · Settings changed</string>
 </resources>

@@ -172,6 +172,8 @@ internal fun PasteRestoreDialog(
     }
 }
 
+private val PCCC_REGEX = Regex("^P\\d{12}$")
+
 @Composable
 internal fun PcccConfigDialog(
     visible: Boolean,
@@ -181,7 +183,12 @@ internal fun PcccConfigDialog(
     onDelete: () -> Unit
 ) {
     val statusColors = ToraStatusTheme.colors
+    val typo = ToraIrisTheme.typography
     var pcccInput by remember(visible, initialCode) { mutableStateOf(initialCode) }
+    val normalized = pcccInput.trim().uppercase(Locale.US)
+    val isValid = normalized.isEmpty() || PCCC_REGEX.matches(normalized)
+    val showFormatError = normalized.isNotEmpty() && !PCCC_REGEX.matches(normalized)
+
     IrisDialog(
         visible = visible,
         onDismissRequest = onDismiss,
@@ -189,14 +196,24 @@ internal fun PcccConfigDialog(
         message = stringResource(R.string.dialog_pccc_msg),
         confirmText = stringResource(R.string.action_save),
         dismissText = stringResource(R.string.action_cancel),
-        onConfirm = { onSave(pcccInput) },
+        confirmEnabled = isValid,
+        onConfirm = {
+            if (isValid) onSave(normalized)
+        },
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 IrisUnderlineTextField(
                     value = pcccInput,
-                    onValueChange = { pcccInput = it.uppercase() },
+                    onValueChange = { pcccInput = it.uppercase(Locale.US) },
                     placeholder = stringResource(R.string.dialog_pccc_hint)
                 )
+                if (showFormatError) {
+                    IrisText(
+                        text = stringResource(R.string.dialog_pccc_error),
+                        style = typo.caption,
+                        color = statusColors.error
+                    )
+                }
                 if (initialCode.isNotBlank()) {
                     IrisSecondaryButton(
                         text = stringResource(R.string.dialog_pccc_delete),
@@ -596,19 +613,29 @@ private fun BackupDiffRestoreDialog(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                if (diffSummary.detailLabel.isNotBlank()) {
-                    IrisText(
-                        text = diffSummary.detailLabel,
-                        style = typo.caption,
-                        color = colors.contentTertiary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(shapes.sm)
-                            .background(colors.surfaceVariant.copy(alpha = 0.5f))
-                            .padding(horizontal = spacing.sm, vertical = spacing.xs)
-                    )
-                }
+                val baseSummary = stringResource(
+                    R.string.backup_diff_summary_base,
+                    diffSummary.added,
+                    diffSummary.updated,
+                    diffSummary.unchanged
+                )
+                val removedSuffix = if (diffSummary.removedOnOverwrite > 0) {
+                    stringResource(R.string.backup_diff_summary_removed, diffSummary.removedOnOverwrite)
+                } else ""
+                val settingsSuffix = if (diffSummary.settingsChanged) {
+                    stringResource(R.string.backup_diff_summary_settings)
+                } else ""
+                IrisText(
+                    text = baseSummary + removedSuffix + settingsSuffix,
+                    style = typo.caption,
+                    color = colors.contentTertiary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(shapes.sm)
+                        .background(colors.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(horizontal = spacing.sm, vertical = spacing.xs)
+                )
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),

@@ -198,6 +198,7 @@ private fun ShipmentDetailContent(
     val tagAppliedFmt = stringResource(R.string.detail_tag_applied)
     val tagClearedMsg = stringResource(R.string.detail_tag_cleared)
     val editedMsg = stringResource(R.string.detail_edited)
+    val retrackingMsg = stringResource(R.string.detail_edit_retracking)
     val domesticLabel = stringResource(R.string.detail_linked_domestic)
     val returnLabel = stringResource(R.string.detail_linked_return)
     val originLabel = stringResource(R.string.detail_linked_origin)
@@ -717,10 +718,15 @@ private fun ShipmentDetailContent(
         visible = showEditDialog,
         shipment = shipment,
         onDismiss = { showEditDialog = false },
-        onSave = { updated ->
+        onSave = { updated, carrierOrWaybillChanged ->
             onUpdateRecord(updated)
             showEditDialog = false
-            onNotify(editedMsg)
+            if (carrierOrWaybillChanged) {
+                onNotify(retrackingMsg)
+                onRefresh(updated.id)
+            } else {
+                onNotify(editedMsg)
+            }
         }
     )
 }

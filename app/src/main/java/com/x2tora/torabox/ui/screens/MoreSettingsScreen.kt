@@ -562,7 +562,7 @@ fun MoreSettingsScreen(
         onSave = { code ->
             onUpdatePersonalCustomsCode(code)
             showPcccDialog = false
-            onNotify(pcccSavedMsg)
+            onNotify(if (code.isBlank()) pcccDeletedMsg else pcccSavedMsg)
         },
         onDelete = {
             onUpdatePersonalCustomsCode("")

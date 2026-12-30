@@ -55,10 +55,14 @@ import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
 import com.x2tora.torabox.ui.theme.iris.ToraStateTransition
 import com.x2tora.torabox.ui.theme.iris.rememberToraHaptics
 import com.x2tora.torabox.ui.theme.iris.staggeredEntrance
+import dev.irisui.buttons.IrisSecondaryButton
 import dev.irisui.core.IrisTheme
 import dev.irisui.effects.rememberIrisFlingBehavior
 import dev.irisui.inputs.IrisSearchBar
 import kotlinx.coroutines.launch
+
+private const val INITIAL_HOME_LIST_CAP = 10
+private const val INITIAL_DELIVERED_GROUP_CAP = 5
 
 @Composable
 fun HomeScreen(
@@ -113,6 +117,10 @@ fun HomeScreen(
     var showSortMenu by remember { mutableStateOf(false) }
     var groupByStatus by remember { mutableStateOf(false) }
     var collapsedGroups by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showAllFiltered by remember(activeFilterTab, pinnedOnly, anomalyOnly, selectedTag, searchQuery) {
+        mutableStateOf(false)
+    }
+    var showAllDeliveredGroup by remember { mutableStateOf(false) }
     var qrTargetShipment by remember { mutableStateOf<ShipmentRecord?>(null) }
 
     val activeShipments = remember(state.shipments) {
@@ -466,7 +474,13 @@ fun HomeScreen(
                                 )
                             }
                             if (!isCollapsed) {
-                                itemsIndexed(groupItems, key = { _, it -> it.id }) { idx, shipment ->
+                                val isCappedDoneGroup = groupKey == "done" &&
+                                    !showAllDeliveredGroup &&
+                                    groupItems.size > INITIAL_DELIVERED_GROUP_CAP
+                                val visibleGroupItems = if (isCappedDoneGroup) {
+                                    groupItems.take(INITIAL_DELIVERED_GROUP_CAP)
+                                } else groupItems
+                                itemsIndexed(visibleGroupItems, key = { _, it -> it.id }) { idx, shipment ->
                                     HomeShipmentCardRow(
                                         shipment = shipment,
                                         state = state,
@@ -491,10 +505,30 @@ fun HomeScreen(
                                             .animateItem(placementSpec = motion.smoothIntOffset)
                                     )
                                 }
+                                if (groupKey == "done" && groupItems.size > INITIAL_DELIVERED_GROUP_CAP) {
+                                    val hiddenCount = groupItems.size - INITIAL_DELIVERED_GROUP_CAP
+                                    item(key = "home_done_group_more") {
+                                        IrisSecondaryButton(
+                                            text = if (showAllDeliveredGroup) {
+                                                stringResource(R.string.home_show_less)
+                                            } else {
+                                                stringResource(R.string.home_show_more, hiddenCount)
+                                            },
+                                            compact = true,
+                                            onClick = { showAllDeliveredGroup = !showAllDeliveredGroup },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = sidePad)
+                                        )
+                                    }
+                                }
                             }
                         }
                     } else if (isDualColumn) {
-                        val pairs = filteredShipments.chunked(2)
+                        val visibleShipments = if (!showAllFiltered && filteredShipments.size > INITIAL_HOME_LIST_CAP) {
+                            filteredShipments.take(INITIAL_HOME_LIST_CAP)
+                        } else filteredShipments
+                        val pairs = visibleShipments.chunked(2)
                         itemsIndexed(pairs, key = { _, pair -> pair.joinToString("_") { it.id } }) { idx, pair ->
                             Row(
                                 modifier = Modifier
@@ -529,8 +563,28 @@ fun HomeScreen(
                                 if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
                             }
                         }
+                        if (filteredShipments.size > INITIAL_HOME_LIST_CAP) {
+                            val hiddenCount = filteredShipments.size - INITIAL_HOME_LIST_CAP
+                            item(key = "home_dual_show_more") {
+                                IrisSecondaryButton(
+                                    text = if (showAllFiltered) {
+                                        stringResource(R.string.home_show_less)
+                                    } else {
+                                        stringResource(R.string.home_show_more, hiddenCount)
+                                    },
+                                    compact = true,
+                                    onClick = { showAllFiltered = !showAllFiltered },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = sidePad)
+                                )
+                            }
+                        }
                     } else {
-                        itemsIndexed(filteredShipments, key = { _, it -> it.id }) { idx, shipment ->
+                        val visibleShipments = if (!showAllFiltered && filteredShipments.size > INITIAL_HOME_LIST_CAP) {
+                            filteredShipments.take(INITIAL_HOME_LIST_CAP)
+                        } else filteredShipments
+                        itemsIndexed(visibleShipments, key = { _, it -> it.id }) { idx, shipment ->
                             HomeShipmentCardRow(
                                 shipment = shipment,
                                 state = state,
@@ -554,6 +608,23 @@ fun HomeScreen(
                                     .staggeredEntrance(idx, key = shipment.id)
                                     .animateItem(placementSpec = motion.smoothIntOffset)
                             )
+                        }
+                        if (filteredShipments.size > INITIAL_HOME_LIST_CAP) {
+                            val hiddenCount = filteredShipments.size - INITIAL_HOME_LIST_CAP
+                            item(key = "home_list_show_more") {
+                                IrisSecondaryButton(
+                                    text = if (showAllFiltered) {
+                                        stringResource(R.string.home_show_less)
+                                    } else {
+                                        stringResource(R.string.home_show_more, hiddenCount)
+                                    },
+                                    compact = true,
+                                    onClick = { showAllFiltered = !showAllFiltered },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = sidePad)
+                                )
+                            }
                         }
                     }
                 }

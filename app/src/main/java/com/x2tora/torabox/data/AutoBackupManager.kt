@@ -21,7 +21,9 @@ data class BackupDiffSummary(
     val added: Int,
     val updated: Int,
     val unchanged: Int,
-    val detailLabel: String
+    val detailLabel: String,
+    val removedOnOverwrite: Int = 0,
+    val settingsChanged: Boolean = false
 )
 
 data class SafBackupEntry(
@@ -112,7 +114,9 @@ object AutoBackupManager {
             added = added,
             updated = updated,
             unchanged = unchanged,
-            detailLabel = detail
+            detailLabel = detail,
+            removedOnOverwrite = removedOnOverwrite,
+            settingsChanged = settingsChanged
         )
     }
 

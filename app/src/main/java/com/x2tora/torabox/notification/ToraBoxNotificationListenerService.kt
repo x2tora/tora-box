@@ -79,9 +79,11 @@ class ToraBoxNotificationListenerService : NotificationListenerService() {
             val repo = ToraBoxRepository(applicationContext)
             var shouldTriggerSync = false
             var shouldUpdateWidget = false
+            var pendingToNotify: PendingCaptureItem? = null
+            var totalPendingCount = 0
             val cleanWaybill = WaybillDetector.normalizeWaybill(parsed.notice.waybillNumber)
 
-            repo.transact { state ->
+            val updatedState = repo.transact { state ->
                 val settings = state.settings
                 if (!settings.autoCaptureNotificationsEnabled) return@transact state
                 if (pkg !in settings.autoCaptureAllowedPackages) return@transact state
@@ -128,10 +130,21 @@ class ToraBoxNotificationListenerService : NotificationListenerService() {
                         sourceAppLabel = parsed.sourceAppLabel,
                         capturedAtEpochMs = now
                     )
-                    state.copy(pendingCaptures = listOf(pending) + state.pendingCaptures.take(19))
+                    val nextPending = listOf(pending) + state.pendingCaptures.take(19)
+                    pendingToNotify = pending
+                    totalPendingCount = nextPending.size
+                    state.copy(pendingCaptures = nextPending)
                 }
             }
 
+            pendingToNotify?.let { pending ->
+                NotificationHelper.notifyPendingCapture(
+                    context = applicationContext,
+                    item = pending,
+                    totalPendingCount = totalPendingCount,
+                    settings = updatedState.settings
+                )
+            }
             if (shouldUpdateWidget) {
                 ToraBoxWidgetUpdater.updateAll(applicationContext)
             }

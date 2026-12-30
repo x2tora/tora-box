@@ -573,7 +573,7 @@ fun AddEditShipmentScreen(
 }
 
 @Composable
-private fun CarrierPickerSheet(
+internal fun CarrierPickerSheet(
     selectedCarrierId: String?,
     onDismiss: () -> Unit,
     onSelect: (CarrierInfo) -> Unit

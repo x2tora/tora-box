@@ -23,6 +23,7 @@ import com.x2tora.torabox.model.ThemeOption
 import com.x2tora.torabox.model.ToraBoxDataState
 import com.x2tora.torabox.model.TrackingResult
 import com.x2tora.torabox.notification.LiveUpdateNotificationManager
+import com.x2tora.torabox.notification.NotificationHelper
 import com.x2tora.torabox.ui.components.AppUpdateUiState
 import com.x2tora.torabox.widget.ToraBoxWidgetUpdater
 import com.x2tora.torabox.worker.AutoBackupScheduler
@@ -764,6 +765,9 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
         updateAndSave { prev ->
             prev.copy(pendingCaptures = prev.pendingCaptures.filterNot { it.id == item.id })
         }
+        if (_state.value.pendingCaptures.isEmpty()) {
+            NotificationHelper.cancelPendingCaptureNotification(getApplication())
+        }
         trackAndAddShipment(
             rawWaybill = item.waybillNumber,
             preferredCarrierId = item.carrierHintId,
@@ -794,6 +798,9 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
     fun dismissPendingCapture(id: String) {
         updateAndSave { prev ->
             prev.copy(pendingCaptures = prev.pendingCaptures.filterNot { it.id == id })
+        }
+        if (_state.value.pendingCaptures.isEmpty()) {
+            NotificationHelper.cancelPendingCaptureNotification(getApplication())
         }
     }
 

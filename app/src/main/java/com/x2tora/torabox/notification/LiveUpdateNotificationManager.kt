@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.annotation.RequiresApi
@@ -46,18 +47,27 @@ object LiveUpdateNotificationManager {
         settings: AppSettings
     ) {
         if (Build.VERSION.SDK_INT < 36) return
-        if (!NotificationHelper.hasNotificationPermission(context)) return
 
         val appContext = context.applicationContext
         val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        ensureChannel(manager)
-
         val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val prevIds = prefs.getStringSet(KEY_ACTIVE_IDS, emptySet()).orEmpty()
+
+        if (!NotificationHelper.hasNotificationPermission(appContext) || !settings.liveUpdatesEnabled) {
+            prevIds.forEach { id ->
+                runCatching { manager.cancel(notificationIdFor(id)) }
+            }
+            if (prevIds.isNotEmpty()) {
+                prefs.edit().remove(KEY_ACTIVE_IDS).apply()
+            }
+            return
+        }
+
+        ensureChannel(manager)
         val plan = LiveUpdatePolicy.computePlan(shipments, settings, prevIds)
 
         plan.idsToCancel.forEach { id ->
-            manager.cancel(notificationIdFor(id))
+            runCatching { manager.cancel(notificationIdFor(id)) }
         }
 
         plan.completedToDemote.forEach { record ->
@@ -141,12 +151,14 @@ object LiveUpdateNotificationManager {
         }
 
         val detailIntent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            data = Uri.parse("torabox://shipment/${record.id}?action=live_detail")
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(NotificationHelper.EXTRA_SHIPMENT_ID, record.id)
         }
         val detailPendingIntent = PendingIntent.getActivity(
             context,
-            record.id.hashCode(),
+            NotificationHelper.pendingIntentRequestCode(record.id, "live_detail"),
             detailIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -168,10 +180,11 @@ object LiveUpdateNotificationManager {
         if (!isDelivered) {
             val refreshIntent = Intent(context, LiveUpdateActionReceiver::class.java).apply {
                 action = LiveUpdateActionReceiver.ACTION_REFRESH_NOW
+                data = Uri.parse("torabox://shipment/${record.id}?action=live_refresh")
             }
             val refreshPendingIntent = PendingIntent.getBroadcast(
                 context,
-                notificationIdFor(record.id),
+                NotificationHelper.pendingIntentRequestCode(record.id, "live_refresh"),
                 refreshIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )

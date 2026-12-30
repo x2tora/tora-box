@@ -288,8 +288,13 @@ fun ShipmentSummaryCard(
         }
     }
 
+    val refreshLabel = stringResource(R.string.action_refresh)
     val cardCustomActions = buildList {
         if (!selectionMode) {
+            add(CustomAccessibilityAction(refreshLabel) {
+                if (!isRefreshing) onRefresh()
+                true
+            })
             if (onTogglePin != null) {
                 add(CustomAccessibilityAction(if (shipment.isPinned) "고정 해제" else "상단 고정") { onTogglePin(); true })
             }
@@ -456,6 +461,11 @@ fun ShipmentSummaryCard(
                             expanded = showQuickMenu,
                             onDismissRequest = { showQuickMenu = false },
                             menu = {
+                                IrisMenuItem(
+                                    refreshLabel,
+                                    icon = SolarBoldDuotoneIcons.Refresh.vector,
+                                    onClick = { if (!isRefreshing) onRefresh() }
+                                )
                                 if (onCopyWaybill != null) {
                                     IrisMenuItem("송장번호 복사", onClick = {
                                         clipboardManager.setText(AnnotatedString(shipment.waybillNumber))
