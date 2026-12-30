@@ -65,11 +65,11 @@ data class ToraIrisColors(
 
 internal fun toraIrisLightColors(): ToraIrisColors = ToraIrisColors(
     isDark = false,
-    canvas = Color(0xFFF1F4F8),
+    canvas = Color(0xFFF4F3FA),
     surfaceBase = Color(0xFFFFFFFF),
-    surfaceElevated = Color(0xFFF4F7FB),
-    surfaceVariant = Color(0xFFE8EDF4),
-    surfaceField = Color(0xFFEAEFF5),
+    surfaceElevated = Color(0xFFF6F5FC),
+    surfaceVariant = Color(0xFFEAE7F5),
+    surfaceField = Color(0xFFECEAF6),
     surfaceGlass = Color(0xFFFFFFFF),
     surfaceOverlay = Color(0xFFFFFFFF),
     hairlineBorder = Color(0x0F000000),   // Black @ 6%
@@ -77,51 +77,51 @@ internal fun toraIrisLightColors(): ToraIrisColors = ToraIrisColors(
     heroTopHighlight = Color(0xCCFFFFFF), // White @ 80%
     dividerSubtle = Color(0x0D000000),    // Black @ 5%
     heroGradientTop = Color(0xFFFFFFFF),
-    heroGradientBottom = Color(0xFFF5F8FD),
-    transit = Color(0xFF0080FF),
+    heroGradientBottom = Color(0xFFF5F3FE),
+    transit = Color(0xFF6038FF),
     outForDelivery = Color(0xFFD97706),
     delivered = Color(0xFF16A34A),
     error = Color(0xFFDB382C),
-    accentSoft = Color(0x1A0080FF),
+    accentSoft = Color(0x1A6038FF),
     scannerBackdrop = Color(0xCC1C1C1E),
     tiles = ToraTilePalette(
-        blue = Color(0xFF0080FF),
+        blue = Color(0xFF6038FF),
         indigo = Color(0xFF4F46E5),
         emerald = Color(0xFF16A34A),
         amber = Color(0xFFD97706),
         cyan = Color(0xFF0891B2),
-        neutral = Color(0xFF475569)
+        neutral = Color(0xFF55506B)
     )
 )
 
 internal fun toraIrisDarkColors(amoledBlack: Boolean): ToraIrisColors = ToraIrisColors(
     isDark = true,
-    canvas = if (amoledBlack) Color(0xFF000000) else Color(0xFF0A0D13),
-    surfaceBase = if (amoledBlack) Color(0xFF0E1117) else Color(0xFF131822),
-    surfaceElevated = if (amoledBlack) Color(0xFF171B24) else Color(0xFF1B2230),
-    surfaceVariant = if (amoledBlack) Color(0xFF1E2532) else Color(0xFF232C3D),
-    surfaceField = if (amoledBlack) Color(0xFF141821) else Color(0xFF181F2C),
-    surfaceGlass = if (amoledBlack) Color(0xFF11151C) else Color(0xFF161C28),
-    surfaceOverlay = if (amoledBlack) Color(0xFF1D2330) else Color(0xFF212939),
+    canvas = if (amoledBlack) Color(0xFF000000) else Color(0xFF0B0A14),
+    surfaceBase = if (amoledBlack) Color(0xFF0F0D18) else Color(0xFF141222),
+    surfaceElevated = if (amoledBlack) Color(0xFF171526) else Color(0xFF1C192E),
+    surfaceVariant = if (amoledBlack) Color(0xFF201D34) else Color(0xFF25213B),
+    surfaceField = if (amoledBlack) Color(0xFF141221) else Color(0xFF191628),
+    surfaceGlass = if (amoledBlack) Color(0xFF12101E) else Color(0xFF161425),
+    surfaceOverlay = if (amoledBlack) Color(0xFF1D1A2E) else Color(0xFF221E36),
     hairlineBorder = if (amoledBlack) Color(0x1AFFFFFF) else Color(0x14FFFFFF),
     hairlineStrong = if (amoledBlack) Color(0x29FFFFFF) else Color(0x24FFFFFF),
     heroTopHighlight = if (amoledBlack) Color(0x29FFFFFF) else Color(0x24FFFFFF),
     dividerSubtle = if (amoledBlack) Color(0x14FFFFFF) else Color(0x12FFFFFF),
-    heroGradientTop = if (amoledBlack) Color(0xFF181E2A) else Color(0xFF1C2434),
-    heroGradientBottom = if (amoledBlack) Color(0xFF0B0E14) else Color(0xFF121722),
-    transit = Color(0xFF1A8CFF),
+    heroGradientTop = if (amoledBlack) Color(0xFF1B172C) else Color(0xFF1F1B33),
+    heroGradientBottom = if (amoledBlack) Color(0xFF0C0A14) else Color(0xFF131120),
+    transit = if (amoledBlack) Color(0xFF7F61FF) else Color(0xFF7A5AF8),
     outForDelivery = Color(0xFFFF9500),
     delivered = Color(0xFF34C759),
     error = Color(0xFFFF6C61),
-    accentSoft = Color(0x2E1A8CFF),
+    accentSoft = if (amoledBlack) Color(0x2E7F61FF) else Color(0x2E7A5AF8),
     scannerBackdrop = Color(0xB8181A20),
     tiles = ToraTilePalette(
-        blue = Color(0xFF1A8CFF),
+        blue = if (amoledBlack) Color(0xFF7F61FF) else Color(0xFF7A5AF8),
         indigo = Color(0xFF5E5CE6),
         emerald = Color(0xFF34C759),
         amber = Color(0xFFFF9500),
         cyan = Color(0xFF30B0C7),
-        neutral = Color(0xFF4F5D73)
+        neutral = if (amoledBlack) Color(0xFF4F4A66) else Color(0xFF585370)
     )
 )
 

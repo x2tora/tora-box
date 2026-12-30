@@ -109,6 +109,8 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
         if (settings.autoRefreshOnLaunch && _state.value.shipments.isNotEmpty()) {
             refreshAllActiveShipments(silent = true)
         }
+        AppUpdater.cleanupCache(application)
+        checkForUpdate(manual = false)
     }
 
     private fun updateAndSave(transform: (ToraBoxDataState) -> ToraBoxDataState) {

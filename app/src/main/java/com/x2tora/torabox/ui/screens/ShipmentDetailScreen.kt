@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,8 +38,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,7 +62,6 @@ import com.x2tora.torabox.ui.designsystem.IrisPullToRefresh
 import com.x2tora.torabox.ui.designsystem.TimelineEventSkeleton
 import com.x2tora.torabox.ui.designsystem.ToraStageRouteStepper
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
-import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.designsystem.icons.ToraMonoIcon
@@ -83,14 +85,16 @@ import dev.irisui.content.IrisGroupedList
 import dev.irisui.content.IrisListIcon
 import dev.irisui.content.IrisListItem
 import dev.irisui.content.IrisSectionHeader
+import dev.irisui.content.IrisTicketDivider
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
+import dev.irisui.core.IrisTicketShape
 import dev.irisui.effects.rememberIrisFlingBehavior
 import dev.irisui.inputs.IrisUnderlineTextField
 import dev.irisui.navigation.IrisBackButton
 import dev.irisui.navigation.IrisChip
-import dev.irisui.navigation.IrisScaffold
-import dev.irisui.navigation.IrisTopBar
+import dev.irisui.navigation.IrisLargeTitleScaffold
+import dev.irisui.navigation.titleScrollOffset
 import dev.irisui.popups.IrisBottomSheet
 import dev.irisui.popups.IrisDialog
 import dev.irisui.popups.IrisInputDialog
@@ -207,30 +211,30 @@ fun ShipmentDetailScreen(
         }
     }
 
-    IrisScaffold(
-        topBar = {
-            IrisTopBar(
-                title = "배송 상세",
-                hairlineAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) },
-                navigationIcon = { IrisBackButton(safeBack) },
-                actions = {
-                    IrisIconButton(
-                        icon = SolarBoldDuotoneIcons.Refresh.vector,
-                        onClick = { onRefresh(shipment.id) },
-                        contentDescription = "배송 새로고침",
-                        style = IconButtonStyle.Glass,
-                        tint = if (isRefreshing) colors.accent else Color.Unspecified
-                    )
-                    IrisIconButton(
-                        icon = SolarBoldDuotoneIcons.Edit.vector,
-                        onClick = { showEditDialog = true },
-                        contentDescription = "편집",
-                        style = IconButtonStyle.Glass
-                    )
-                }
+    val formattedWaybillSubtitle = remember(shipment.waybillNumber) {
+        formatReadableWaybill(shipment.waybillNumber)
+    }
+
+    IrisLargeTitleScaffold(
+        title = "배송 상세",
+        subtitle = "$carrierShort · $formattedWaybillSubtitle",
+        scrollOffset = listState.titleScrollOffset(),
+        navigationIcon = { IrisBackButton(safeBack) },
+        actions = {
+            IrisIconButton(
+                icon = SolarBoldDuotoneIcons.Refresh.vector,
+                onClick = { onRefresh(shipment.id) },
+                contentDescription = "배송 새로고침",
+                style = IconButtonStyle.Glass,
+                tint = if (isRefreshing) colors.accent else Color.Unspecified
             )
-        },
-        topBlurAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) }
+            IrisIconButton(
+                icon = SolarBoldDuotoneIcons.Edit.vector,
+                onClick = { showEditDialog = true },
+                contentDescription = "편집",
+                style = IconButtonStyle.Glass
+            )
+        }
     ) { padding ->
         IrisPullToRefresh(
             isRefreshing = isRefreshing,
@@ -250,14 +254,32 @@ fun ShipmentDetailScreen(
                     flingBehavior = rememberIrisFlingBehavior(),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        start = sidePad,
-                        end = sidePad,
-                        top = padding.calculateTopPadding() + spacing.sm,
+                        top = padding.calculateTopPadding(),
                         bottom = padding.calculateBottomPadding() + spacing.xxl + spacing.xxs
                     ),
                     verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
                 ) {
+                    item(key = "large_title") {
+                        LargeTitle(
+                            modifier = Modifier.padding(horizontal = (sidePad - spacing.screenHorizontal).coerceAtLeast(0.dp))
+                        )
+                    }
+
                     item(key = "hero_detail") {
+                        val density = LocalDensity.current
+                        var topSectionHeightPx by remember { mutableIntStateOf(0) }
+                        val notchY = if (topSectionHeightPx > 0) {
+                            topSectionHeightPx + with(density) { 10.dp.toPx() }
+                        } else {
+                            -1f
+                        }
+                        val ticketShape = remember(notchY) {
+                            IrisTicketShape(
+                                cornerRadius = 24.dp,
+                                notchRadius = 10.dp,
+                                notchCenterYPx = notchY
+                            )
+                        }
                         val carrierAccent = remember(carrier?.accentColorHex, shipment.colorHex, isDarkTheme) {
                             Color(carrier?.accentColorHex ?: shipment.colorHex)
                         }
@@ -265,11 +287,18 @@ fun ShipmentDetailScreen(
                             formatReadableWaybill(shipment.waybillNumber)
                         }
                         ToraHeroCard(
+                            modifier = Modifier.padding(horizontal = sidePad),
                             accentColor = semanticColor,
-                            shape = shapes.lg,
-                            contentPadding = PaddingValues(spacing.heroPadding)
+                            shape = ticketShape,
+                            contentPadding = PaddingValues(0.dp)
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onSizeChanged { topSectionHeightPx = it.height }
+                                    .padding(spacing.heroPadding),
+                                verticalArrangement = Arrangement.spacedBy(spacing.sm)
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -393,11 +422,25 @@ fun ShipmentDetailScreen(
                                         }
                                     }
                                 }
+                            }
 
+                            // Perforated boarding-pass tear line aligned with the card's semicircular notches
+                            IrisTicketDivider(color = ToraIrisTheme.colors.hairlineStrong)
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = spacing.heroPadding,
+                                        end = spacing.heroPadding,
+                                        top = spacing.xs,
+                                        bottom = spacing.heroPadding
+                                    ),
+                                verticalArrangement = Arrangement.spacedBy(spacing.sm)
+                            ) {
                                 if (pipeline.isNotEmpty()) {
                                     val clampedIdx = shipment.currentCarrierStageIndex.coerceIn(0, pipeline.lastIndex)
                                     val activeStage = pipeline.getOrNull(clampedIdx)
-                                    ToraSubtleHairline()
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -517,6 +560,7 @@ fun ShipmentDetailScreen(
                             val hasPhone = !carrier?.phone.isNullOrBlank()
                             val hasWebUrl = !carrier?.trackingUrlTemplate.isNullOrBlank()
                             ToraHeroCard(
+                                modifier = Modifier.padding(horizontal = sidePad),
                                 accentColor = statusColors.error,
                                 shape = shapes.lg,
                                 contentPadding = PaddingValues(spacing.md)
@@ -584,6 +628,7 @@ fun ShipmentDetailScreen(
                     if (shipment.lastSyncError.isNotBlank()) {
                         item(key = "sync_error_diagnostic_card") {
                             ToraHeroCard(
+                                modifier = Modifier.padding(horizontal = sidePad),
                                 accentColor = statusColors.outForDelivery,
                                 shape = shapes.lg,
                                 contentPadding = PaddingValues(spacing.md)
@@ -657,7 +702,7 @@ fun ShipmentDetailScreen(
 
                     if (relatedEntries.isNotEmpty()) {
                         item(key = "linked_waybills_card") {
-                            Column {
+                            Column(modifier = Modifier.padding(horizontal = sidePad)) {
                                 IrisSectionHeader("연계 송장", topPadding = spacing.sm)
                                 ToraSurfaceCard(contentPadding = PaddingValues(spacing.md)) {
                                     Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
@@ -710,10 +755,15 @@ fun ShipmentDetailScreen(
                     }
 
                     item(key = "timeline_header") {
-                        IrisSectionHeader("배송 이동 이력 (${shipment.events.size}건)", topPadding = spacing.sm)
+                        IrisSectionHeader(
+                            "배송 이동 이력 (${shipment.events.size}건)",
+                            topPadding = spacing.sm,
+                            modifier = Modifier.padding(horizontal = (sidePad - spacing.md).coerceAtLeast(0.dp))
+                        )
                     }
 
                     item(key = "timeline_body") {
+                        Box(modifier = Modifier.padding(horizontal = sidePad)) {
                         val timelineState = when {
                             shipment.events.isEmpty() && isRefreshing -> "loading"
                             shipment.events.isEmpty() -> "empty"
@@ -877,6 +927,7 @@ fun ShipmentDetailScreen(
                                 }
                             }
                         }
+                        }
                     }
 
                     item(key = "metadata_section") {
@@ -887,7 +938,10 @@ fun ShipmentDetailScreen(
                                 .filter { it.isNotEmpty() }
                                 .distinct()
                         }
-                        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = sidePad),
+                            verticalArrangement = Arrangement.spacedBy(spacing.sm)
+                        ) {
                             IrisSectionHeader("송장 정보 · 분류 태그", topPadding = spacing.sm)
                             ToraSurfaceCard(contentPadding = PaddingValues(spacing.md)) {
                                 Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {

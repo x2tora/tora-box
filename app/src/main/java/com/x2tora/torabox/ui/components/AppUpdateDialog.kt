@@ -1,5 +1,7 @@
 package com.x2tora.torabox.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
@@ -18,6 +21,7 @@ import com.x2tora.torabox.ui.theme.iris.ToraStateTransition
 import com.x2tora.torabox.update.RemoteReleaseInfo
 import dev.irisui.buttons.IrisPrimaryButton
 import dev.irisui.buttons.IrisSecondaryButton
+import dev.irisui.content.IrisMarkdownText
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 import dev.irisui.inputs.IrisProgressBar
@@ -116,19 +120,19 @@ fun AppUpdateDialog(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (rel.releaseNotes.isNotBlank()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 180.dp)
-                                .verticalScroll(rememberScrollState())
-                        ) {
-                            IrisText(
-                                text = rel.releaseNotes,
-                                style = typo.bodySmall,
-                                color = colors.contentSecondary
-                            )
-                        }
+                    val notes = rel.releaseNotes.ifBlank { "성능 개선 및 오류 수정이 포함된 최신 버전입니다." }
+                    val notesShape = ToraIrisTheme.shapes.sm
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 240.dp)
+                            .clip(notesShape)
+                            .background(ToraIrisTheme.colors.surfaceElevated)
+                            .border(0.5.dp, ToraIrisTheme.colors.hairlineBorder, notesShape)
+                            .verticalScroll(rememberScrollState())
+                            .padding(spacing.sm)
+                    ) {
+                        IrisMarkdownText(markdown = notes)
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),

@@ -59,15 +59,15 @@ object ShipmentShareRenderer {
         val canvas = Canvas(bitmap)
 
         // ColorOS 17 palette
-        val bgColor = if (isDark) Color.parseColor("#000000") else Color.parseColor("#F0F1F2")
-        val cardColor = if (isDark) Color.parseColor("#1C1C1E") else Color.parseColor("#FFFFFF")
-        val borderColor = if (isDark) Color.parseColor("#26FFFFFF") else Color.parseColor("#14000000")
+        val bgColor = if (isDark) Color.parseColor("#0B0A14") else Color.parseColor("#F4F3FA")
+        val cardColor = if (isDark) Color.parseColor("#141222") else Color.parseColor("#FFFFFF")
+        val borderColor = if (isDark) Color.parseColor("#24FFFFFF") else Color.parseColor("#0F000000")
         val textPrimary = if (isDark) Color.parseColor("#E6FFFFFF") else Color.parseColor("#E6000000")
         val textSecondary = if (isDark) Color.parseColor("#8AFFFFFF") else Color.parseColor("#8A000000")
         val textMuted = if (isDark) Color.parseColor("#59FFFFFF") else Color.parseColor("#59000000")
-        val brandColor = if (isDark) Color.parseColor("#1A8CFF") else Color.parseColor("#0080FF")
-        val brandSoft = if (isDark) Color.parseColor("#1F3557") else Color.parseColor("#E5F2FF")
-        val brandOnSoft = if (isDark) Color.parseColor("#5C9DFF") else Color.parseColor("#0080FF")
+        val brandColor = if (isDark) Color.parseColor("#7A5AF8") else Color.parseColor("#6038FF")
+        val brandSoft = if (isDark) Color.parseColor("#251D4A") else Color.parseColor("#EDE9FE")
+        val brandOnSoft = if (isDark) Color.parseColor("#A892FF") else Color.parseColor("#522CE8")
 
         val accentColor = when (shipment.currentPhase) {
             StandardDeliveryPhase.DELIVERED -> if (isDark) Color.parseColor("#34D399") else Color.parseColor("#00A859")
@@ -75,7 +75,7 @@ object ShipmentShareRenderer {
             StandardDeliveryPhase.EXCEPTION -> if (isDark) Color.parseColor("#FF6C61") else Color.parseColor("#DB382C")
             StandardDeliveryPhase.IN_TRANSIT,
             StandardDeliveryPhase.ARRIVED_AT_BRANCH,
-            StandardDeliveryPhase.PICKED_UP -> if (isDark) Color.parseColor("#428AF7") else Color.parseColor("#0080FF")
+            StandardDeliveryPhase.PICKED_UP -> if (isDark) Color.parseColor("#7A5AF8") else Color.parseColor("#6038FF")
             else -> brandColor
         }
 

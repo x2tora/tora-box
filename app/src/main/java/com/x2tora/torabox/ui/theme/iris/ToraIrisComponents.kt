@@ -25,10 +25,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -321,13 +324,22 @@ fun ToraHeroCard(
     )
 
     val surfaceMod = if (useGlass) {
-        Modifier.glass(shape, GlassDefaults.popup(), backdrop)
-    } else if (accentWash != null) {
         Modifier
-            .background(bgBrush, shape)
-            .background(accentWash, shape)
+            .glass(shape, GlassDefaults.popup(), backdrop)
+            .border(width = 0.75.dp, brush = rimBrush, shape = shape)
     } else {
-        Modifier.background(bgBrush, shape)
+        Modifier.drawWithCache {
+            val outline = shape.createOutline(size, layoutDirection, this)
+            val borderStroke = Stroke(width = 0.75.dp.toPx() * 2f)
+            onDrawWithContent {
+                drawOutline(outline, brush = bgBrush)
+                if (accentWash != null) {
+                    drawOutline(outline, brush = accentWash)
+                }
+                drawContent()
+                drawOutline(outline, brush = rimBrush, style = borderStroke)
+            }
+        }
     }
 
     val clickMod = if (onClick != null) {
@@ -346,7 +358,6 @@ fun ToraHeroCard(
             .then(shadowMod)
             .clip(shape)
             .then(surfaceMod)
-            .border(width = 0.75.dp, brush = rimBrush, shape = shape)
             .then(clickMod)
             .padding(contentPadding),
         content = content

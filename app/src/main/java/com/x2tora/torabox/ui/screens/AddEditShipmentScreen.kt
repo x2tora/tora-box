@@ -49,7 +49,6 @@ import com.x2tora.torabox.model.TrackingResult
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
 import com.x2tora.torabox.ui.components.ToraIconPickerSheet
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
-import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.icons.ToraDuotoneIcon
 import com.x2tora.torabox.ui.theme.ToraBoxIconCatalog
@@ -76,8 +75,8 @@ import dev.irisui.inputs.IrisTextField
 import dev.irisui.navigation.IrisBackButton
 import dev.irisui.navigation.IrisChip
 import dev.irisui.navigation.IrisChipRow
-import dev.irisui.navigation.IrisScaffold
-import dev.irisui.navigation.IrisTopBar
+import dev.irisui.navigation.IrisLargeTitleScaffold
+import dev.irisui.navigation.titleScrollOffset
 import dev.irisui.popups.IrisBottomSheet
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -137,7 +136,7 @@ fun AddEditShipmentScreen(
         mutableStateOf(prefillCarrierId?.let { KoreanCarrierCatalog.findById(it)?.iconKey } ?: "box")
     }
     var colorHex by remember {
-        mutableLongStateOf(prefillCarrierId?.let { KoreanCarrierCatalog.findById(it)?.accentColorHex } ?: 0xFF0080FF)
+        mutableLongStateOf(prefillCarrierId?.let { KoreanCarrierCatalog.findById(it)?.accentColorHex } ?: 0xFF6038FF)
     }
     var previewEvents by remember { mutableStateOf<List<TrackingEvent>>(emptyList()) }
     var previewStatusLabel by remember { mutableStateOf("조회 대기") }
@@ -242,23 +241,19 @@ fun AddEditShipmentScreen(
         )
     }
 
-    IrisScaffold(
-        topBar = {
-            IrisTopBar(
-                title = "새 송장 등록",
-                hairlineAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) },
-                navigationIcon = { IrisBackButton(onClick = { if (isDirty) showDiscardConfirm = true else onBack() }) },
-                actions = {
-                    IrisIconButton(
-                        icon = SolarBoldDuotoneIcons.Check.vector,
-                        onClick = ::saveAction,
-                        contentDescription = "저장",
-                        style = IconButtonStyle.Filled
-                    )
-                }
+    IrisLargeTitleScaffold(
+        title = "새 송장 등록",
+        subtitle = "송장번호 입력 · 문자 붙여넣기 · 스캔",
+        scrollOffset = listState.titleScrollOffset(),
+        navigationIcon = { IrisBackButton(onClick = { if (isDirty) showDiscardConfirm = true else onBack() }) },
+        actions = {
+            IrisIconButton(
+                icon = SolarBoldDuotoneIcons.Check.vector,
+                onClick = ::saveAction,
+                contentDescription = "저장",
+                style = IconButtonStyle.Filled
             )
-        },
-        topBlurAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) }
+        }
     ) { padding ->
         Box(
             modifier = Modifier
@@ -275,11 +270,16 @@ fun AddEditShipmentScreen(
                         .fillMaxSize()
                         .imePadding(),
                     contentPadding = PaddingValues(
-                        top = padding.calculateTopPadding() + spacing.sm,
+                        top = padding.calculateTopPadding(),
                         bottom = padding.calculateBottomPadding() + spacing.xxl + spacing.xxs
                     ),
                     verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
                 ) {
+                    item(key = "large_title") {
+                        LargeTitle(
+                            modifier = Modifier.padding(horizontal = (sidePad - spacing.screenHorizontal).coerceAtLeast(0.dp))
+                        )
+                    }
                     item(key = "waybill_card") {
                         Column {
                             IrisSectionHeader(

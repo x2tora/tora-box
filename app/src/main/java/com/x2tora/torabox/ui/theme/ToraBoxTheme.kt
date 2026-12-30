@@ -109,8 +109,18 @@ fun ToraBoxTheme(
     val toraColors = remember(effectiveDark, amoledBlack) {
         if (effectiveDark) toraIrisDarkColors(amoledBlack) else toraIrisLightColors()
     }
-    val irisColors = remember(toraColors) {
+    val irisColors = remember(toraColors, amoledBlack) {
         val base = if (toraColors.isDark) irisDarkColors() else irisLightColors()
+        val accent = when {
+            !toraColors.isDark -> Color(0xFF6038FF)
+            amoledBlack -> Color(0xFF7F61FF)
+            else -> Color(0xFF7A5AF8)
+        }
+        val accentText = when {
+            !toraColors.isDark -> Color(0xFF522CE8)
+            amoledBlack -> Color(0xFFAE99FF)
+            else -> Color(0xFFA892FF)
+        }
         IrisColors(
             isDark = base.isDark,
             background = toraColors.canvas,
@@ -125,7 +135,7 @@ fun ToraBoxTheme(
             contentSecondary = base.contentSecondary,
             contentTertiary = base.contentTertiary,
             divider = toraColors.dividerSubtle,
-            accent = base.accent,
+            accent = accent,
             onAccent = base.onAccent,
             destructive = base.destructive,
             switchTrackOff = base.switchTrackOff,
@@ -133,7 +143,7 @@ fun ToraBoxTheme(
             scrim = base.scrim,
             rimHighlight = toraColors.heroTopHighlight,
             rimShade = toraColors.hairlineBorder,
-            accentText = base.accentText,
+            accentText = accentText,
             contentVariant = base.contentVariant,
             contentSecondaryVariant = base.contentSecondaryVariant,
             contentQuaternary = base.contentQuaternary,
