@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -112,7 +113,8 @@ fun HomeScreen(
     onRequestDeleteSingle: (ShipmentRecord) -> Unit = {},
     onAcceptPendingCapture: (PendingCaptureItem) -> Unit = {},
     onDismissPendingCapture: (String) -> Unit = {},
-    onChangeSortOption: (HomeSortOption) -> Unit = {}
+    onChangeSortOption: (HomeSortOption) -> Unit = {},
+    header: (LazyListScope.() -> Unit)? = null
 ) {
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
@@ -259,6 +261,7 @@ fun HomeScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
             ) {
+                header?.invoke(this)
                 item(key = "home_inline_search") {
                     AnimatedVisibility(
                         visible = isSearchVisible || searchQuery.isNotEmpty(),

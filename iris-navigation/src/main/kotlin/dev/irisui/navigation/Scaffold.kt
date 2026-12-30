@@ -70,7 +70,7 @@ fun IrisScaffold(
     val topBarHeight = if (topBar != null) IrisTopBarDefaults.Height else 0.dp
     val hasBottom = bottomBar != null || floatingActionButton != null
     val fabAbove = fabAbovePill && floatingActionButton != null && bottomBar != null
-    val bottomArea = if (hasBottom) 56.dp + 16.dp + 16.dp + (if (fabAbove) 64.dp else 0.dp) else 0.dp
+    val bottomArea = if (hasBottom) 66.dp + 16.dp + 16.dp + (if (fabAbove) 64.dp else 0.dp) else 0.dp
 
     Box(modifier.fillMaxSize().background(colors.background)) {
         // The background lives inside the source so the blurred copy is opaque and fully covers
@@ -114,7 +114,7 @@ fun IrisScaffold(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Box(Modifier.weight(1f)) { bottomBar?.invoke() }
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { bottomBar?.invoke() }
                             floatingActionButton?.invoke()
                         }
                     }
@@ -287,6 +287,7 @@ fun IrisLargeTitleScaffold(
                         ((scrollOffset() - titleStart) / (titleEnd - titleStart)).coerceIn(0f, 1f)
                     }
                 },
+                hairlineAlpha = { (scrollOffset() / blurStart).coerceIn(0f, 1f) },
                 navigationIcon = navigationIcon,
                 actions = actions,
             )

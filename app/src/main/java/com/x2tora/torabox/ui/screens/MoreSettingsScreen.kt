@@ -48,7 +48,6 @@ import com.x2tora.torabox.notification.ToraBoxNotificationListenerService
 import com.x2tora.torabox.security.BiometricAuthHelper
 import com.x2tora.torabox.ui.components.AppUpdateUiState
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
-import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
@@ -69,8 +68,8 @@ import dev.irisui.inputs.IrisNumberPicker
 import dev.irisui.inputs.IrisSwitch
 import dev.irisui.inputs.IrisUnderlineTextField
 import dev.irisui.navigation.IrisBackButton
-import dev.irisui.navigation.IrisScaffold
-import dev.irisui.navigation.IrisTopBar
+import dev.irisui.navigation.IrisLargeTitleScaffold
+import dev.irisui.navigation.titleScrollOffset
 import dev.irisui.popups.IrisDialog
 import dev.irisui.popups.IrisDialogContainer
 import dev.irisui.popups.IrisInputDialog
@@ -199,15 +198,10 @@ fun MoreSettingsScreen(
         }
     }
 
-    IrisScaffold(
-        topBar = {
-            IrisTopBar(
-                title = "설정",
-                hairlineAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) },
-                navigationIcon = { IrisBackButton(onBack) }
-            )
-        },
-        topBlurAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) }
+    IrisLargeTitleScaffold(
+        title = "설정",
+        scrollOffset = listState.titleScrollOffset(),
+        navigationIcon = { IrisBackButton(onBack) }
     ) { padding ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val sidePad = ((maxWidth - 620.dp) / 2f).coerceAtLeast(spacing.screenHorizontal)
@@ -218,10 +212,13 @@ fun MoreSettingsScreen(
                 flingBehavior = rememberIrisFlingBehavior(),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    top = padding.calculateTopPadding() + 10.dp,
+                    top = padding.calculateTopPadding() + 4.dp,
                     bottom = padding.calculateBottomPadding() + 36.dp
                 )
             ) {
+                item(key = "settings_large_title") {
+                    LargeTitle(modifier = Modifier.padding(horizontal = headerPad))
+                }
                 // 1. 화면 · 테마 설정
                 item(key = "sec_theme") {
                     IrisSectionHeader("화면 · 테마 설정", topPadding = 12.dp, modifier = Modifier.padding(horizontal = headerPad))
@@ -234,7 +231,6 @@ fun MoreSettingsScreen(
                             IrisPopupMenuBox(
                                 expanded = themeMenuOpen,
                                 onDismissRequest = { themeMenuOpen = false },
-                                centerOnScreen = true,
                                 menu = {
                                     options.forEach { opt ->
                                         IrisMenuItem(
@@ -380,7 +376,6 @@ fun MoreSettingsScreen(
                                 IrisPopupMenuBox(
                                     expanded = intervalMenuOpen,
                                     onDismissRequest = { intervalMenuOpen = false },
-                                    centerOnScreen = true,
                                     menu = {
                                         intervalLabels.forEachIndexed { idx, label ->
                                             IrisMenuItem(
@@ -410,7 +405,6 @@ fun MoreSettingsScreen(
                             IrisPopupMenuBox(
                                 expanded = archiveMenuOpen,
                                 onDismissRequest = { archiveMenuOpen = false },
-                                centerOnScreen = true,
                                 menu = {
                                     archiveLabels.forEachIndexed { idx, label ->
                                         IrisMenuItem(
@@ -716,7 +710,6 @@ fun MoreSettingsScreen(
                             IrisPopupMenuBox(
                                 expanded = swipeRightMenuOpen,
                                 onDismissRequest = { swipeRightMenuOpen = false },
-                                centerOnScreen = true,
                                 menu = {
                                     swipeOpts.forEach { opt ->
                                         IrisMenuItem(
@@ -742,7 +735,6 @@ fun MoreSettingsScreen(
                             IrisPopupMenuBox(
                                 expanded = swipeLeftMenuOpen,
                                 onDismissRequest = { swipeLeftMenuOpen = false },
-                                centerOnScreen = true,
                                 menu = {
                                     swipeOpts.forEach { opt ->
                                         IrisMenuItem(

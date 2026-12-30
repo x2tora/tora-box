@@ -61,8 +61,8 @@ import dev.irisui.inputs.IrisSearchBar
 import dev.irisui.navigation.IrisBackButton
 import dev.irisui.navigation.IrisChip
 import dev.irisui.navigation.IrisChipRow
-import dev.irisui.navigation.IrisScaffold
-import dev.irisui.navigation.IrisTopBar
+import dev.irisui.navigation.IrisLargeTitleScaffold
+import dev.irisui.navigation.titleScrollOffset
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -92,15 +92,10 @@ fun CarrierDirectoryScreen(
     val spacing = ToraIrisTheme.spacing
     val wideDualEnabled = LocalWideDualLayoutEnabled.current
 
-    IrisScaffold(
-        topBar = {
-            IrisTopBar(
-                title = "지원 택배사 도감",
-                hairlineAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) },
-                navigationIcon = { IrisBackButton(onBack) }
-            )
-        },
-        topBlurAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) }
+    IrisLargeTitleScaffold(
+        title = "지원 택배사 도감",
+        scrollOffset = listState.titleScrollOffset(),
+        navigationIcon = { IrisBackButton(onBack) }
     ) { padding ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isDualColumn = wideDualEnabled && maxWidth >= 600.dp
@@ -114,11 +109,12 @@ fun CarrierDirectoryScreen(
                     .fillMaxSize()
                     .imePadding(),
                 contentPadding = PaddingValues(
-                    top = padding.calculateTopPadding() + spacing.sm,
+                    top = padding.calculateTopPadding() + spacing.xs,
                     bottom = padding.calculateBottomPadding() + spacing.xxl
                 ),
                 verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
             ) {
+                item(key = "directory_large_title") { LargeTitle() }
                 item(key = "directory_search") {
                     Box(Modifier.padding(horizontal = sidePad)) {
                         IrisSearchBar(

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -62,8 +63,10 @@ import dev.irisui.effects.rememberIrisFlingBehavior
 import dev.irisui.inputs.IrisCheckbox
 import dev.irisui.inputs.IrisTextField
 import dev.irisui.navigation.IrisBackButton
-import dev.irisui.navigation.IrisScaffold
-import dev.irisui.navigation.IrisTopBar
+import dev.irisui.navigation.IrisChip
+import dev.irisui.navigation.IrisChipRow
+import dev.irisui.navigation.IrisLargeTitleScaffold
+import dev.irisui.navigation.titleScrollOffset
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -72,7 +75,11 @@ fun SmartDetectScreen(
     onBack: () -> Unit = {},
     onProbeAndAdd: (waybill: String, carrierId: String?, itemHint: String, senderHint: String) -> Unit,
     onNotify: (String) -> Unit,
-    onBatchProbeAndAdd: (List<ExtractedWaybillNotice>) -> Unit = {}
+    onBatchProbeAndAdd: (List<ExtractedWaybillNotice>) -> Unit = {},
+    embeddedInTab: Boolean = false,
+    listState: LazyListState = rememberLazyListState(),
+    contentPadding: PaddingValues? = null,
+    header: (LazyListScope.() -> Unit)? = null
 ) {
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
@@ -83,7 +90,6 @@ fun SmartDetectScreen(
     val typo = ToraIrisTheme.typography
     val shapes = ToraIrisTheme.shapes
     val spacing = ToraIrisTheme.spacing
-    val listState = rememberLazyListState()
     var rawText by remember { mutableStateOf("") }
 
     val multiNotices = remember(rawText) { WaybillDetector.parseMultipleWaybills(rawText) }
@@ -100,16 +106,7 @@ fun SmartDetectScreen(
 
     val wideDualEnabled = LocalWideDualLayoutEnabled.current
 
-    IrisScaffold(
-        topBar = {
-            IrisTopBar(
-                title = "문자 · 알림톡 분석기",
-                hairlineAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) },
-                navigationIcon = { IrisBackButton(onBack) }
-            )
-        },
-        topBlurAlpha = { (listState.smoothHeaderScrollPx() / 24f).coerceIn(0f, 1f) }
-    ) { padding ->
+    val body: @Composable (PaddingValues, (LazyListScope.() -> Unit)?) -> Unit = { padding, effectiveHeader ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isDualColumn = wideDualEnabled && maxWidth >= 600.dp
             val singleSidePad = ((maxWidth - 600.dp) / 2f).coerceAtLeast(spacing.screenHorizontal)
@@ -450,34 +447,40 @@ fun SmartDetectScreen(
             }
 
             if (isDualColumn) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .imePadding()
-                        .padding(horizontal = spacing.lg),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.lg)
+                        .padding(horizontal = spacing.lg)
                 ) {
-                    LazyColumn(
-                        state = listState,
-                        flingBehavior = rememberIrisFlingBehavior(),
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        contentPadding = PaddingValues(
-                            top = padding.calculateTopPadding() + spacing.sm,
-                            bottom = padding.calculateBottomPadding() + spacing.xxl
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
-                        content = inputContent
-                    )
-                    LazyColumn(
-                        flingBehavior = rememberIrisFlingBehavior(),
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        contentPadding = PaddingValues(
-                            top = padding.calculateTopPadding() + spacing.sm,
-                            bottom = padding.calculateBottomPadding() + spacing.xxl
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
-                        content = recommendationsContent
-                    )
+                    Row(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.lg)
+                    ) {
+                        LazyColumn(
+                            state = listState,
+                            flingBehavior = rememberIrisFlingBehavior(),
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            contentPadding = PaddingValues(
+                                top = padding.calculateTopPadding() + spacing.sm,
+                                bottom = padding.calculateBottomPadding() + spacing.xxl
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
+                        ) {
+                            effectiveHeader?.invoke(this)
+                            inputContent()
+                        }
+                        LazyColumn(
+                            flingBehavior = rememberIrisFlingBehavior(),
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            contentPadding = PaddingValues(
+                                top = padding.calculateTopPadding() + spacing.sm,
+                                bottom = padding.calculateBottomPadding() + spacing.xxl
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
+                            content = recommendationsContent
+                        )
+                    }
                 }
             } else {
                 LazyColumn(
@@ -489,15 +492,28 @@ fun SmartDetectScreen(
                     contentPadding = PaddingValues(
                         start = singleSidePad,
                         end = singleSidePad,
-                        top = padding.calculateTopPadding() + spacing.sm,
+                        top = padding.calculateTopPadding() + spacing.xs,
                         bottom = padding.calculateBottomPadding() + spacing.xxl
                     ),
                     verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
                 ) {
+                    effectiveHeader?.invoke(this)
                     inputContent()
                     recommendationsContent()
                 }
             }
+        }
+    }
+
+    if (embeddedInTab) {
+        body(contentPadding ?: PaddingValues(0.dp), header)
+    } else {
+        IrisLargeTitleScaffold(
+            title = "문자 · 알림톡 분석기",
+            scrollOffset = listState.titleScrollOffset(),
+            navigationIcon = { IrisBackButton(onBack) }
+        ) { scaffoldPadding ->
+            body(scaffoldPadding) { item(key = "detect_large_title") { LargeTitle() } }
         }
     }
 }

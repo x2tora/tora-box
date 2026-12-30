@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -98,7 +99,9 @@ fun ArchiveStatsScreen(
     onEnterSelectionMode: (String) -> Unit = {},
     onToggleSelect: (String) -> Unit = {},
     onToggleArchiveSingle: (String) -> Unit = {},
-    onRequestDeleteSingle: (ShipmentRecord) -> Unit = {}
+    onRequestDeleteSingle: (ShipmentRecord) -> Unit = {},
+    fixedViewMode: Int? = null,
+    header: (LazyListScope.() -> Unit)? = null
 ) {
     val colors = IrisTheme.colors
     val statusColors = ToraStatusTheme.colors
@@ -217,12 +220,13 @@ fun ArchiveStatsScreen(
             val isDualColumn = wideDualEnabled && maxWidth >= 600.dp
             val sidePad = if (isDualColumn) spacing.lg else ((maxWidth - 600.dp) / 2f).coerceAtLeast(spacing.screenHorizontal)
 
+            val effectiveMode = fixedViewMode ?: viewMode
             ToraStateTransition(
-                targetState = viewMode,
+                targetState = effectiveMode,
                 label = "archiveViewModeTransition"
             ) { mode ->
                 LazyColumn(
-                    state = if (mode == 0) listState else reportListState,
+                    state = if (fixedViewMode != null || mode == 0) listState else reportListState,
                     flingBehavior = rememberIrisFlingBehavior(),
                     modifier = Modifier
                         .fillMaxSize()
@@ -233,16 +237,19 @@ fun ArchiveStatsScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
                 ) {
-                    item(key = "archive_mode_switch") {
-                        Box(Modifier.padding(horizontal = sidePad)) {
-                            IrisSegmentedTabs(
-                                options = listOf("배송 기록 ${allShipments.size}", "월별 리포트"),
-                                selectedIndex = viewMode,
-                                onSelectedChange = {
-                                    haptics.perform(ToraHapticKind.Tab)
-                                    viewMode = it
-                                }
-                            )
+                    header?.invoke(this)
+                    if (fixedViewMode == null) {
+                        item(key = "archive_mode_switch") {
+                            Box(Modifier.padding(horizontal = sidePad)) {
+                                IrisSegmentedTabs(
+                                    options = listOf("배송 기록 ${allShipments.size}", "월별 리포트"),
+                                    selectedIndex = viewMode,
+                                    onSelectedChange = {
+                                        haptics.perform(ToraHapticKind.Tab)
+                                        viewMode = it
+                                    }
+                                )
+                            }
                         }
                     }
 

@@ -41,12 +41,16 @@ data class ToraIrisColors(
     val canvas: Color,
     val surfaceBase: Color,
     val surfaceElevated: Color,
+    val surfaceVariant: Color,
+    val surfaceField: Color,
     val surfaceGlass: Color,
     val surfaceOverlay: Color,
     val hairlineBorder: Color,
     val hairlineStrong: Color,
     val heroTopHighlight: Color,
     val dividerSubtle: Color,
+    val heroGradientTop: Color,
+    val heroGradientBottom: Color,
     val transit: Color,
     val outForDelivery: Color,
     val delivered: Color,
@@ -61,55 +65,63 @@ data class ToraIrisColors(
 
 internal fun toraIrisLightColors(): ToraIrisColors = ToraIrisColors(
     isDark = false,
-    canvas = Color(0xFFF2F3F6),
+    canvas = Color(0xFFF1F4F8),
     surfaceBase = Color(0xFFFFFFFF),
-    surfaceElevated = Color(0xFFF8F9FB),
-    surfaceGlass = Color(0xCCFDFEFF),
-    surfaceOverlay = Color(0xFFF7F8FA),
+    surfaceElevated = Color(0xFFF4F7FB),
+    surfaceVariant = Color(0xFFE8EDF4),
+    surfaceField = Color(0xFFEAEFF5),
+    surfaceGlass = Color(0xFFFFFFFF),
+    surfaceOverlay = Color(0xFFFFFFFF),
     hairlineBorder = Color(0x0F000000),   // Black @ 6%
     hairlineStrong = Color(0x1A000000),   // Black @ 10%
-    heroTopHighlight = Color(0xD9FFFFFF), // White @ 85%
+    heroTopHighlight = Color(0xCCFFFFFF), // White @ 80%
     dividerSubtle = Color(0x0D000000),    // Black @ 5%
+    heroGradientTop = Color(0xFFFFFFFF),
+    heroGradientBottom = Color(0xFFF5F8FD),
     transit = Color(0xFF0080FF),
-    outForDelivery = Color(0xFFE68A00),
-    delivered = Color(0xFF00A859),
+    outForDelivery = Color(0xFFD97706),
+    delivered = Color(0xFF16A34A),
     error = Color(0xFFDB382C),
     accentSoft = Color(0x1A0080FF),
     scannerBackdrop = Color(0xCC1C1C1E),
     tiles = ToraTilePalette(
-        blue = Color(0xFF007AFF),
-        indigo = Color(0xFF5856D6),
-        emerald = Color(0xFF1F9D57),
-        amber = Color(0xFFE68A00),
-        cyan = Color(0xFF1294B8),
-        neutral = Color(0xFF63666D)
+        blue = Color(0xFF0080FF),
+        indigo = Color(0xFF4F46E5),
+        emerald = Color(0xFF16A34A),
+        amber = Color(0xFFD97706),
+        cyan = Color(0xFF0891B2),
+        neutral = Color(0xFF475569)
     )
 )
 
 internal fun toraIrisDarkColors(amoledBlack: Boolean): ToraIrisColors = ToraIrisColors(
     isDark = true,
-    canvas = if (amoledBlack) Color(0xFF000000) else Color(0xFF0D0E12),
-    surfaceBase = if (amoledBlack) Color(0xFF141519) else Color(0xFF17181E),
-    surfaceElevated = if (amoledBlack) Color(0xFF1E2027) else Color(0xFF22242C),
-    surfaceGlass = Color(0xB81B1D24),
-    surfaceOverlay = Color(0xFF1A1C22),
-    hairlineBorder = Color(0x17FFFFFF),   // White @ 9%
-    hairlineStrong = Color(0x26FFFFFF),   // White @ 15%
-    heroTopHighlight = Color(0x29FFFFFF), // White @ 16%
-    dividerSubtle = Color(0x12FFFFFF),    // White @ 7%
-    transit = Color(0xFF428AF7),
-    outForDelivery = Color(0xFFFFB020),
-    delivered = Color(0xFF34D399),
+    canvas = if (amoledBlack) Color(0xFF000000) else Color(0xFF0A0D13),
+    surfaceBase = if (amoledBlack) Color(0xFF0E1117) else Color(0xFF131822),
+    surfaceElevated = if (amoledBlack) Color(0xFF171B24) else Color(0xFF1B2230),
+    surfaceVariant = if (amoledBlack) Color(0xFF1E2532) else Color(0xFF232C3D),
+    surfaceField = if (amoledBlack) Color(0xFF141821) else Color(0xFF181F2C),
+    surfaceGlass = if (amoledBlack) Color(0xFF11151C) else Color(0xFF161C28),
+    surfaceOverlay = if (amoledBlack) Color(0xFF1D2330) else Color(0xFF212939),
+    hairlineBorder = if (amoledBlack) Color(0x1AFFFFFF) else Color(0x14FFFFFF),
+    hairlineStrong = if (amoledBlack) Color(0x29FFFFFF) else Color(0x24FFFFFF),
+    heroTopHighlight = if (amoledBlack) Color(0x29FFFFFF) else Color(0x24FFFFFF),
+    dividerSubtle = if (amoledBlack) Color(0x14FFFFFF) else Color(0x12FFFFFF),
+    heroGradientTop = if (amoledBlack) Color(0xFF181E2A) else Color(0xFF1C2434),
+    heroGradientBottom = if (amoledBlack) Color(0xFF0B0E14) else Color(0xFF121722),
+    transit = Color(0xFF1A8CFF),
+    outForDelivery = Color(0xFFFF9500),
+    delivered = Color(0xFF34C759),
     error = Color(0xFFFF6C61),
     accentSoft = Color(0x2E1A8CFF),
     scannerBackdrop = Color(0xB8181A20),
     tiles = ToraTilePalette(
-        blue = Color(0xFF2B8AFF),
-        indigo = Color(0xFF6E6BE8),
-        emerald = Color(0xFF2BB673),
-        amber = Color(0xFFF59E20),
-        cyan = Color(0xFF34B5D9),
-        neutral = Color(0xFF6C7078)
+        blue = Color(0xFF1A8CFF),
+        indigo = Color(0xFF5E5CE6),
+        emerald = Color(0xFF34C759),
+        amber = Color(0xFFFF9500),
+        cyan = Color(0xFF30B0C7),
+        neutral = Color(0xFF4F5D73)
     )
 )
 

@@ -280,35 +280,52 @@ fun ToraHeroCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val tc = ToraIrisTheme.colors
-    val base = containerColor ?: tc.surfaceElevated
-    val glow = remember(tc, accentColor) { tc.ambientGlow(accentColor) }
-    val bgBrush = remember(base, accentColor, tc.isDark) {
-        Brush.verticalGradient(
-            colors = listOf(
-                lerp(base, accentColor, if (tc.isDark) 0.14f else 0.07f),
-                base
+    val topBorder = accentColor.copy(alpha = if (tc.isDark) 0.44f else 0.26f)
+    val bottomBorder = accentColor.copy(alpha = if (tc.isDark) 0.14f else 0.08f)
+    val shadowColor = accentColor.copy(alpha = if (tc.isDark) 0.16f else 0.10f)
+    val bgBrush = remember(tc, containerColor, accentColor) {
+        if (containerColor != null) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    lerp(containerColor, accentColor, if (tc.isDark) 0.14f else 0.08f),
+                    containerColor
+                )
             )
-        )
+        } else {
+            Brush.verticalGradient(colors = listOf(tc.heroGradientTop, tc.heroGradientBottom))
+        }
     }
-    val rimBrush = remember(tc.heroTopHighlight, tc.hairlineBorder) {
-        Brush.verticalGradient(
-            colors = listOf(
-                tc.heroTopHighlight,
-                tc.hairlineBorder,
-                tc.hairlineBorder.copy(alpha = tc.hairlineBorder.alpha * 0.45f)
+    val accentWash = remember(tc.isDark, accentColor, containerColor) {
+        if (containerColor == null) {
+            Brush.verticalGradient(
+                0f to accentColor.copy(alpha = if (tc.isDark) 0.14f else 0.08f),
+                0.55f to accentColor.copy(alpha = if (tc.isDark) 0.04f else 0.02f),
+                1f to Color.Transparent
             )
+        } else null
+    }
+    val rimBrush = remember(topBorder, tc.hairlineBorder, bottomBorder) {
+        Brush.verticalGradient(
+            0f to topBorder,
+            0.45f to tc.hairlineBorder,
+            1f to bottomBorder
         )
     }
 
     val shadowMod = Modifier.softShadow(
         shape = shape,
-        blur = 18.dp,
-        color = glow.copy(alpha = if (tc.isDark) 0.30f else 0.22f),
-        offsetY = if (tc.isDark) 4.dp else 6.dp
+        blur = 20.dp,
+        color = shadowColor,
+        offsetY = 8.dp,
+        cutOut = false
     )
 
     val surfaceMod = if (useGlass) {
         Modifier.glass(shape, GlassDefaults.popup(), backdrop)
+    } else if (accentWash != null) {
+        Modifier
+            .background(bgBrush, shape)
+            .background(accentWash, shape)
     } else {
         Modifier.background(bgBrush, shape)
     }
@@ -316,7 +333,7 @@ fun ToraHeroCard(
     val clickMod = if (onClick != null) {
         Modifier.toraPressable(
             onClick = onClick,
-            pressedScale = 0.98f,
+            pressedScale = 0.985f,
             haptic = haptic
         )
     } else {
@@ -357,7 +374,7 @@ fun ToraSurfaceCard(
 ) {
     val tc = ToraIrisTheme.colors
     val bg = containerColor ?: if (elevated) tc.surfaceElevated else tc.surfaceBase
-    val borderWidth = if (selected) 1.5.dp else 0.5.dp
+    val borderWidth = if (selected) 1.5.dp else 0.75.dp
     val borderColor = if (selected) selectedAccent else tc.hairlineBorder
 
     val shadowMod = if (!tc.isDark) {
@@ -440,7 +457,7 @@ fun ToraGroupedCard(
             .then(shadowMod)
             .clip(shape)
             .background(bg, shape)
-            .border(width = 0.5.dp, color = tc.hairlineBorder, shape = shape),
+            .border(width = 0.75.dp, color = tc.hairlineBorder, shape = shape),
         content = content
     )
 }

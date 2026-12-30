@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -62,14 +63,10 @@ import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.ui.components.AppUpdateDialog
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
-import com.x2tora.torabox.ui.designsystem.IrisCollapsingTopBar
-import com.x2tora.torabox.ui.designsystem.IrisSelectionBar
 import com.x2tora.torabox.ui.designsystem.IrisToastHost
-import com.x2tora.torabox.ui.designsystem.IrisToraBottomBar
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.designsystem.rememberIrisToastHostState
-import com.x2tora.torabox.ui.designsystem.smoothHeaderScrollPx
 import com.x2tora.torabox.ui.theme.LocalWideDualLayoutEnabled
 import com.x2tora.torabox.ui.theme.ToraBoxMotion
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
@@ -86,12 +83,18 @@ import dev.irisui.buttons.IrisSecondaryButton
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 import dev.irisui.inputs.IrisTextField
+import dev.irisui.navigation.IrisBottomNavPill
 import dev.irisui.navigation.IrisChip
 import dev.irisui.navigation.IrisChipRow
+import dev.irisui.navigation.IrisLargeTitleScaffold
 import dev.irisui.navigation.IrisPageHost
-import dev.irisui.navigation.IrisScaffold
+import dev.irisui.navigation.NavCenterAction
+import dev.irisui.navigation.NavItem
 import dev.irisui.navigation.rememberPageStack
+import dev.irisui.navigation.titleScrollOffset
 import dev.irisui.popups.IrisBottomSheet
+import dev.irisui.popups.IrisFloatingToolbar
+import dev.irisui.popups.ToolbarAction
 import kotlinx.coroutines.launch
 
 sealed interface AppRoute {
@@ -232,7 +235,6 @@ fun MainScaffoldScreen(
                         onOpenScanner = {
                             pageStack.push(AppRoute.BarcodeScanner(fromAddEdit = false))
                         },
-                        onOpenSmartDetect = { pageStack.push(AppRoute.SmartDetect) },
                         onOpenSettings = { pageStack.push(AppRoute.Settings) }
                     )
 
@@ -392,7 +394,6 @@ private fun MainTabsHost(
     onOpenDetail: (String) -> Unit,
     onOpenAdd: (String?, String?) -> Unit,
     onOpenScanner: () -> Unit,
-    onOpenSmartDetect: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -411,7 +412,7 @@ private fun MainTabsHost(
     val clipboardManager = LocalClipboardManager.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    var selectedTab by remember { mutableIntStateOf(0) } // 0=배송, 1=보관함
+    var selectedTab by remember { mutableIntStateOf(0) } // 0=배송, 1=분석기, 2=보관함, 3=리포트
     var showQuickAddSheet by remember { mutableStateOf(false) }
     var isHomeSearchVisible by remember { mutableStateOf(false) }
     var lastBackPressedAtMs by remember { mutableLongStateOf(0L) }
@@ -437,7 +438,9 @@ private fun MainTabsHost(
     }
 
     val homeListState = rememberLazyListState()
+    val detectListState = rememberLazyListState()
     val archiveListState = rememberLazyListState()
+    val reportListState = rememberLazyListState()
     val tabScope = rememberCoroutineScope()
 
     DisposableEffect(lifecycleOwner, state.settings.autoDetectClipboardWaybill, state.shipments) {
@@ -485,56 +488,92 @@ private fun MainTabsHost(
     val outForDeliveryCount = remember(activeShipments) {
         activeShipments.count { it.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY }
     }
-    val activeTitle = if (selectedTab == 0) "토라박스" else "보관함 · 리포트"
-    val activeScrollPx: () -> Float = {
-        if (selectedTab == 0) homeListState.smoothHeaderScrollPx() else archiveListState.smoothHeaderScrollPx()
+    val archivedCount = remember(state.shipments) { state.shipments.count { it.isArchived } }
+    val navItems = remember(outForDeliveryCount) {
+        listOf(
+            NavItem("배송", SolarBoldDuotoneIcons.ParcelBox.vector, badgeCount = outForDeliveryCount),
+            NavItem("분석기", SolarBoldDuotoneIcons.SmsParse.vector),
+            NavItem("보관함", SolarBoldDuotoneIcons.ArchiveBox.vector),
+            NavItem("리포트", SolarBoldDuotoneIcons.Notes.vector)
+        )
+    }
+    val activeListState = when (selectedTab) {
+        0 -> homeListState
+        1 -> detectListState
+        2 -> archiveListState
+        else -> reportListState
+    }
+    val activeTitle = when {
+        isSelectionMode -> "${selectedIds.size}건 선택"
+        selectedTab == 0 -> "토라박스"
+        selectedTab == 1 -> "분석기"
+        selectedTab == 2 -> "보관함"
+        else -> "리포트"
+    }
+    val activeSubtitle = when {
+        isSelectionMode -> null
+        selectedTab == 0 -> if (outForDeliveryCount > 0) "오늘 도착 ${outForDeliveryCount}건" else "배송중 ${activeShipments.size}건"
+        selectedTab == 1 -> "문자 · 알림톡 송장 자동 추출"
+        selectedTab == 2 -> "전체 ${state.shipments.size}건 · 보관 ${archivedCount}건"
+        else -> "월별 배송 통계 · 캘린더"
     }
     val currentTabIds = remember(state.shipments, selectedTab) {
-        if (selectedTab == 0) state.shipments.filter { !it.isArchived }.map { it.id }
-        else state.shipments.map { it.id }
+        when (selectedTab) {
+            0 -> state.shipments.filter { !it.isArchived }.map { it.id }
+            2 -> state.shipments.map { it.id }
+            else -> emptyList()
+        }
     }
     val allSelectedInTab = currentTabIds.isNotEmpty() && currentTabIds.all { it in selectedIds }
 
-    IrisScaffold(
-        topBar = {
-            IrisCollapsingTopBar(
-                title = activeTitle,
-                scrollPx = activeScrollPx,
-                actions = {
-                    if (selectedTab == 0) {
-                        IrisIconButton(
-                            icon = SolarBoldDuotoneIcons.Search.vector,
-                            onClick = { isHomeSearchVisible = !isHomeSearchVisible },
-                            contentDescription = "배송 검색",
-                            style = IconButtonStyle.Glass,
-                            tint = if (isHomeSearchVisible) colors.accent else Color.Unspecified
-                        )
-                        IrisIconButton(
-                            icon = SolarBoldDuotoneIcons.BarcodeScan.vector,
-                            onClick = {
-                                showQuickAddSheet = false
-                                onOpenScanner()
-                            },
-                            contentDescription = "바코드 스캔",
-                            style = IconButtonStyle.Glass
-                        )
-                    }
+    IrisLargeTitleScaffold(
+        title = activeTitle,
+        subtitle = activeSubtitle,
+        scrollOffset = activeListState.titleScrollOffset(),
+        navigationIcon = if (isSelectionMode) {
+            {
+                IrisIconButton(
+                    icon = SolarBoldDuotoneIcons.Close.vector,
+                    onClick = clearSelection,
+                    contentDescription = "선택 취소",
+                    style = IconButtonStyle.Glass
+                )
+            }
+        } else null,
+        actions = {
+            if (!isSelectionMode) {
+                if (selectedTab == 0) {
                     IrisIconButton(
-                        icon = SolarBoldDuotoneIcons.Settings.vector,
+                        icon = SolarBoldDuotoneIcons.Search.vector,
+                        onClick = { isHomeSearchVisible = !isHomeSearchVisible },
+                        contentDescription = "배송 검색",
+                        style = IconButtonStyle.Glass,
+                        tint = if (isHomeSearchVisible) colors.accent else Color.Unspecified
+                    )
+                    IrisIconButton(
+                        icon = SolarBoldDuotoneIcons.BarcodeScan.vector,
                         onClick = {
                             showQuickAddSheet = false
-                            onOpenSettings()
+                            onOpenScanner()
                         },
-                        contentDescription = "설정 및 백업",
+                        contentDescription = "바코드 스캔",
                         style = IconButtonStyle.Glass
                     )
                 }
-            )
+                IrisIconButton(
+                    icon = SolarBoldDuotoneIcons.Settings.vector,
+                    onClick = {
+                        showQuickAddSheet = false
+                        onOpenSettings()
+                    },
+                    contentDescription = "설정 및 백업",
+                    style = IconButtonStyle.Glass
+                )
+            }
         },
-        topBlurAlpha = { (activeScrollPx() / 24f).coerceIn(0f, 1f) },
         bottomBar = {
             AnimatedContent(
-                targetState = isSelectionMode,
+                targetState = isSelectionMode && (selectedTab == 0 || selectedTab == 2),
                 transitionSpec = {
                     (slideInVertically(animationSpec = motion.smoothIntOffset) { it } + fadeIn(motion.smoothFloat)) togetherWith
                         (slideOutVertically(animationSpec = motion.snappyIntOffset) { it } + fadeOut(motion.snappyFloat))
@@ -542,67 +581,116 @@ private fun MainTabsHost(
                 label = "bottomBarSelectionTransition"
             ) { selecting ->
                 if (selecting) {
-                    IrisSelectionBar(
-                        selectedCount = selectedIds.size,
-                        allSelected = allSelectedInTab,
-                        archiveLabel = if (selectedTab == 0) "보관" else "복원",
-                        showPinAction = selectedTab == 0,
-                        onToggleSelectAll = {
-                            selectedIds = if (allSelectedInTab) emptySet() else currentTabIds.toSet()
-                        },
-                        onPinSelected = {
-                            val targets = selectedIds
-                            val count = targets.size
-                            viewModel.togglePinShipments(targets)
-                            clearSelection()
-                            notify("${count}건의 고정 상태를 변경했어요")
-                        },
-                        onArchiveSelected = {
-                            val targets = selectedIds
-                            val count = targets.size
-                            val toArchived = selectedTab == 0
-                            viewModel.archiveShipments(targets, archived = toArchived)
-                            clearSelection()
-                            if (toArchived) {
-                                notifyWithUndo("${count}건을 보관함으로 이동했어요") {
-                                    viewModel.archiveShipments(targets, archived = false)
+                    val hasSelection = selectedIds.isNotEmpty()
+                    val actions = buildList {
+                        add(
+                            ToolbarAction(
+                                label = if (allSelectedInTab) "해제" else "전체",
+                                icon = SolarBoldDuotoneIcons.VerifiedCheck.vector,
+                                onClick = {
+                                    selectedIds = if (allSelectedInTab) emptySet() else currentTabIds.toSet()
                                 }
-                            } else {
-                                notifyWithUndo("${count}건을 배송 목록으로 복원했어요") {
-                                    viewModel.archiveShipments(targets, archived = true)
+                            )
+                        )
+                        if (selectedTab == 0) {
+                            add(
+                                ToolbarAction(
+                                    label = "고정",
+                                    icon = SolarBoldDuotoneIcons.Pin.vector,
+                                    enabled = hasSelection,
+                                    onClick = {
+                                        val targets = selectedIds
+                                        val count = targets.size
+                                        viewModel.togglePinShipments(targets)
+                                        clearSelection()
+                                        notify("${count}건의 고정 상태를 변경했어요")
+                                    }
+                                )
+                            )
+                            add(
+                                ToolbarAction(
+                                    label = "보관",
+                                    icon = SolarBoldDuotoneIcons.ArchiveBox.vector,
+                                    tint = colors.accent,
+                                    enabled = hasSelection,
+                                    onClick = {
+                                        val targets = selectedIds
+                                        val count = targets.size
+                                        viewModel.archiveShipments(targets, archived = true)
+                                        clearSelection()
+                                        notifyWithUndo("${count}건을 보관함으로 이동했어요") {
+                                            viewModel.archiveShipments(targets, archived = false)
+                                        }
+                                    }
+                                )
+                            )
+                        } else {
+                            add(
+                                ToolbarAction(
+                                    label = "복원",
+                                    icon = SolarBoldDuotoneIcons.ArchiveBox.vector,
+                                    tint = statusColors.delivered,
+                                    enabled = hasSelection,
+                                    onClick = {
+                                        val targets = selectedIds
+                                        val count = targets.size
+                                        viewModel.archiveShipments(targets, archived = false)
+                                        clearSelection()
+                                        notifyWithUndo("${count}건을 배송 목록으로 복원했어요") {
+                                            viewModel.archiveShipments(targets, archived = true)
+                                        }
+                                    }
+                                )
+                            )
+                        }
+                        add(
+                            ToolbarAction(
+                                label = "삭제",
+                                icon = SolarBoldDuotoneIcons.Delete.vector,
+                                destructive = true,
+                                enabled = hasSelection,
+                                onClick = {
+                                    if (selectedIds.isNotEmpty()) showBatchDeleteConfirm = true
                                 }
-                            }
-                        },
-                        onDeleteSelected = {
-                            if (selectedIds.isNotEmpty()) showBatchDeleteConfirm = true
-                        },
-                        onExitSelection = clearSelection
-                    )
+                            )
+                        )
+                    }
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        IrisFloatingToolbar(
+                            actions = actions,
+                            visible = true
+                        )
+                    }
                 } else {
-                    IrisToraBottomBar(
-                        selectedTab = selectedTab,
-                        outForDeliveryCount = outForDeliveryCount,
-                        onSelectHome = {
+                    IrisBottomNavPill(
+                        items = navItems,
+                        selectedIndex = selectedTab,
+                        modifier = Modifier.widthIn(max = 344.dp),
+                        centerAction = NavCenterAction(
+                            onClick = {
+                                focusManager.clearFocus()
+                                haptics.perform(ToraHapticKind.Snap)
+                                showQuickAddSheet = true
+                            },
+                            contentDescription = "송장 등록"
+                        ),
+                        onSelectedChange = { next ->
                             showQuickAddSheet = false
-                            if (selectedTab == 0) {
-                                tabScope.launch { homeListState.animateScrollToItem(0) }
-                            } else {
-                                clearSelection()
-                                selectedTab = 0
-                            }
+                            if (isSelectionMode) clearSelection()
+                            selectedTab = next
                         },
-                        onOpenQuickAdd = {
-                            focusManager.clearFocus()
-                            haptics.perform(ToraHapticKind.Snap)
-                            showQuickAddSheet = true
-                        },
-                        onSelectArchive = {
+                        onReselected = { tab ->
                             showQuickAddSheet = false
-                            if (selectedTab == 1) {
-                                tabScope.launch { archiveListState.animateScrollToItem(0) }
-                            } else {
-                                clearSelection()
-                                selectedTab = 1
+                            tabScope.launch {
+                                when (tab) {
+                                    0 -> homeListState.animateScrollToItem(0)
+                                    1 -> detectListState.animateScrollToItem(0)
+                                    2 -> archiveListState.animateScrollToItem(0)
+                                    else -> reportListState.animateScrollToItem(0)
+                                }
                             }
                         }
                     )
@@ -618,6 +706,7 @@ private fun MainTabsHost(
                 0 -> HomeScreen(
                     listState = homeListState,
                     scaffoldPadding = scaffoldPadding,
+                    header = { item(key = "home_large_title") { LargeTitle() } },
                     isSearchVisible = isHomeSearchVisible,
                     onCloseSearch = { isHomeSearchVisible = false },
                     state = state,
@@ -690,9 +779,45 @@ private fun MainTabsHost(
                     onChangeSortOption = viewModel::updateHomeSortOption
                 )
 
-                else -> ArchiveStatsScreen(
+                1 -> SmartDetectScreen(
+                    isProbing = isProbing,
+                    embeddedInTab = true,
+                    listState = detectListState,
+                    contentPadding = scaffoldPadding,
+                    header = { item(key = "detect_large_title") { LargeTitle() } },
+                    onProbeAndAdd = { waybill, carrierId, itemHint, senderHint ->
+                        viewModel.trackAndAddShipment(
+                            rawWaybill = waybill,
+                            preferredCarrierId = carrierId,
+                            itemNameHint = itemHint,
+                            senderNameHint = senderHint
+                        ) { res ->
+                            res.onSuccess { added ->
+                                notify("송장을 분석·등록했습니다")
+                                onOpenDetail(added.id)
+                            }.onFailure { err ->
+                                notify(err.message ?: "배송 정보를 찾지 못했습니다")
+                            }
+                        }
+                    },
+                    onBatchProbeAndAdd = { items ->
+                        viewModel.batchTrackAndAddShipments(items) { added, skipped, total ->
+                            val msg = buildString {
+                                append("${total}건 중 ${added}건 등록 완료")
+                                if (skipped > 0) append(" (중복 ${skipped}건 제외)")
+                            }
+                            notify(msg)
+                            if (added > 0) selectedTab = 0
+                        }
+                    },
+                    onNotify = notify
+                )
+
+                2 -> ArchiveStatsScreen(
+                    fixedViewMode = 0,
                     listState = archiveListState,
                     scaffoldPadding = scaffoldPadding,
+                    header = { item(key = "archive_large_title") { LargeTitle() } },
                     state = state,
                     refreshingIds = refreshingIds,
                     onOpenShipmentDetail = onOpenDetail,
@@ -709,6 +834,40 @@ private fun MainTabsHost(
                     selectedIds = selectedIds,
                     onEnterSelectionMode = enterSelectionMode,
                     onToggleSelect = toggleSelection,
+                    onToggleArchiveSingle = { id ->
+                        val target = state.shipments.find { it.id == id }
+                        val toArchived = target?.isArchived == false
+                        viewModel.toggleArchive(id)
+                        notifyWithUndo(if (toArchived) "보관함으로 이동했어요" else "배송 목록으로 복원했어요") {
+                            viewModel.toggleArchive(id)
+                        }
+                    },
+                    onRequestDeleteSingle = { record ->
+                        pendingSingleDelete = record
+                    }
+                )
+
+                else -> ArchiveStatsScreen(
+                    fixedViewMode = 1,
+                    listState = reportListState,
+                    scaffoldPadding = scaffoldPadding,
+                    header = { item(key = "report_large_title") { LargeTitle() } },
+                    state = state,
+                    refreshingIds = refreshingIds,
+                    onOpenShipmentDetail = onOpenDetail,
+                    onNotify = notify,
+                    onRefreshShipment = { id ->
+                        viewModel.refreshShipment(id) { _, msg -> notify(msg) }
+                    },
+                    onRefreshAllActive = {
+                        viewModel.refreshAllActiveShipments { ok, total ->
+                            notify(if (total == 0) "새로고침할 배송이 없습니다" else "${total}건 중 ${ok}건 업데이트 완료")
+                        }
+                    },
+                    isSelectionMode = false,
+                    selectedIds = emptySet(),
+                    onEnterSelectionMode = {},
+                    onToggleSelect = {},
                     onToggleArchiveSingle = { id ->
                         val target = state.shipments.find { it.id == id }
                         val toArchived = target?.isArchived == false
@@ -937,7 +1096,7 @@ private fun MainTabsHost(
                     onClick = {
                         haptics.perform(ToraHapticKind.Tap)
                         showQuickAddSheet = false
-                        onOpenSmartDetect()
+                        selectedTab = 1
                     },
                     containerColor = colors.surfaceElevated,
                     modifier = Modifier.weight(1f)
