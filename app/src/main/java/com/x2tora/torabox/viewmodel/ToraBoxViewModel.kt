@@ -3,7 +3,9 @@ package com.x2tora.torabox.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.x2tora.torabox.data.BackupDiffSummary
 import com.x2tora.torabox.data.LocalBackupSnapshot
+import com.x2tora.torabox.data.RestoreMode
 import com.x2tora.torabox.data.ToraBoxRepository
 import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
@@ -23,6 +25,7 @@ import com.x2tora.torabox.model.TrackingResult
 import com.x2tora.torabox.notification.LiveUpdateNotificationManager
 import com.x2tora.torabox.ui.components.AppUpdateUiState
 import com.x2tora.torabox.widget.ToraBoxWidgetUpdater
+import com.x2tora.torabox.worker.AutoBackupScheduler
 import com.x2tora.torabox.worker.ShipmentSyncScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -63,9 +66,12 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
     private val updaterCoordinator = ToraUpdaterCoordinator(application, viewModelScope)
     private val backupCoordinator = ToraBackupCoordinator(
         application = application,
+        scope = viewModelScope,
         repo = repo,
         currentState = { _state.value },
-        updateAndSave = ::updateAndSave
+        updateAndSave = { transform, triggerAutoBackup ->
+            updateAndSave(transform = transform, triggerAutoBackup = triggerAutoBackup)
+        }
     )
 
     val updateUiState: StateFlow<AppUpdateUiState> = updaterCoordinator.updateUiState
@@ -110,6 +116,10 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
                 enabled = settings.backgroundSyncEnabled,
                 intervalHours = settings.backgroundSyncIntervalHours
             )
+            AutoBackupScheduler.syncSchedule(
+                context = application,
+                enabled = settings.autoBackupTreeUri.isNotBlank()
+            )
             LiveUpdateNotificationManager.syncLiveUpdates(
                 context = application,
                 shipments = _state.value.shipments,
@@ -123,7 +133,10 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    private fun updateAndSave(transform: (ToraBoxDataState) -> ToraBoxDataState) {
+    private fun updateAndSave(
+        triggerAutoBackup: Boolean = true,
+        transform: (ToraBoxDataState) -> ToraBoxDataState
+    ) {
         _state.update(transform)
         val optimistic = _state.value
         pendingPersistCount.incrementAndGet()
@@ -141,6 +154,9 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
                         effective.shipments,
                         effective.settings
                     )
+                    if (triggerAutoBackup && effective.settings.autoBackupTreeUri.isNotBlank()) {
+                        backupCoordinator.scheduleDebouncedAutoBackup()
+                    }
                 } finally {
                     pendingPersistCount.decrementAndGet()
                 }
@@ -817,6 +833,22 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
     fun updateTheme(option: ThemeOption) = updateSettings { it.copy(themeOption = option) }
     fun updateAmoledBlackEnabled(enabled: Boolean) = updateSettings { it.copy(amoledBlackEnabled = enabled) }
     fun updateWideDualLayout(enabled: Boolean) = updateSettings { it.copy(wideDualLayoutEnabled = enabled) }
+    fun updateAppLanguage(language: String) = updateSettings { it.copy(appLanguage = language) }
+    fun updateAutoBackupTreeUri(uri: String) {
+        val clean = uri.trim()
+        updateAndSave(triggerAutoBackup = false) { prev ->
+            prev.copy(
+                settings = prev.settings.copy(
+                    autoBackupTreeUri = clean,
+                    lastAutoBackupMillis = if (clean.isBlank()) 0L else prev.settings.lastAutoBackupMillis
+                )
+            )
+        }
+        if (clean.isBlank()) {
+            backupCoordinator.cancelDebouncedAutoBackup()
+        }
+        AutoBackupScheduler.syncSchedule(getApplication(), clean.isNotBlank())
+    }
     fun updateAutoRefreshOnLaunch(enabled: Boolean) = updateSettings { it.copy(autoRefreshOnLaunch = enabled) }
     fun updateAutoDetectClipboard(enabled: Boolean) = updateSettings { it.copy(autoDetectClipboardWaybill = enabled) }
     fun updateAutoArchiveDeliveredDays(days: Int) {
@@ -887,14 +919,38 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
     fun createManualLocalSnapshot(): LocalBackupSnapshot? =
         backupCoordinator.createManualLocalSnapshot()
 
-    fun restoreLocalSnapshot(fileName: String): Result<Int> =
-        backupCoordinator.restoreLocalSnapshot(fileName)
+    fun readLocalSnapshot(fileName: String): Result<ToraBoxDataState> =
+        backupCoordinator.readLocalSnapshot(fileName)
+
+    fun computeBackupDiff(incoming: ToraBoxDataState): BackupDiffSummary =
+        backupCoordinator.computeBackupDiff(incoming)
+
+    fun restoreLocalSnapshot(
+        fileName: String,
+        mode: RestoreMode = RestoreMode.OVERWRITE
+    ): Result<Int> =
+        backupCoordinator.restoreLocalSnapshot(fileName, mode)
 
     fun previewBackupJson(raw: String): Result<ToraBoxDataState> =
         backupCoordinator.previewBackupJson(raw)
 
-    fun importBackupJson(raw: String): Result<Unit> =
-        backupCoordinator.importBackupJson(raw)
+    fun importBackupJson(
+        raw: String,
+        mode: RestoreMode = RestoreMode.OVERWRITE
+    ): Result<Unit> =
+        backupCoordinator.importBackupJson(raw, mode)
+
+    fun runAutoBackupNow(
+        treeUriOverride: String? = null,
+        onResult: (Result<Long>) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            onResult(backupCoordinator.runAutoBackupNow(treeUriOverride))
+        }
+    }
+
+    fun readSafLatestBackup(): Result<String> =
+        backupCoordinator.readSafLatestBackup()
 
     fun resetAllData() = backupCoordinator.resetAllData()
 

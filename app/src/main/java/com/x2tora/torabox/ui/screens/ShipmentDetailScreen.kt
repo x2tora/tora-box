@@ -29,14 +29,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.R
 import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.domain.ShipmentMaintenance
 import com.x2tora.torabox.domain.WaybillDetector
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.ui.components.ConfirmActionDialog
+import com.x2tora.torabox.ui.components.EmptyDataBanner
 import com.x2tora.torabox.ui.components.QrCodeShareDialog
 import com.x2tora.torabox.ui.components.ShipmentShareRenderer
 import com.x2tora.torabox.ui.components.formatReadableWaybill
@@ -83,9 +88,33 @@ fun ShipmentDetailScreen(
     onToggleLiveUpdate: (String) -> Unit = {},
     allShipments: List<ShipmentRecord> = emptyList(),
     onOpenLinkedShipment: (String) -> Unit = {},
-    onLinkAndTrackWaybill: (waybill: String, carrierId: String?, relationTag: String) -> Unit = { _, _, _ -> }
+    onLinkAndTrackWaybill: (waybill: String, carrierId: String?, relationTag: String) -> Unit = { _, _, _ -> },
+    embeddedInSplitPane: Boolean = false,
+    externalTopPadding: Dp = 0.dp,
+    externalBottomPadding: Dp = 0.dp
 ) {
-    var lastShipment by remember { mutableStateOf(shipment) }
+    if (embeddedInSplitPane && shipment == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    top = externalTopPadding + ToraIrisTheme.spacing.md,
+                    bottom = externalBottomPadding + ToraIrisTheme.spacing.md,
+                    start = ToraIrisTheme.spacing.lg,
+                    end = ToraIrisTheme.spacing.lg
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            EmptyDataBanner(
+                icon = SolarBoldDuotoneIcons.ParcelBox,
+                title = stringResource(R.string.home_split_empty_title),
+                subtitle = stringResource(R.string.home_split_empty_subtitle)
+            )
+        }
+        return
+    }
+
+    var lastShipment by remember(embeddedInSplitPane) { mutableStateOf(shipment) }
     if (shipment != null) {
         lastShipment = shipment
     }
@@ -117,7 +146,10 @@ fun ShipmentDetailScreen(
         onToggleLiveUpdate = onToggleLiveUpdate,
         allShipments = allShipments,
         onOpenLinkedShipment = onOpenLinkedShipment,
-        onLinkAndTrackWaybill = onLinkAndTrackWaybill
+        onLinkAndTrackWaybill = onLinkAndTrackWaybill,
+        embeddedInSplitPane = embeddedInSplitPane,
+        externalTopPadding = externalTopPadding,
+        externalBottomPadding = externalBottomPadding
     )
 }
 
@@ -139,7 +171,10 @@ private fun ShipmentDetailContent(
     onToggleLiveUpdate: (String) -> Unit,
     allShipments: List<ShipmentRecord>,
     onOpenLinkedShipment: (String) -> Unit,
-    onLinkAndTrackWaybill: (waybill: String, carrierId: String?, relationTag: String) -> Unit
+    onLinkAndTrackWaybill: (waybill: String, carrierId: String?, relationTag: String) -> Unit,
+    embeddedInSplitPane: Boolean,
+    externalTopPadding: Dp,
+    externalBottomPadding: Dp
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -154,6 +189,19 @@ private fun ShipmentDetailContent(
     val semanticColor = phaseSemanticColor(shipment.currentPhase)
     val haptics = rememberToraHaptics()
     val listState = rememberLazyListState()
+
+    val photoAttachedMsg = stringResource(R.string.detail_photo_attached)
+    val noAppMsg = stringResource(R.string.toast_no_app_available)
+    val browserFailedMsg = stringResource(R.string.toast_browser_failed)
+    val shareImageFailedMsg = stringResource(R.string.toast_share_image_failed)
+    val waybillCopiedMsg = stringResource(R.string.toast_waybill_copied)
+    val tagAppliedFmt = stringResource(R.string.detail_tag_applied)
+    val tagClearedMsg = stringResource(R.string.detail_tag_cleared)
+    val editedMsg = stringResource(R.string.detail_edited)
+    val domesticLabel = stringResource(R.string.detail_linked_domestic)
+    val returnLabel = stringResource(R.string.detail_linked_return)
+    val originLabel = stringResource(R.string.detail_linked_origin)
+    val connectedLabel = stringResource(R.string.detail_linked_connected)
 
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf(false) }
@@ -174,7 +222,7 @@ private fun ShipmentDetailContent(
         shipment.anomalyType ?: DeliveryIntelligence.detectAnomaly(shipment)
     }
 
-    val relatedEntries = remember(shipment, allShipments) {
+    val relatedEntries = remember(shipment, allShipments, domesticLabel, returnLabel, originLabel, connectedLabel) {
         val list = mutableListOf<RelatedWaybillLink>()
         val seen = hashSetOf(WaybillDetector.normalizeWaybill(shipment.waybillNumber))
         fun addEntry(label: String, wb: String, cId: String?, tag: String, linkedIdHint: String? = null) {
@@ -185,7 +233,7 @@ private fun ShipmentDetailContent(
         }
         if (shipment.linkedDomesticWaybill.isNotBlank()) {
             addEntry(
-                label = "국내 인계 송장",
+                label = domesticLabel,
                 wb = shipment.linkedDomesticWaybill,
                 cId = shipment.linkedDomesticCarrierId,
                 tag = "직구",
@@ -193,17 +241,17 @@ private fun ShipmentDetailContent(
             )
         }
         if (shipment.returnWaybill.isNotBlank()) {
-            addEntry("반품 운송장", shipment.returnWaybill, shipment.carrierId, "반품")
+            addEntry(returnLabel, shipment.returnWaybill, shipment.carrierId, "반품")
         }
         if (shipment.originWaybill.isNotBlank()) {
-            addEntry("원운송장", shipment.originWaybill, shipment.carrierId, "")
+            addEntry(originLabel, shipment.originWaybill, shipment.carrierId, "")
         }
         if (!shipment.linkedWaybillId.isNullOrBlank()) {
             val linked = allShipments.firstOrNull { it.id == shipment.linkedWaybillId && it.id != shipment.id }
             if (linked != null) {
                 val clean = WaybillDetector.normalizeWaybill(linked.waybillNumber)
                 if (seen.add(clean)) {
-                    list += RelatedWaybillLink("연결된 송장", clean, linked.carrierId, linked.groupTag, linked)
+                    list += RelatedWaybillLink(connectedLabel, clean, linked.carrierId, linked.groupTag, linked)
                 }
             }
         }
@@ -221,11 +269,11 @@ private fun ShipmentDetailContent(
                 )
             }
             onAddPhotoUri(shipment.id, uri.toString())
-            onNotify("수령·영수증 사진을 첨부했습니다")
+            onNotify(photoAttachedMsg)
         }
     }
     val safeBack: () -> Unit = {
-        if (!didNavigateBack) {
+        if (!embeddedInSplitPane && !didNavigateBack) {
             didNavigateBack = true
             onBack()
         }
@@ -235,54 +283,90 @@ private fun ShipmentDetailContent(
         formatReadableWaybill(shipment.waybillNumber)
     }
 
-    IrisLargeTitleScaffold(
-        title = "배송 상세",
-        subtitle = "$carrierShort · $formattedWaybillSubtitle",
-        scrollOffset = listState.titleScrollOffset(),
-        navigationIcon = { IrisBackButton(safeBack) },
-        actions = {
-            IrisIconButton(
-                icon = SolarBoldDuotoneIcons.Refresh.vector,
-                onClick = { onRefresh(shipment.id) },
-                contentDescription = "배송 새로고침",
-                style = IconButtonStyle.Glass,
-                tint = if (isRefreshing) colors.accent else Color.Unspecified
-            )
-            IrisIconButton(
-                icon = SolarBoldDuotoneIcons.Edit.vector,
-                onClick = { showEditDialog = true },
-                contentDescription = "편집",
-                style = IconButtonStyle.Glass
-            )
-        }
-    ) { padding ->
+    val detailBody: @Composable (PaddingValues, Boolean) -> Unit = { innerPadding, showLargeTitle ->
         IrisPullToRefresh(
             isRefreshing = isRefreshing,
             onRefresh = {
                 haptics.perform(ToraHapticKind.Snap)
                 onRefresh(shipment.id)
             },
-            indicatorTopOffset = padding.calculateTopPadding(),
-            refreshingText = "배송 정보 조회 중...",
+            indicatorTopOffset = innerPadding.calculateTopPadding(),
+            refreshingText = stringResource(R.string.detail_refreshing),
             modifier = Modifier.fillMaxSize()
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                val sidePad = ((maxWidth - 620.dp) / 2f).coerceAtLeast(spacing.screenHorizontal)
+                val sidePad = if (embeddedInSplitPane) {
+                    spacing.lg
+                } else {
+                    ((maxWidth - 620.dp) / 2f).coerceAtLeast(spacing.screenHorizontal)
+                }
 
                 LazyColumn(
                     state = listState,
                     flingBehavior = rememberIrisFlingBehavior(),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
-                        top = padding.calculateTopPadding(),
-                        bottom = padding.calculateBottomPadding() + spacing.xxl + spacing.xxs
+                        top = innerPadding.calculateTopPadding() + if (embeddedInSplitPane) spacing.xs else 0.dp,
+                        bottom = innerPadding.calculateBottomPadding() + spacing.xxl + spacing.xxs
                     ),
                     verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
                 ) {
-                    item(key = "large_title") {
-                        LargeTitle(
-                            modifier = Modifier.padding(horizontal = (sidePad - spacing.screenHorizontal).coerceAtLeast(0.dp))
-                        )
+                    if (showLargeTitle) {
+                        item(key = "large_title") {
+                            IrisText(
+                                text = stringResource(R.string.detail_title),
+                                style = IrisTheme.typography.largeTitle,
+                                color = colors.content,
+                                modifier = Modifier.padding(
+                                    start = sidePad,
+                                    end = sidePad,
+                                    top = 4.dp,
+                                    bottom = 4.dp
+                                )
+                            )
+                        }
+                    } else {
+                        item(key = "split_inline_header") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = sidePad, vertical = spacing.xxs),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    IrisText(
+                                        text = stringResource(R.string.detail_title),
+                                        style = typo.titleLarge,
+                                        color = colors.content,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    IrisText(
+                                        text = "$carrierShort · $formattedWaybillSubtitle",
+                                        style = typo.caption,
+                                        color = colors.contentSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                                    IrisIconButton(
+                                        icon = SolarBoldDuotoneIcons.Refresh.vector,
+                                        onClick = { onRefresh(shipment.id) },
+                                        contentDescription = stringResource(R.string.detail_cd_refresh),
+                                        style = IconButtonStyle.Glass,
+                                        tint = if (isRefreshing) colors.accent else Color.Unspecified
+                                    )
+                                    IrisIconButton(
+                                        icon = SolarBoldDuotoneIcons.Edit.vector,
+                                        onClick = { showEditDialog = true },
+                                        contentDescription = stringResource(R.string.action_edit),
+                                        style = IconButtonStyle.Glass
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     item(key = "hero_detail") {
@@ -340,7 +424,7 @@ private fun ShipmentDetailContent(
                                                 color = statusColors.error
                                             )
                                             IrisText(
-                                                text = "${liveAnomaly.label} 상태가 감지되었습니다. 택배사 확인이 필요할 수 있습니다.",
+                                                text = stringResource(R.string.detail_anomaly_desc, liveAnomaly.label),
                                                 style = typo.caption,
                                                 color = colors.contentSecondary
                                             )
@@ -348,7 +432,11 @@ private fun ShipmentDetailContent(
                                     }
                                     if (hasPhone || hasWebUrl) {
                                         IrisSecondaryButton(
-                                            text = if (hasPhone) "고객센터 전화 (${carrier.phone})" else "웹 조회 열기",
+                                            text = if (hasPhone) {
+                                                stringResource(R.string.detail_call_support, carrier.phone)
+                                            } else {
+                                                stringResource(R.string.detail_open_web)
+                                            },
                                             onClick = {
                                                 runCatching {
                                                     if (hasPhone) {
@@ -360,7 +448,7 @@ private fun ShipmentDetailContent(
                                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                                     }
                                                 }.onFailure {
-                                                    onNotify("연결할 수 있는 앱이 없습니다")
+                                                    onNotify(noAppMsg)
                                                 }
                                             },
                                             modifier = Modifier.fillMaxWidth()
@@ -403,7 +491,7 @@ private fun ShipmentDetailContent(
                                             verticalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
                                             IrisText(
-                                                text = "최근 조회 안내",
+                                                text = stringResource(R.string.detail_sync_notice_title),
                                                 style = typo.captionStrong.copy(fontWeight = FontWeight.Bold),
                                                 color = statusColors.outForDelivery
                                             )
@@ -419,7 +507,11 @@ private fun ShipmentDetailContent(
                                         horizontalArrangement = Arrangement.spacedBy(spacing.xs)
                                     ) {
                                         IrisSecondaryButton(
-                                            text = if (isRefreshing) "조회 중..." else "다시 조회",
+                                            text = if (isRefreshing) {
+                                                stringResource(R.string.quick_add_submitting)
+                                            } else {
+                                                stringResource(R.string.action_retry)
+                                            },
                                             compact = true,
                                             enabled = !isRefreshing,
                                             onClick = { onRefresh(shipment.id) },
@@ -427,14 +519,14 @@ private fun ShipmentDetailContent(
                                         )
                                         if (carrier != null) {
                                             IrisPrimaryButton(
-                                                text = "공식 웹 조회",
+                                                text = stringResource(R.string.detail_official_web),
                                                 compact = true,
                                                 onClick = {
                                                     val url = KoreanCarrierCatalog.buildTrackingUrl(carrier, shipment.waybillNumber)
                                                     runCatching {
                                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                                     }.onFailure {
-                                                        onNotify("브라우저를 열 수 없습니다")
+                                                        onNotify(browserFailedMsg)
                                                     }
                                                 },
                                                 modifier = Modifier.weight(1f)
@@ -449,7 +541,7 @@ private fun ShipmentDetailContent(
                     if (relatedEntries.isNotEmpty()) {
                         item(key = "linked_waybills_card") {
                             Column(modifier = Modifier.padding(horizontal = sidePad)) {
-                                IrisSectionHeader("연계 송장", topPadding = spacing.sm)
+                                IrisSectionHeader(stringResource(R.string.detail_linked_section), topPadding = spacing.sm)
                                 ToraSurfaceCard(contentPadding = PaddingValues(spacing.md)) {
                                     Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                                         relatedEntries.forEachIndexed { idx, entry ->
@@ -480,7 +572,11 @@ private fun ShipmentDetailContent(
                                                     )
                                                 }
                                                 ToraStatusPill(
-                                                    text = if (entry.existing != null) "바로 이동" else "조회·연결",
+                                                    text = if (entry.existing != null) {
+                                                        stringResource(R.string.detail_linked_open)
+                                                    } else {
+                                                        stringResource(R.string.detail_linked_track)
+                                                    },
                                                     backgroundColor = if (entry.existing != null) statusColors.accentSoft else colors.accent,
                                                     contentColor = if (entry.existing != null) colors.accentText else colors.onAccent,
                                                     onClick = {
@@ -502,7 +598,7 @@ private fun ShipmentDetailContent(
 
                     item(key = "timeline_header") {
                         IrisSectionHeader(
-                            "배송 이동 이력 (${shipment.events.size}건)",
+                            stringResource(R.string.detail_timeline_header, shipment.events.size),
                             topPadding = spacing.sm,
                             modifier = Modifier.padding(horizontal = (sidePad - spacing.md).coerceAtLeast(0.dp))
                         )
@@ -533,6 +629,34 @@ private fun ShipmentDetailContent(
         }
     }
 
+    if (embeddedInSplitPane) {
+        detailBody(PaddingValues(top = externalTopPadding, bottom = externalBottomPadding), false)
+    } else {
+        IrisLargeTitleScaffold(
+            title = stringResource(R.string.detail_title),
+            subtitle = "$carrierShort · $formattedWaybillSubtitle",
+            scrollOffset = listState.titleScrollOffset(),
+            navigationIcon = { IrisBackButton(safeBack) },
+            actions = {
+                IrisIconButton(
+                    icon = SolarBoldDuotoneIcons.Refresh.vector,
+                    onClick = { onRefresh(shipment.id) },
+                    contentDescription = stringResource(R.string.detail_cd_refresh),
+                    style = IconButtonStyle.Glass,
+                    tint = if (isRefreshing) colors.accent else Color.Unspecified
+                )
+                IrisIconButton(
+                    icon = SolarBoldDuotoneIcons.Edit.vector,
+                    onClick = { showEditDialog = true },
+                    contentDescription = stringResource(R.string.action_edit),
+                    style = IconButtonStyle.Glass
+                )
+            }
+        ) { padding ->
+            detailBody(padding, true)
+        }
+    }
+
     ShipmentDetailMoreSheet(
         visible = showMoreSheet,
         shipment = shipment,
@@ -544,7 +668,7 @@ private fun ShipmentDetailContent(
         onShareImage = {
             scope.launch {
                 ShipmentShareRenderer.shareShipmentCardImageAsync(context, shipment, isDarkTheme)
-                    .onFailure { onNotify("이미지 카드를 생성하지 못했습니다") }
+                    .onFailure { onNotify(shareImageFailedMsg) }
             }
         },
         onOpenQrDialog = { showQrDialog = true },
@@ -556,19 +680,25 @@ private fun ShipmentDetailContent(
     QrCodeShareDialog(
         shipment = if (showQrDialog) shipment else null,
         onDismiss = { showQrDialog = false },
-        onCopied = { onNotify("송장번호를 복사했습니다") }
+        onCopied = { onNotify(waybillCopiedMsg) }
     )
 
     ConfirmActionDialog(
         show = showDeleteConfirm,
-        title = "송장 삭제",
-        summary = "'${shipment.displayTitle(carrierShort)}' (${shipment.waybillNumber}) 기록을 삭제할까요?",
-        confirmText = "삭제",
+        title = stringResource(R.string.dialog_delete_single_title),
+        summary = stringResource(
+            R.string.dialog_delete_single_detail_summary,
+            shipment.displayTitle(carrierShort),
+            shipment.waybillNumber
+        ),
+        confirmText = stringResource(R.string.action_delete),
         isDestructive = true,
         onDismiss = { showDeleteConfirm = false },
         onConfirm = {
             onDelete(shipment.id)
-            safeBack()
+            if (!embeddedInSplitPane) {
+                safeBack()
+            }
         }
     )
 
@@ -579,7 +709,7 @@ private fun ShipmentDetailContent(
         onConfirm = { cleaned ->
             onUpdateGroupTag(shipment.id, cleaned)
             showCustomTagDialog = false
-            onNotify(if (cleaned.isNotBlank()) "#$cleaned 태그를 적용했습니다" else "태그를 해제했습니다")
+            onNotify(if (cleaned.isNotBlank()) String.format(tagAppliedFmt, cleaned) else tagClearedMsg)
         }
     )
 
@@ -590,7 +720,7 @@ private fun ShipmentDetailContent(
         onSave = { updated ->
             onUpdateRecord(updated)
             showEditDialog = false
-            onNotify("배송 정보를 수정했습니다")
+            onNotify(editedMsg)
         }
     )
 }

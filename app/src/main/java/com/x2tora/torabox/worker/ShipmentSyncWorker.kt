@@ -1,17 +1,21 @@
 package com.x2tora.torabox.worker
 
 import android.content.Context
+import androidx.core.app.NotificationCompat
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
 import androidx.work.WorkerParameters
+import com.x2tora.torabox.R
 import com.x2tora.torabox.data.ToraBoxRepository
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.domain.ParcelTrackingEngine
@@ -143,7 +147,21 @@ class ShipmentSyncWorker(
         return false
     }
 
+    override suspend fun getForegroundInfo(): ForegroundInfo {
+        NotificationHelper.ensureChannel(applicationContext)
+        val notification = NotificationCompat.Builder(applicationContext, NotificationHelper.CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_torabox)
+            .setContentTitle(applicationContext.getString(R.string.tile_refresh_label))
+            .setContentText(applicationContext.getString(R.string.detail_refreshing))
+            .setOngoing(true)
+            .setSilent(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+        return ForegroundInfo(SYNC_FOREGROUND_NOTIFICATION_ID, notification)
+    }
+
     companion object {
+        private const val SYNC_FOREGROUND_NOTIFICATION_ID = 4209
         private const val MAX_TRANSIENT_RETRIES = 3
         private val TRANSIENT_MARKERS = listOf(
             "timeout", "timed out", "시간이 초과", "네트워크", "연결",
@@ -182,7 +200,7 @@ object ShipmentSyncScheduler {
         )
     }
 
-    fun triggerImmediateSync(context: Context) {
+    fun triggerImmediateSync(context: Context, expedited: Boolean = false) {
         val workManager = WorkManager.getInstance(context.applicationContext)
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -194,10 +212,15 @@ object ShipmentSyncScheduler {
                 WorkRequest.MIN_BACKOFF_MILLIS,
                 TimeUnit.MILLISECONDS
             )
+            .apply {
+                if (expedited) {
+                    setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                }
+            }
             .build()
         workManager.enqueueUniqueWork(
             IMMEDIATE_WORK_NAME,
-            ExistingWorkPolicy.KEEP,
+            if (expedited) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
             request
         )
     }

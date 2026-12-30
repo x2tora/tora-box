@@ -5,10 +5,15 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.AppLocaleHelper
 import com.x2tora.torabox.BuildConfig
+import com.x2tora.torabox.R
 import com.x2tora.torabox.domain.NotificationMessageParser
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.SwipeActionOption
@@ -28,22 +33,70 @@ import dev.irisui.content.IrisSectionHeader
 import dev.irisui.inputs.IrisSwitch
 import dev.irisui.popups.IrisMenuItem
 import dev.irisui.popups.IrisPopupMenuBox
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+internal fun localizedThemeLabel(option: ThemeOption): String = when (option) {
+    ThemeOption.SYSTEM -> stringResource(R.string.theme_system)
+    ThemeOption.LIGHT -> stringResource(R.string.theme_light)
+    ThemeOption.DARK -> stringResource(R.string.theme_dark)
+}
+
+@Composable
+internal fun localizedSwipeLabel(option: SwipeActionOption): String = when (option) {
+    SwipeActionOption.ARCHIVE -> stringResource(R.string.swipe_archive)
+    SwipeActionOption.PIN -> stringResource(R.string.swipe_pin)
+    SwipeActionOption.DELETE -> stringResource(R.string.swipe_delete)
+}
+
+@Composable
+internal fun localizedPhaseLabel(phase: StandardDeliveryPhase): String = when (phase) {
+    StandardDeliveryPhase.PREPARING -> stringResource(R.string.phase_preparing)
+    StandardDeliveryPhase.PICKED_UP -> stringResource(R.string.phase_picked_up)
+    StandardDeliveryPhase.IN_TRANSIT -> stringResource(R.string.phase_in_transit)
+    StandardDeliveryPhase.ARRIVED_AT_BRANCH -> stringResource(R.string.phase_arrived_at_branch)
+    StandardDeliveryPhase.OUT_FOR_DELIVERY -> stringResource(R.string.phase_out_for_delivery)
+    StandardDeliveryPhase.DELIVERED -> stringResource(R.string.phase_delivered)
+    StandardDeliveryPhase.EXCEPTION -> stringResource(R.string.phase_exception)
+}
+
+@Composable
+private fun localizedLanguageLabel(tag: String): String = when (AppLocaleHelper.normalizeTag(tag)) {
+    AppLocaleHelper.LANG_KO -> stringResource(R.string.lang_ko)
+    AppLocaleHelper.LANG_EN -> stringResource(R.string.lang_en)
+    else -> stringResource(R.string.lang_system)
+}
 
 @Composable
 internal fun ThemeSettingsSection(
     state: ToraBoxDataState,
     themeMenuOpen: Boolean,
     onThemeMenuOpenChange: (Boolean) -> Unit,
+    languageMenuOpen: Boolean,
+    onLanguageMenuOpenChange: (Boolean) -> Unit,
     onUpdateTheme: (ThemeOption) -> Unit,
+    onUpdateAppLanguage: (String) -> Unit,
     onUpdateAmoledBlack: (Boolean) -> Unit,
     onUpdateWideDualLayout: (Boolean) -> Unit,
     headerPad: Dp,
     sidePad: Dp,
     onNotify: (String) -> Unit
 ) {
+    val context = LocalContext.current
     val tiles = ToraIrisTheme.colors.tiles
+    val effectiveLang = remember(state.settings.appLanguage, context) {
+        AppLocaleHelper.getEffectiveLanguage(context, state.settings.appLanguage)
+    }
+    val amoledOnMsg = stringResource(R.string.toast_amoled_on)
+    val amoledOffMsg = stringResource(R.string.toast_amoled_off)
+    val dualOnMsg = stringResource(R.string.toast_dual_on)
+    val dualOffMsg = stringResource(R.string.toast_dual_off)
+    val langUpdatedMsg = stringResource(R.string.toast_language_updated)
+
     IrisSectionHeader(
-        "화면 · 테마 설정",
+        stringResource(R.string.settings_sec_theme),
         topPadding = 12.dp,
         modifier = Modifier.paddingSettingsHorizontal(headerPad)
     )
@@ -59,7 +112,7 @@ internal fun ThemeSettingsSection(
                 menu = {
                     options.forEach { opt ->
                         IrisMenuItem(
-                            text = opt.label,
+                            text = localizedThemeLabel(opt),
                             checked = opt == state.settings.themeOption,
                             onClick = { onUpdateTheme(opt) }
                         )
@@ -67,10 +120,10 @@ internal fun ThemeSettingsSection(
                 }
             ) {
                 IrisListItem(
-                    headline = "테마 모드",
-                    supporting = "ColorOS 17 글래스 팔레트 적용",
+                    headline = stringResource(R.string.settings_theme_title),
+                    supporting = stringResource(R.string.settings_theme_desc),
                     leading = { IrisIconTile(SolarBoldDuotoneIcons.Sun.vector, tiles.blue) },
-                    value = state.settings.themeOption.label,
+                    value = localizedThemeLabel(state.settings.themeOption),
                     showDropdown = true,
                     highlighted = themeMenuOpen,
                     onClick = { onThemeMenuOpenChange(true) }
@@ -78,56 +131,79 @@ internal fun ThemeSettingsSection(
             }
         }
         item {
+            val languageTags = listOf(
+                AppLocaleHelper.LANG_SYSTEM,
+                AppLocaleHelper.LANG_KO,
+                AppLocaleHelper.LANG_EN
+            )
+            IrisPopupMenuBox(
+                expanded = languageMenuOpen,
+                onDismissRequest = { onLanguageMenuOpenChange(false) },
+                menu = {
+                    languageTags.forEach { tag ->
+                        IrisMenuItem(
+                            text = localizedLanguageLabel(tag),
+                            checked = tag == effectiveLang,
+                            onClick = {
+                                onLanguageMenuOpenChange(false)
+                                onUpdateAppLanguage(tag)
+                                AppLocaleHelper.applyLanguage(context, tag)
+                                onNotify(langUpdatedMsg)
+                            }
+                        )
+                    }
+                }
+            ) {
+                IrisListItem(
+                    headline = stringResource(R.string.settings_language_title),
+                    supporting = stringResource(R.string.settings_language_desc),
+                    leading = { IrisIconTile(SolarBoldDuotoneIcons.Globe.vector, tiles.cyan) },
+                    value = localizedLanguageLabel(effectiveLang),
+                    showDropdown = true,
+                    highlighted = languageMenuOpen,
+                    onClick = { onLanguageMenuOpenChange(true) }
+                )
+            }
+        }
+        item {
             IrisListItem(
-                headline = "AMOLED 순수 블랙",
-                supporting = "다크 모드에서 완전한 검은색(#000000) 배경 사용",
+                headline = stringResource(R.string.settings_amoled_title),
+                supporting = stringResource(R.string.settings_amoled_desc),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Theme.vector, tiles.indigo) },
                 trailing = {
                     IrisSwitch(
                         checked = state.settings.amoledBlackEnabled,
                         onCheckedChange = { enabled ->
                             onUpdateAmoledBlack(enabled)
-                            onNotify(
-                                if (enabled) "AMOLED 순수 블랙 다크 모드를 켰습니다"
-                                else "기본 다크 팔레트로 전환했습니다"
-                            )
+                            onNotify(if (enabled) amoledOnMsg else amoledOffMsg)
                         }
                     )
                 },
                 onClick = {
                     val next = !state.settings.amoledBlackEnabled
                     onUpdateAmoledBlack(next)
-                    onNotify(
-                        if (next) "AMOLED 순수 블랙 다크 모드를 켰습니다"
-                        else "기본 다크 팔레트로 전환했습니다"
-                    )
+                    onNotify(if (next) amoledOnMsg else amoledOffMsg)
                 }
             )
         }
         item {
             IrisListItem(
-                headline = "대화면 듀얼 칼럼 보기",
-                supporting = "태블릿·폴더블에서 좌우 2단 분할 표시",
+                headline = stringResource(R.string.settings_dual_title),
+                supporting = stringResource(R.string.settings_dual_desc),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Tune.vector, tiles.emerald) },
                 trailing = {
                     IrisSwitch(
                         checked = state.settings.wideDualLayoutEnabled,
                         onCheckedChange = { enabled ->
                             onUpdateWideDualLayout(enabled)
-                            onNotify(
-                                if (enabled) "넓은 화면에서 듀얼 칼럼 레이아웃이 활성화되었습니다"
-                                else "대화면에서도 중앙 단일 보기로 표시됩니다"
-                            )
+                            onNotify(if (enabled) dualOnMsg else dualOffMsg)
                         }
                     )
                 },
                 onClick = {
                     val next = !state.settings.wideDualLayoutEnabled
                     onUpdateWideDualLayout(next)
-                    onNotify(
-                        if (next) "넓은 화면에서 듀얼 칼럼 레이아웃이 활성화되었습니다"
-                        else "대화면에서도 중앙 단일 보기로 표시됩니다"
-                    )
+                    onNotify(if (next) dualOnMsg else dualOffMsg)
                 }
             )
         }
@@ -156,15 +232,22 @@ internal fun TrackingSettingsSection(
     onNotify: (String) -> Unit
 ) {
     val tiles = ToraIrisTheme.colors.tiles
-    IrisSectionHeader("배송 조회 · 확장 API", modifier = Modifier.paddingSettingsHorizontal(headerPad))
+    val bgOnMsg = stringResource(R.string.toast_bg_sync_on_short)
+    val bgOffMsg = stringResource(R.string.toast_bg_sync_off)
+    val samplesAddedMsg = stringResource(R.string.toast_samples_added)
+
+    IrisSectionHeader(
+        stringResource(R.string.settings_sec_tracking),
+        modifier = Modifier.paddingSettingsHorizontal(headerPad)
+    )
     IrisGroupedList(
         dividerStart = 68.dp,
         modifier = Modifier.paddingSettingsHorizontal(sidePad)
     ) {
         item {
             IrisListItem(
-                headline = "앱 실행 시 자동 새로고침",
-                supporting = "진행 중인 배송 현황을 자동으로 업데이트",
+                headline = stringResource(R.string.settings_auto_refresh_title),
+                supporting = stringResource(R.string.settings_auto_refresh_desc),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Refresh.vector, tiles.blue) },
                 trailing = {
                     IrisSwitch(
@@ -177,7 +260,7 @@ internal fun TrackingSettingsSection(
         }
         item {
             IrisListItem(
-                headline = "클립보드 송장번호 자동 감지",
+                headline = stringResource(R.string.settings_clipboard_detect_title),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Paste.vector, tiles.cyan) },
                 trailing = {
                     IrisSwitch(
@@ -196,12 +279,12 @@ internal fun TrackingSettingsSection(
                     onRequestNotificationPermission(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
                     onUpdateBackgroundSync(enable, state.settings.backgroundSyncIntervalHours)
-                    onNotify(if (enable) "백그라운드 배송 알림이 활성화되었습니다" else "백그라운드 배송 알림을 껐습니다")
+                    onNotify(if (enable) bgOnMsg else bgOffMsg)
                 }
             }
             IrisListItem(
-                headline = "백그라운드 배송 알림",
-                supporting = "집하·이동·배송출발·완료 단계 변경 시 알림",
+                headline = stringResource(R.string.settings_bg_sync_title),
+                supporting = stringResource(R.string.settings_bg_sync_desc),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Bell.vector, tiles.amber) },
                 trailing = {
                     IrisSwitch(
@@ -215,7 +298,7 @@ internal fun TrackingSettingsSection(
         if (state.settings.backgroundSyncEnabled) {
             item {
                 val intervals = listOf(1, 3, 6, 12)
-                val intervalLabels = intervals.map { "${it}시간마다" }
+                val intervalLabels = intervals.map { stringResource(R.string.settings_interval_hours, it) }
                 val selectedIntervalIndex = intervals.indexOf(state.settings.backgroundSyncIntervalHours)
                     .takeIf { it >= 0 } ?: 1
                 IrisPopupMenuBox(
@@ -232,7 +315,7 @@ internal fun TrackingSettingsSection(
                     }
                 ) {
                     IrisListItem(
-                        headline = "자동 조회 주기",
+                        headline = stringResource(R.string.settings_bg_interval_title),
                         leading = { IrisIconTile(SolarBoldDuotoneIcons.Stopwatch.vector, tiles.amber) },
                         value = intervalLabels[selectedIntervalIndex],
                         showDropdown = true,
@@ -244,7 +327,12 @@ internal fun TrackingSettingsSection(
         }
         item {
             val archiveDaysOptions = listOf(0, 3, 7, 14)
-            val archiveLabels = listOf("사용 안 함", "3일 후", "7일 후", "14일 후")
+            val archiveLabels = listOf(
+                stringResource(R.string.settings_archive_off),
+                stringResource(R.string.settings_archive_days, 3),
+                stringResource(R.string.settings_archive_days, 7),
+                stringResource(R.string.settings_archive_days, 14)
+            )
             val selectedArchiveIndex = archiveDaysOptions.indexOf(state.settings.autoArchiveDeliveredDays)
                 .takeIf { it >= 0 } ?: 0
             IrisPopupMenuBox(
@@ -261,7 +349,7 @@ internal fun TrackingSettingsSection(
                 }
             ) {
                 IrisListItem(
-                    headline = "배송완료 자동 보관",
+                    headline = stringResource(R.string.settings_auto_archive_title),
                     leading = { IrisIconTile(SolarBoldDuotoneIcons.ArchiveBox.vector, tiles.emerald) },
                     value = archiveLabels[selectedArchiveIndex],
                     showDropdown = true,
@@ -272,10 +360,12 @@ internal fun TrackingSettingsSection(
         }
         item {
             IrisListItem(
-                headline = "스마트택배 API 키 (선택)",
+                headline = stringResource(R.string.settings_sweettracker_title),
                 supporting = if (state.settings.sweetTrackerApiKey.isBlank()) {
-                    "미설정 · 주요 택배사는 키 없이도 직접 조회 가능"
-                } else "설정됨 · 73개 국내 택배사 확장 조회 사용",
+                    stringResource(R.string.settings_sweettracker_unset)
+                } else {
+                    stringResource(R.string.settings_sweettracker_set)
+                },
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Lock.vector, tiles.neutral) },
                 showChevron = true,
                 onClick = onOpenSweetTrackerDialog
@@ -283,7 +373,7 @@ internal fun TrackingSettingsSection(
         }
         item {
             IrisListItem(
-                headline = "Delivery Tracker 엔드포인트",
+                headline = stringResource(R.string.settings_endpoint_title),
                 supporting = state.settings.customTrackerEndpoint,
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Globe.vector, tiles.blue) },
                 showChevron = true,
@@ -292,8 +382,8 @@ internal fun TrackingSettingsSection(
         }
         item {
             IrisListItem(
-                headline = "지원 택배사 도감 (109종)",
-                supporting = "각 택배사별 배송 진행단계·고객센터·송장 규칙 확인",
+                headline = stringResource(R.string.settings_carrier_dir_title),
+                supporting = stringResource(R.string.settings_carrier_dir_desc),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.HubWarehouse.vector, tiles.indigo) },
                 showChevron = true,
                 onClick = onOpenCarrierDirectory
@@ -301,13 +391,13 @@ internal fun TrackingSettingsSection(
         }
         item {
             IrisListItem(
-                headline = "샘플 배송 데이터 추가",
-                supporting = "CJ대한통운 · 우체국 · GS반값택배 예시 확인",
+                headline = stringResource(R.string.settings_sample_title),
+                supporting = stringResource(R.string.settings_sample_desc),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.ParcelBox.vector, tiles.emerald) },
                 showChevron = true,
                 onClick = {
                     onLoadSampleShipments()
-                    onNotify("샘플 배송 3건을 추가했습니다")
+                    onNotify(samplesAddedMsg)
                 }
             )
         }
@@ -335,7 +425,12 @@ internal fun NotificationSettingsSection(
 ) {
     val statusColors = ToraStatusTheme.colors
     val tiles = ToraIrisTheme.colors.tiles
-    IrisSectionHeader("알림 자동 수집 · 스마트 알림", modifier = Modifier.paddingSettingsHorizontal(headerPad))
+    val openCaptureMsg = stringResource(R.string.toast_capture_open_settings)
+
+    IrisSectionHeader(
+        stringResource(R.string.settings_sec_notifications),
+        modifier = Modifier.paddingSettingsHorizontal(headerPad)
+    )
     IrisGroupedList(
         dividerStart = 68.dp,
         modifier = Modifier.paddingSettingsHorizontal(sidePad)
@@ -345,17 +440,17 @@ internal fun NotificationSettingsSection(
                 if (enable && !ToraBoxNotificationListenerService.isEnabled(context)) {
                     onUpdateAutoCaptureNotifications(true)
                     ToraBoxNotificationListenerService.openSettings(context)
-                    onNotify("시스템 설정에서 '토라박스' 알림 접근을 허용해 주세요")
+                    onNotify(openCaptureMsg)
                 } else {
                     onUpdateAutoCaptureNotifications(enable)
                 }
             }
             IrisListItem(
-                headline = "카톡·쇼핑몰 알림 자동 수집",
+                headline = stringResource(R.string.settings_capture_title),
                 supporting = if (listenerGranted) {
-                    "앱을 열지 않아도 알림에서 송장을 자동 추출합니다"
+                    stringResource(R.string.settings_capture_granted)
                 } else {
-                    "권한 허용 필요 · 탭하여 시스템 알림 접근 설정 열기"
+                    stringResource(R.string.settings_capture_needed)
                 },
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.SmsParse.vector, tiles.emerald) },
                 trailing = {
@@ -370,11 +465,11 @@ internal fun NotificationSettingsSection(
         if (state.settings.autoCaptureNotificationsEnabled) {
             item {
                 IrisListItem(
-                    headline = "감지 즉시 자동 등록",
+                    headline = stringResource(R.string.settings_capture_immediate_title),
                     supporting = if (state.settings.autoCaptureRegisterImmediately) {
-                        "켜짐 · 송장 목록에 바로 추가하고 조회합니다"
+                        stringResource(R.string.settings_capture_immediate_on)
                     } else {
-                        "꺼짐 · 홈 상단 대기함 배너에서 확인 후 등록"
+                        stringResource(R.string.settings_capture_immediate_off)
                     },
                     leading = { IrisIconTile(SolarBoldDuotoneIcons.WaybillSlip.vector, tiles.blue) },
                     trailing = {
@@ -391,12 +486,17 @@ internal fun NotificationSettingsSection(
                     .filter { (pkg, _) -> pkg in state.settings.autoCaptureAllowedPackages }
                     .map { it.second }
                 IrisListItem(
-                    headline = "자동 수집 대상 앱",
+                    headline = stringResource(R.string.settings_capture_apps_title),
                     supporting = if (enabledAppNames.isEmpty()) {
-                        "선택된 앱 없음"
+                        stringResource(R.string.settings_capture_apps_none)
                     } else {
-                        "${enabledAppNames.size}개 선택 · ${enabledAppNames.take(3).joinToString(", ")}" +
-                            if (enabledAppNames.size > 3) " 외 ${enabledAppNames.size - 3}개" else ""
+                        stringResource(
+                            R.string.settings_capture_apps_summary,
+                            enabledAppNames.size,
+                            enabledAppNames.take(3).joinToString(", ")
+                        ) + if (enabledAppNames.size > 3) {
+                            stringResource(R.string.settings_capture_apps_extra, enabledAppNames.size - 3)
+                        } else ""
                     },
                     leading = { IrisIconTile(SolarBoldDuotoneIcons.AppsGrid.vector, tiles.indigo) },
                     showChevron = true,
@@ -415,11 +515,11 @@ internal fun NotificationSettingsSection(
             )
             val selectedPhaseNames = selectablePhases
                 .filter { it in state.settings.notifyPhases }
-                .map { it.label }
+                .map { localizedPhaseLabel(it) }
             IrisListItem(
-                headline = "알림 받을 배송 단계",
+                headline = stringResource(R.string.settings_notify_phases_title),
                 supporting = if (selectedPhaseNames.isEmpty()) {
-                    "선택된 단계 없음 (단계 알림 꺼짐)"
+                    stringResource(R.string.settings_notify_phases_none)
                 } else {
                     selectedPhaseNames.joinToString(" · ")
                 },
@@ -432,8 +532,8 @@ internal fun NotificationSettingsSection(
             val quietStart = state.settings.quietHoursStartHour
             val quietEnd = state.settings.quietHoursEndHour
             IrisListItem(
-                headline = "야간 방해금지 (${quietStart}시 ~ ${quietEnd}시)",
-                supporting = "설정한 야간 시간에는 푸시 알림을 보내지 않습니다",
+                headline = stringResource(R.string.settings_quiet_title, quietStart, quietEnd),
+                supporting = stringResource(R.string.settings_quiet_desc),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.MoonSleep.vector, tiles.indigo) },
                 trailing = {
                     IrisSwitch(
@@ -452,10 +552,12 @@ internal fun NotificationSettingsSection(
             item {
                 val quietStart = state.settings.quietHoursStartHour
                 val quietEnd = state.settings.quietHoursEndHour
-                val endPrefix = if (quietStart > quietEnd) "다음날 " else ""
+                val endPrefix = if (quietStart > quietEnd) {
+                    stringResource(R.string.settings_quiet_next_day)
+                } else ""
                 IrisListItem(
-                    headline = "방해금지 시간대 변경",
-                    supporting = "${quietStart}시 00분 ~ ${endPrefix}${quietEnd}시 00분",
+                    headline = stringResource(R.string.settings_quiet_range_title),
+                    supporting = stringResource(R.string.settings_quiet_range_fmt, quietStart, endPrefix, quietEnd),
                     leading = { IrisIconTile(SolarBoldDuotoneIcons.Stopwatch.vector, tiles.indigo) },
                     showChevron = true,
                     onClick = onOpenQuietHoursDialog
@@ -464,8 +566,8 @@ internal fun NotificationSettingsSection(
         }
         item {
             IrisListItem(
-                headline = "정체·반송·통관보류 이상 감지",
-                supporting = "48시간 정체, 오분류, 반송, 통관 보류 감지 시 즉시 알림",
+                headline = stringResource(R.string.settings_anomaly_title),
+                supporting = stringResource(R.string.settings_anomaly_desc),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Warning.vector, statusColors.error) },
                 trailing = {
                     IrisSwitch(
@@ -488,8 +590,8 @@ internal fun NotificationSettingsSection(
                     }
                 }
                 IrisListItem(
-                    headline = "상태바·잠금화면 Live Updates",
-                    supporting = "배송출발·고정 배송을 상태바 칩과 진행바로 실시간 표시",
+                    headline = stringResource(R.string.settings_live_updates_title),
+                    supporting = stringResource(R.string.settings_live_updates_desc),
                     leading = { IrisIconTile(SolarBoldDuotoneIcons.DeliveryTruck.vector, tiles.blue) },
                     trailing = {
                         IrisSwitch(
@@ -503,8 +605,8 @@ internal fun NotificationSettingsSection(
             if (state.settings.liveUpdatesEnabled && !canPostPromoted) {
                 item {
                     IrisListItem(
-                        headline = "승격 알림(Live Updates) 시스템 허용",
-                        supporting = "상태바 칩 노출을 위해 시스템 설정에서 허용해 주세요",
+                        headline = stringResource(R.string.settings_promoted_title),
+                        supporting = stringResource(R.string.settings_promoted_desc),
                         leading = { IrisIconTile(SolarBoldDuotoneIcons.Info.vector, tiles.amber) },
                         showChevron = true,
                         onClick = { LiveUpdateNotificationManager.openPromotionSettings(context) }
@@ -533,7 +635,12 @@ internal fun SecurityConvenienceSection(
 ) {
     val statusColors = ToraStatusTheme.colors
     val tiles = ToraIrisTheme.colors.tiles
-    IrisSectionHeader("보안 · 해외직구 · 편의 동작", modifier = Modifier.paddingSettingsHorizontal(headerPad))
+    val bioRequiredMsg = stringResource(R.string.toast_biometric_required)
+
+    IrisSectionHeader(
+        stringResource(R.string.settings_sec_security),
+        modifier = Modifier.paddingSettingsHorizontal(headerPad)
+    )
     IrisGroupedList(
         dividerStart = 68.dp,
         modifier = Modifier.paddingSettingsHorizontal(sidePad)
@@ -541,11 +648,11 @@ internal fun SecurityConvenienceSection(
         item {
             val maskedPccc = state.settings.personalCustomsCode.let { p ->
                 if (p.length >= 6) "${p.take(2)}*******${p.takeLast(3)}"
-                else if (p.isNotBlank()) "설정됨"
-                else "미설정 · UNI-PASS 암호화 저장"
+                else if (p.isNotBlank()) stringResource(R.string.settings_pccc_set)
+                else stringResource(R.string.settings_pccc_unset)
             }
             IrisListItem(
-                headline = "개인통관고유부호 (PCCC)",
+                headline = stringResource(R.string.settings_pccc_title),
                 supporting = maskedPccc,
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.CustomsPlane.vector, tiles.blue) },
                 showChevron = true,
@@ -555,17 +662,17 @@ internal fun SecurityConvenienceSection(
         item {
             val toggleBio: (Boolean) -> Unit = { enable ->
                 if (enable && !biometricAvailable) {
-                    onNotify("먼저 기기 설정에서 화면 잠금이나 생체인증을 등록해 주세요")
+                    onNotify(bioRequiredMsg)
                 } else {
                     onUpdateBiometricLock(enable)
                 }
             }
             IrisListItem(
-                headline = "생체인증 · 기기 잠금",
+                headline = stringResource(R.string.settings_biometric_title),
                 supporting = if (biometricAvailable) {
-                    "앱 실행 시 지문·얼굴·기기 비밀번호로 보호합니다"
+                    stringResource(R.string.settings_biometric_available)
                 } else {
-                    "기기에 생체인증 또는 화면 잠금이 설정되어 있지 않습니다"
+                    stringResource(R.string.settings_biometric_unavailable)
                 },
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.ShieldCheck.vector, tiles.emerald) },
                 trailing = {
@@ -579,8 +686,10 @@ internal fun SecurityConvenienceSection(
         }
         item {
             IrisListItem(
-                headline = "공동현관 · 부재 안내 문구",
-                supporting = state.settings.doorLockHint.ifBlank { "미설정 · '부재 메시지 복사'에 자동 포함" },
+                headline = stringResource(R.string.settings_door_lock_title),
+                supporting = state.settings.doorLockHint.ifBlank {
+                    stringResource(R.string.settings_door_lock_unset)
+                },
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Notes.vector, tiles.cyan) },
                 showChevron = true,
                 onClick = onOpenDoorLockDialog
@@ -594,7 +703,7 @@ internal fun SecurityConvenienceSection(
                 menu = {
                     swipeOpts.forEach { opt ->
                         IrisMenuItem(
-                            text = opt.label,
+                            text = localizedSwipeLabel(opt),
                             checked = opt == state.settings.swipeRightAction,
                             onClick = { onUpdateSwipeActions(opt, state.settings.swipeLeftAction) }
                         )
@@ -602,9 +711,9 @@ internal fun SecurityConvenienceSection(
                 }
             ) {
                 IrisListItem(
-                    headline = "오른쪽 스와이프 동작",
+                    headline = stringResource(R.string.settings_swipe_right_title),
                     leading = { IrisIconTile(SolarBoldDuotoneIcons.ArchiveBox.vector, tiles.emerald) },
-                    value = state.settings.swipeRightAction.label,
+                    value = localizedSwipeLabel(state.settings.swipeRightAction),
                     showDropdown = true,
                     highlighted = swipeRightMenuOpen,
                     onClick = { onSwipeRightMenuOpenChange(true) }
@@ -619,7 +728,7 @@ internal fun SecurityConvenienceSection(
                 menu = {
                     swipeOpts.forEach { opt ->
                         IrisMenuItem(
-                            text = opt.label,
+                            text = localizedSwipeLabel(opt),
                             checked = opt == state.settings.swipeLeftAction,
                             onClick = { onUpdateSwipeActions(state.settings.swipeRightAction, opt) }
                         )
@@ -627,9 +736,9 @@ internal fun SecurityConvenienceSection(
                 }
             ) {
                 IrisListItem(
-                    headline = "왼쪽 스와이프 동작",
+                    headline = stringResource(R.string.settings_swipe_left_title),
                     leading = { IrisIconTile(SolarBoldDuotoneIcons.Delete.vector, statusColors.error) },
-                    value = state.settings.swipeLeftAction.label,
+                    value = localizedSwipeLabel(state.settings.swipeLeftAction),
                     showDropdown = true,
                     highlighted = swipeLeftMenuOpen,
                     onClick = { onSwipeLeftMenuOpenChange(true) }
@@ -644,6 +753,10 @@ internal fun BackupDataSection(
     state: ToraBoxDataState,
     onUpdateAutoLocalBackup: (Boolean) -> Unit,
     onOpenSnapshotsDialog: () -> Unit,
+    onPickSafBackupFolder: () -> Unit,
+    onRunSafBackupNow: () -> Unit,
+    onRestoreSafLatest: () -> Unit,
+    onDisconnectSafFolder: () -> Unit,
     onExportBackupFile: () -> Unit,
     onImportBackupFile: () -> Unit,
     onOpenPasteRestoreDialog: () -> Unit,
@@ -653,15 +766,69 @@ internal fun BackupDataSection(
 ) {
     val statusColors = ToraStatusTheme.colors
     val tiles = ToraIrisTheme.colors.tiles
-    IrisSectionHeader("백업 및 데이터", modifier = Modifier.paddingSettingsHorizontal(headerPad))
+    val safConnected = state.settings.autoBackupTreeUri.isNotBlank()
+    val lastSafText = if (state.settings.lastAutoBackupMillis > 0L) {
+        remember(state.settings.lastAutoBackupMillis) {
+            SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.getDefault())
+                .format(Date(state.settings.lastAutoBackupMillis))
+        }
+    } else {
+        stringResource(R.string.settings_saf_never)
+    }
+
+    IrisSectionHeader(
+        stringResource(R.string.settings_sec_backup),
+        modifier = Modifier.paddingSettingsHorizontal(headerPad)
+    )
     IrisGroupedList(
         dividerStart = 68.dp,
         modifier = Modifier.paddingSettingsHorizontal(sidePad)
     ) {
         item {
             IrisListItem(
-                headline = "자동 로컬 스냅샷 백업",
-                supporting = "변경 시 최근 7개 시점 스냅샷을 기기 내부에 자동 보관",
+                headline = stringResource(R.string.settings_saf_folder_title),
+                supporting = if (safConnected) {
+                    stringResource(R.string.settings_saf_folder_set, lastSafText)
+                } else {
+                    stringResource(R.string.settings_saf_folder_unset)
+                },
+                leading = { IrisIconTile(SolarBoldDuotoneIcons.Folder.vector, tiles.blue) },
+                showChevron = true,
+                onClick = onPickSafBackupFolder
+            )
+        }
+        if (safConnected) {
+            item {
+                IrisListItem(
+                    headline = stringResource(R.string.settings_saf_backup_now_title),
+                    supporting = stringResource(R.string.settings_saf_backup_now_desc),
+                    leading = { IrisIconTile(SolarBoldDuotoneIcons.Backup.vector, tiles.emerald) },
+                    showChevron = true,
+                    onClick = onRunSafBackupNow
+                )
+            }
+            item {
+                IrisListItem(
+                    headline = stringResource(R.string.settings_saf_restore_title),
+                    supporting = stringResource(R.string.settings_saf_restore_desc),
+                    leading = { IrisIconTile(SolarBoldDuotoneIcons.Import.vector, tiles.cyan) },
+                    showChevron = true,
+                    onClick = onRestoreSafLatest
+                )
+            }
+            item {
+                IrisListItem(
+                    headline = stringResource(R.string.settings_saf_disconnect_title),
+                    leading = { IrisIconTile(SolarBoldDuotoneIcons.Close.vector, tiles.neutral) },
+                    showChevron = true,
+                    onClick = onDisconnectSafFolder
+                )
+            }
+        }
+        item {
+            IrisListItem(
+                headline = stringResource(R.string.settings_auto_local_backup_title),
+                supporting = stringResource(R.string.settings_auto_local_backup_desc),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Backup.vector, tiles.blue) },
                 trailing = {
                     IrisSwitch(
@@ -674,8 +841,8 @@ internal fun BackupDataSection(
         }
         item {
             IrisListItem(
-                headline = "로컬 스냅샷 관리 · 시점 복원",
-                supporting = "SQLite DB 저장소 보호 · 최근 스냅샷에서 즉시 복원",
+                headline = stringResource(R.string.settings_snapshots_title),
+                supporting = stringResource(R.string.settings_snapshots_desc),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Stopwatch.vector, tiles.indigo) },
                 showChevron = true,
                 onClick = onOpenSnapshotsDialog
@@ -683,7 +850,7 @@ internal fun BackupDataSection(
         }
         item {
             IrisListItem(
-                headline = "JSON 백업 내보내기",
+                headline = stringResource(R.string.settings_export_json_title),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Backup.vector, tiles.emerald) },
                 showChevron = true,
                 onClick = onExportBackupFile
@@ -691,7 +858,7 @@ internal fun BackupDataSection(
         }
         item {
             IrisListItem(
-                headline = "JSON 백업 가져오기",
+                headline = stringResource(R.string.settings_import_json_title),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Import.vector, tiles.cyan) },
                 showChevron = true,
                 onClick = onImportBackupFile
@@ -699,7 +866,7 @@ internal fun BackupDataSection(
         }
         item {
             IrisListItem(
-                headline = "클립보드 백업 · 복원",
+                headline = stringResource(R.string.settings_paste_restore_title),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Copy.vector, tiles.neutral) },
                 showChevron = true,
                 onClick = onOpenPasteRestoreDialog
@@ -707,8 +874,8 @@ internal fun BackupDataSection(
         }
         item {
             IrisListItem(
-                headline = "모든 배송 데이터 초기화",
-                supporting = "테마·기본 설정은 유지됩니다",
+                headline = stringResource(R.string.settings_reset_all_title),
+                supporting = stringResource(R.string.settings_reset_all_desc),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Reset.vector, statusColors.error) },
                 showChevron = true,
                 onClick = onOpenResetConfirm
@@ -726,16 +893,19 @@ internal fun AppInfoSection(
     sidePad: Dp
 ) {
     val tiles = ToraIrisTheme.colors.tiles
-    IrisSectionHeader("앱 정보 및 라이선스", modifier = Modifier.paddingSettingsHorizontal(headerPad))
+    IrisSectionHeader(
+        stringResource(R.string.settings_sec_info),
+        modifier = Modifier.paddingSettingsHorizontal(headerPad)
+    )
     IrisGroupedList(
         dividerStart = 68.dp,
         modifier = Modifier.paddingSettingsHorizontal(sidePad)
     ) {
         item {
             IrisListItem(
-                headline = "앱 업데이트 확인",
+                headline = stringResource(R.string.settings_update_check_title),
                 supporting = when {
-                    updateUiState.isChecking -> "확인 중"
+                    updateUiState.isChecking -> stringResource(R.string.settings_update_checking)
                     !updateUiState.lastStatusNote.isNullOrBlank() -> "v${BuildConfig.VERSION_NAME} · ${updateUiState.lastStatusNote}"
                     else -> "v${BuildConfig.VERSION_NAME}"
                 },
@@ -746,8 +916,8 @@ internal fun AppInfoSection(
         }
         item {
             IrisListItem(
-                headline = "오픈소스 라이선스",
-                supporting = "Iris UI (Apache 2.0) · Solar Icons · Wanted Sans",
+                headline = stringResource(R.string.settings_licenses_title),
+                supporting = stringResource(R.string.settings_licenses_desc),
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.Info.vector, tiles.neutral) },
                 showChevron = true,
                 onClick = onOpenLicenseDialog
@@ -755,7 +925,7 @@ internal fun AppInfoSection(
         }
         item {
             IrisListItem(
-                headline = "토라박스 (ToraBox)",
+                headline = stringResource(R.string.settings_app_title),
                 supporting = "v${BuildConfig.VERSION_NAME} · Iris UI (ColorOS 17)",
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.BoxMinimal.vector, tiles.blue) }
             )

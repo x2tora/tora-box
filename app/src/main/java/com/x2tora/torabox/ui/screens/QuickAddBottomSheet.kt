@@ -21,9 +21,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.R
 import com.x2tora.torabox.domain.WaybillDetector
 import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
@@ -69,6 +71,7 @@ internal fun QuickAddBottomSheet(
     val haptics = rememberToraHaptics()
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
+    val clipboardEmptyMsg = stringResource(R.string.toast_clipboard_empty)
 
     var quickSheetInput by remember(visible) { mutableStateOf("") }
     val sheetParsed = remember(quickSheetInput) { WaybillDetector.parseNotificationText(quickSheetInput) }
@@ -110,7 +113,7 @@ internal fun QuickAddBottomSheet(
             verticalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
             IrisText(
-                text = "송장 빠른 등록",
+                text = stringResource(R.string.quick_add_title),
                 style = typo.titleLarge,
                 color = colors.content,
                 textAlign = TextAlign.Center,
@@ -129,7 +132,7 @@ internal fun QuickAddBottomSheet(
                 IrisTextField(
                     value = quickSheetInput,
                     onValueChange = { quickSheetInput = it },
-                    placeholder = "운송장 번호 또는 안내 문자 붙여넣기",
+                    placeholder = stringResource(R.string.quick_add_placeholder),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { submitQuickTrack() }),
                     trailing = if (quickSheetInput.isNotEmpty()) {
@@ -146,7 +149,7 @@ internal fun QuickAddBottomSheet(
                             ) {
                                 ToraMonoIcon(
                                     icon = SolarBoldDuotoneIcons.Close,
-                                    contentDescription = "지우기",
+                                    contentDescription = stringResource(R.string.action_clear),
                                     tint = colors.contentTertiary,
                                     size = 18.dp
                                 )
@@ -160,12 +163,12 @@ internal fun QuickAddBottomSheet(
                     onClick = {
                         val clip = clipboardManager.getText()?.text.orEmpty()
                         if (clip.isBlank()) {
-                            onNotify("클립보드가 비어 있습니다")
+                            onNotify(clipboardEmptyMsg)
                         } else {
                             quickSheetInput = clip
                         }
                     },
-                    contentDescription = "붙여넣기",
+                    contentDescription = stringResource(R.string.action_paste),
                     style = IconButtonStyle.Filled,
                     size = 48.dp
                 )
@@ -179,7 +182,7 @@ internal fun QuickAddBottomSheet(
                 IrisChipRow(contentPadding = PaddingValues(horizontal = spacing.md)) {
                     item {
                         IrisChip(
-                            text = "자동 탐지",
+                            text = stringResource(R.string.quick_add_auto_detect),
                             selected = sheetSelectedCarrierId == null,
                             onClick = { sheetSelectedCarrierId = null }
                         )
@@ -215,12 +218,12 @@ internal fun QuickAddBottomSheet(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             IrisText(
-                                text = "이미 등록된 송장입니다",
+                                text = stringResource(R.string.quick_add_duplicate),
                                 style = typo.captionStrong,
                                 color = statusColors.outForDelivery
                             )
                             ToraStatusPill(
-                                text = "상세 보기",
+                                text = stringResource(R.string.quick_add_view_detail),
                                 backgroundColor = statusColors.accentSoft,
                                 contentColor = colors.accentText,
                                 onClick = {
@@ -234,7 +237,11 @@ internal fun QuickAddBottomSheet(
             }
 
             IrisPrimaryButton(
-                text = if (isProbing) "조회 중..." else "조회 및 등록",
+                text = if (isProbing) {
+                    stringResource(R.string.quick_add_submitting)
+                } else {
+                    stringResource(R.string.quick_add_submit)
+                },
                 enabled = !isProbing && sheetWaybill.length >= 6,
                 onClick = {
                     haptics.perform(ToraHapticKind.Confirm)
@@ -252,7 +259,7 @@ internal fun QuickAddBottomSheet(
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 IrisSecondaryButton(
-                    text = "바코드 스캔",
+                    text = stringResource(R.string.quick_add_scan),
                     leadingIcon = SolarBoldDuotoneIcons.BarcodeScan.vector,
                     compact = true,
                     onClick = {
@@ -264,7 +271,7 @@ internal fun QuickAddBottomSheet(
                     modifier = Modifier.weight(1f)
                 )
                 IrisSecondaryButton(
-                    text = "문자 분석",
+                    text = stringResource(R.string.quick_add_parse),
                     leadingIcon = SolarBoldDuotoneIcons.SmsParse.vector,
                     compact = true,
                     onClick = {
@@ -276,7 +283,7 @@ internal fun QuickAddBottomSheet(
                     modifier = Modifier.weight(1f)
                 )
                 IrisSecondaryButton(
-                    text = "직접 입력",
+                    text = stringResource(R.string.quick_add_manual),
                     leadingIcon = SolarBoldDuotoneIcons.WaybillSlip.vector,
                     compact = true,
                     onClick = {

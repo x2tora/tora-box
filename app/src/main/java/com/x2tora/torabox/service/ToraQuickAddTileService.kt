@@ -6,6 +6,7 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.x2tora.torabox.MainActivity
+import com.x2tora.torabox.R
 
 class ToraQuickAddTileService : TileService() {
 
@@ -13,9 +14,9 @@ class ToraQuickAddTileService : TileService() {
         super.onStartListening()
         val tile = qsTile ?: return
         tile.state = Tile.STATE_INACTIVE
-        tile.label = "송장 빠른 등록"
+        tile.label = getString(R.string.tile_quick_add_label)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = "클립보드 조회"
+            tile.subtitle = getString(R.string.tile_quick_add_subtitle)
         }
         tile.updateTile()
     }

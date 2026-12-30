@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.x2tora.torabox.R
 import com.x2tora.torabox.ui.designsystem.icons.SolarBoldDuotoneIcons
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
 import dev.irisui.core.IrisTheme
@@ -24,10 +26,20 @@ internal fun SelectionToolbar(
 ) {
     val colors = IrisTheme.colors
     val statusColors = ToraStatusTheme.colors
+    val selectAllLabel = if (allSelectedInTab) {
+        stringResource(R.string.action_deselect_all)
+    } else {
+        stringResource(R.string.action_select_all)
+    }
+    val pinLabel = stringResource(R.string.action_pin)
+    val archiveLabel = stringResource(R.string.action_archive)
+    val restoreLabel = stringResource(R.string.action_restore)
+    val deleteLabel = stringResource(R.string.action_delete)
+
     val actions = buildList {
         add(
             ToolbarAction(
-                label = if (allSelectedInTab) "해제" else "전체",
+                label = selectAllLabel,
                 icon = SolarBoldDuotoneIcons.VerifiedCheck.vector,
                 onClick = onToggleSelectAll
             )
@@ -35,7 +47,7 @@ internal fun SelectionToolbar(
         if (selectedTab == 0) {
             add(
                 ToolbarAction(
-                    label = "고정",
+                    label = pinLabel,
                     icon = SolarBoldDuotoneIcons.Pin.vector,
                     enabled = hasSelection,
                     onClick = onTogglePinSelected
@@ -43,7 +55,7 @@ internal fun SelectionToolbar(
             )
             add(
                 ToolbarAction(
-                    label = "보관",
+                    label = archiveLabel,
                     icon = SolarBoldDuotoneIcons.ArchiveBox.vector,
                     tint = colors.accent,
                     enabled = hasSelection,
@@ -53,7 +65,7 @@ internal fun SelectionToolbar(
         } else {
             add(
                 ToolbarAction(
-                    label = "복원",
+                    label = restoreLabel,
                     icon = SolarBoldDuotoneIcons.ArchiveBox.vector,
                     tint = statusColors.delivered,
                     enabled = hasSelection,
@@ -63,7 +75,7 @@ internal fun SelectionToolbar(
         }
         add(
             ToolbarAction(
-                label = "삭제",
+                label = deleteLabel,
                 icon = SolarBoldDuotoneIcons.Delete.vector,
                 destructive = true,
                 enabled = hasSelection,

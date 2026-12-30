@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.R
 import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.model.CarrierInfo
@@ -190,7 +192,8 @@ fun ConfirmActionDialog(
     confirmText: String,
     isDestructive: Boolean = false,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit
+    onConfirm: () -> Unit,
+    dismissText: String = stringResource(R.string.action_cancel)
 ) {
     IrisDialog(
         visible = show,
@@ -202,7 +205,7 @@ fun ConfirmActionDialog(
             onConfirm()
             onDismiss()
         },
-        dismissText = "취소",
+        dismissText = dismissText,
         destructive = isDestructive
     )
 }

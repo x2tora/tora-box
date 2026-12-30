@@ -1,5 +1,6 @@
 package com.x2tora.torabox.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,13 +18,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.R
+import com.x2tora.torabox.data.BackupDiffSummary
 import com.x2tora.torabox.data.LocalBackupSnapshot
+import com.x2tora.torabox.data.RestoreMode
 import com.x2tora.torabox.domain.NotificationMessageParser
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.ToraBoxDataState
-import com.x2tora.torabox.ui.components.ConfirmActionDialog
 import com.x2tora.torabox.ui.theme.ToraStatusTheme
 import com.x2tora.torabox.ui.theme.iris.ToraHapticKind
 import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
@@ -56,13 +62,13 @@ internal fun SweetTrackerKeyDialog(
     IrisInputDialog(
         visible = visible,
         onDismissRequest = onDismiss,
-        title = "스마트택배 API 키 설정",
-        message = "중소 화물·B2B 택배사까지 모두 API로 조회하려면 키를 입력해 주세요 (비워두면 직접 조회만 사용)",
+        title = stringResource(R.string.dialog_sweettracker_title),
+        message = stringResource(R.string.dialog_sweettracker_msg),
         value = keyText,
         onValueChange = { keyText = it },
-        placeholder = "t_key 입력",
-        confirmText = "저장",
-        dismissText = "취소",
+        placeholder = stringResource(R.string.dialog_sweettracker_hint),
+        confirmText = stringResource(R.string.action_save),
+        dismissText = stringResource(R.string.action_cancel),
         allowEmpty = true,
         onConfirm = onSave
     )
@@ -79,20 +85,20 @@ internal fun EndpointConfigDialog(
     IrisDialog(
         visible = visible,
         onDismissRequest = onDismiss,
-        title = "Delivery Tracker 엔드포인트",
-        message = "직접 조회가 실패할 때 사용할 보조 REST API 주소를 설정합니다",
-        confirmText = "저장",
-        dismissText = "취소",
+        title = stringResource(R.string.dialog_endpoint_title),
+        message = stringResource(R.string.dialog_endpoint_msg),
+        confirmText = stringResource(R.string.action_save),
+        dismissText = stringResource(R.string.action_cancel),
         onConfirm = { onSave(epText) },
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 IrisUnderlineTextField(
                     value = epText,
                     onValueChange = { epText = it },
-                    placeholder = "HTTPS 기본 URL"
+                    placeholder = stringResource(R.string.dialog_endpoint_hint)
                 )
                 IrisSecondaryButton(
-                    text = "기본값으로 복원",
+                    text = stringResource(R.string.dialog_endpoint_restore_default),
                     onClick = { epText = "https://apis.tracker.delivery" },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -126,14 +132,14 @@ internal fun PasteRestoreDialog(
             verticalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
             IrisText(
-                text = "클립보드 JSON 백업 · 복원",
+                text = stringResource(R.string.dialog_paste_title),
                 style = typo.titleLarge,
                 color = colors.content,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
             IrisSecondaryButton(
-                text = "현재 데이터 JSON 복사",
+                text = stringResource(R.string.dialog_paste_copy_btn),
                 onClick = {
                     haptics.perform(ToraHapticKind.Confirm)
                     onCopyExportJson()
@@ -144,7 +150,7 @@ internal fun PasteRestoreDialog(
             IrisUnderlineTextField(
                 value = pasteJson,
                 onValueChange = { pasteJson = it },
-                placeholder = "복원할 JSON 텍스트 붙여넣기",
+                placeholder = stringResource(R.string.dialog_paste_hint),
                 singleLine = false
             )
             Row(
@@ -152,12 +158,12 @@ internal fun PasteRestoreDialog(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 IrisSecondaryButton(
-                    text = "취소",
+                    text = stringResource(R.string.action_cancel),
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f)
                 )
                 IrisPrimaryButton(
-                    text = "복원 실행",
+                    text = stringResource(R.string.dialog_paste_run_btn),
                     onClick = { onRequestPreview(pasteJson) },
                     modifier = Modifier.weight(1f)
                 )
@@ -179,21 +185,21 @@ internal fun PcccConfigDialog(
     IrisDialog(
         visible = visible,
         onDismissRequest = onDismiss,
-        title = "개인통관고유부호 (PCCC)",
-        message = "Android Keystore(AES-GCM)로 기기 내부에만 암호화 보관되며 JSON 백업에는 기본 포함되지 않습니다",
-        confirmText = "저장",
-        dismissText = "취소",
+        title = stringResource(R.string.dialog_pccc_title),
+        message = stringResource(R.string.dialog_pccc_msg),
+        confirmText = stringResource(R.string.action_save),
+        dismissText = stringResource(R.string.action_cancel),
         onConfirm = { onSave(pcccInput) },
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 IrisUnderlineTextField(
                     value = pcccInput,
                     onValueChange = { pcccInput = it.uppercase() },
-                    placeholder = "예: P123456789012"
+                    placeholder = stringResource(R.string.dialog_pccc_hint)
                 )
                 if (initialCode.isNotBlank()) {
                     IrisSecondaryButton(
-                        text = "저장된 부호 삭제",
+                        text = stringResource(R.string.dialog_pccc_delete),
                         onClick = onDelete,
                         contentColor = statusColors.error,
                         modifier = Modifier.fillMaxWidth()
@@ -215,13 +221,13 @@ internal fun DoorLockHintDialog(
     IrisInputDialog(
         visible = visible,
         onDismissRequest = onDismiss,
-        title = "공동현관 · 부재 안내 문구",
-        message = "상세 화면에서 '부재 메시지 복사'를 누르면 기사님 안내 문구에 자동으로 포함됩니다",
+        title = stringResource(R.string.dialog_door_lock_title),
+        message = stringResource(R.string.dialog_door_lock_msg),
         value = doorLockInput,
         onValueChange = { doorLockInput = it },
-        placeholder = "예: 공동현관 #1234* / 경비실 앞",
-        confirmText = "저장",
-        dismissText = "취소",
+        placeholder = stringResource(R.string.dialog_door_lock_hint),
+        confirmText = stringResource(R.string.action_save),
+        dismissText = stringResource(R.string.action_cancel),
         allowEmpty = true,
         onConfirm = onSave
     )
@@ -248,7 +254,7 @@ internal fun CaptureAppsDialog(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             IrisText(
-                text = "자동 수집 대상 앱 선택",
+                text = stringResource(R.string.dialog_capture_apps_title),
                 style = typo.titleLarge,
                 color = colors.content,
                 textAlign = TextAlign.Center,
@@ -279,7 +285,7 @@ internal fun CaptureAppsDialog(
                 }
             }
             IrisPrimaryButton(
-                text = "완료",
+                text = stringResource(R.string.action_done),
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -302,12 +308,12 @@ internal fun NotifyPhasesDialog(
         onDismissRequest = onDismiss
     ) {
         val selectablePhases = listOf(
-            StandardDeliveryPhase.PICKED_UP to "택배사가 상품을 인수했을 때",
-            StandardDeliveryPhase.IN_TRANSIT to "허브·터미널 간 이동 중일 때",
-            StandardDeliveryPhase.ARRIVED_AT_BRANCH to "배달 영업소·지점에 도착했을 때",
-            StandardDeliveryPhase.OUT_FOR_DELIVERY to "배송 기사님이 출발했을 때",
-            StandardDeliveryPhase.DELIVERED to "배송이 완료되었을 때",
-            StandardDeliveryPhase.EXCEPTION to "반송·미배달 등 예외 발생 시"
+            StandardDeliveryPhase.PICKED_UP to stringResource(R.string.dialog_phase_picked_up_desc),
+            StandardDeliveryPhase.IN_TRANSIT to stringResource(R.string.dialog_phase_in_transit_desc),
+            StandardDeliveryPhase.ARRIVED_AT_BRANCH to stringResource(R.string.dialog_phase_arrived_desc),
+            StandardDeliveryPhase.OUT_FOR_DELIVERY to stringResource(R.string.dialog_phase_out_desc),
+            StandardDeliveryPhase.DELIVERED to stringResource(R.string.dialog_phase_delivered_desc),
+            StandardDeliveryPhase.EXCEPTION to stringResource(R.string.dialog_phase_exception_desc)
         )
         Column(
             modifier = Modifier
@@ -316,7 +322,7 @@ internal fun NotifyPhasesDialog(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             IrisText(
-                text = "알림 받을 배송 단계",
+                text = stringResource(R.string.dialog_notify_phases_title),
                 style = typo.titleLarge,
                 color = colors.content,
                 textAlign = TextAlign.Center,
@@ -332,7 +338,7 @@ internal fun NotifyPhasesDialog(
                     selectablePhases.forEach { (phase, desc) ->
                         item {
                             IrisListItem(
-                                headline = phase.label,
+                                headline = localizedPhaseLabel(phase),
                                 supporting = desc,
                                 trailing = {
                                     IrisSwitch(
@@ -347,7 +353,7 @@ internal fun NotifyPhasesDialog(
                 }
             }
             IrisPrimaryButton(
-                text = "완료",
+                text = stringResource(R.string.action_done),
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -365,16 +371,17 @@ internal fun QuietHoursDialog(
 ) {
     val colors = IrisTheme.colors
     val typo = ToraIrisTheme.typography
+    val hourFmt = stringResource(R.string.dialog_quiet_hour_fmt)
     var pickedStart by remember(visible, initialStartHour) { mutableIntStateOf(initialStartHour) }
     var pickedEnd by remember(visible, initialEndHour) { mutableIntStateOf(initialEndHour) }
 
     IrisDialog(
         visible = visible,
         onDismissRequest = onDismiss,
-        title = "야간 방해금지 시간대",
-        message = "설정한 시간 동안 배송 상태 및 이상 감지 알림을 보류합니다",
-        confirmText = "적용",
-        dismissText = "취소",
+        title = stringResource(R.string.dialog_quiet_title),
+        message = stringResource(R.string.dialog_quiet_msg),
+        confirmText = stringResource(R.string.action_apply),
+        dismissText = stringResource(R.string.action_cancel),
         onConfirm = { onApply(pickedStart, pickedEnd) },
         content = {
             Row(
@@ -383,22 +390,22 @@ internal fun QuietHoursDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    IrisText("시작", style = typo.caption, color = colors.contentSecondary)
+                    IrisText(stringResource(R.string.dialog_quiet_start), style = typo.caption, color = colors.contentSecondary)
                     IrisNumberPicker(
                         value = pickedStart,
                         onValueChange = { pickedStart = it },
                         range = 0..23,
-                        format = { "${it}시" }
+                        format = { String.format(Locale.getDefault(), hourFmt, it) }
                     )
                 }
                 IrisText("~", style = typo.titleLarge, color = colors.contentSecondary)
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    IrisText("종료", style = typo.caption, color = colors.contentSecondary)
+                    IrisText(stringResource(R.string.dialog_quiet_end), style = typo.caption, color = colors.contentSecondary)
                     IrisNumberPicker(
                         value = pickedEnd,
                         onValueChange = { pickedEnd = it },
                         range = 0..23,
-                        format = { "${it}시" }
+                        format = { String.format(Locale.getDefault(), hourFmt, it) }
                     )
                 }
             }
@@ -428,34 +435,34 @@ internal fun LocalSnapshotsDialog(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             IrisText(
-                text = "로컬 자동 스냅샷 백업",
+                text = stringResource(R.string.dialog_snapshots_title),
                 style = typo.titleLarge,
                 color = colors.content,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
             IrisText(
-                text = "기기 내부에 보관된 최근 시점 스냅샷(최대 7개)에서 즉시 복원할 수 있습니다",
+                text = stringResource(R.string.dialog_snapshots_msg),
                 style = typo.bodySmall,
                 color = colors.contentSecondary,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
             IrisSecondaryButton(
-                text = "지금 스냅샷 만들기",
+                text = stringResource(R.string.dialog_snapshots_create_now),
                 onClick = onCreateSnapshot,
                 modifier = Modifier.fillMaxWidth()
             )
             if (snapshotsList.isEmpty()) {
                 IrisText(
-                    text = "아직 저장된 로컬 스냅샷이 없습니다.",
+                    text = stringResource(R.string.dialog_snapshots_empty),
                     style = typo.caption,
                     color = colors.contentSecondary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
-                val fmt = remember { SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.KOREA) }
+                val fmt = remember { SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.getDefault()) }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -468,7 +475,7 @@ internal fun LocalSnapshotsDialog(
                             item {
                                 IrisListItem(
                                     headline = fmt.format(Date(snap.createdAtEpochMs)),
-                                    supporting = "송장 ${snap.shipmentCount}건 · ${kb}KB",
+                                    supporting = stringResource(R.string.dialog_snapshots_item_fmt, snap.shipmentCount, kb),
                                     showChevron = true,
                                     onClick = { onSelectRestoreSnapshot(snap) }
                                 )
@@ -478,7 +485,7 @@ internal fun LocalSnapshotsDialog(
                 }
             }
             IrisPrimaryButton(
-                text = "닫기",
+                text = stringResource(R.string.action_close),
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -489,41 +496,174 @@ internal fun LocalSnapshotsDialog(
 @Composable
 internal fun RestoreSnapshotConfirmDialog(
     snapshot: LocalBackupSnapshot?,
+    diffSummary: BackupDiffSummary?,
     onDismiss: () -> Unit,
-    onConfirmRestore: (LocalBackupSnapshot) -> Unit
+    onConfirmRestore: (LocalBackupSnapshot, RestoreMode) -> Unit
 ) {
     if (snapshot == null) return
     val snapDate = remember(snapshot.createdAtEpochMs) {
-        SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.KOREA).format(Date(snapshot.createdAtEpochMs))
+        SimpleDateFormat("yyyy.MM.dd HH:mm", Locale.getDefault()).format(Date(snapshot.createdAtEpochMs))
     }
-    ConfirmActionDialog(
-        show = true,
-        title = "로컬 스냅샷 복원",
-        summary = "$snapDate 시점 스냅샷(송장 ${snapshot.shipmentCount}건)으로 복원할까요?\n암호화된 API 키와 개인통관고유부호는 유지됩니다.",
-        confirmText = "시점 복원",
-        isDestructive = true,
+    BackupDiffRestoreDialog(
+        visible = true,
+        title = stringResource(R.string.dialog_restore_snapshot_title),
+        message = stringResource(R.string.dialog_restore_snapshot_msg, snapDate, snapshot.shipmentCount),
+        diffSummary = diffSummary,
         onDismiss = onDismiss,
-        onConfirm = { onConfirmRestore(snapshot) }
+        onSelectMode = { mode -> onConfirmRestore(snapshot, mode) }
     )
 }
 
 @Composable
 internal fun ImportBackupConfirmDialog(
     pendingImport: Pair<String, ToraBoxDataState>?,
+    diffSummary: BackupDiffSummary?,
     onDismiss: () -> Unit,
-    onConfirmImport: (String) -> Unit
+    onConfirmImport: (String, RestoreMode) -> Unit
 ) {
     if (pendingImport == null) return
-    val (rawJsonToRestore, preview) = pendingImport
-    ConfirmActionDialog(
-        show = true,
-        title = "백업 데이터 복원 확인",
-        summary = "현재 저장된 데이터가 아래 백업 내용으로 덮어씌워집니다.\n\n등록된 송장 ${preview.shipments.size}건\n\n복원을 계속할까요?",
-        confirmText = "덮어쓰고 복원",
-        isDestructive = true,
+    val (rawJsonToRestore, _) = pendingImport
+    BackupDiffRestoreDialog(
+        visible = true,
+        title = stringResource(R.string.dialog_import_title),
+        message = stringResource(R.string.dialog_import_msg),
+        diffSummary = diffSummary,
         onDismiss = onDismiss,
-        onConfirm = { onConfirmImport(rawJsonToRestore) }
+        onSelectMode = { mode -> onConfirmImport(rawJsonToRestore, mode) }
     )
+}
+
+@Composable
+private fun BackupDiffRestoreDialog(
+    visible: Boolean,
+    title: String,
+    message: String,
+    diffSummary: BackupDiffSummary?,
+    onDismiss: () -> Unit,
+    onSelectMode: (RestoreMode) -> Unit
+) {
+    val colors = IrisTheme.colors
+    val statusColors = ToraStatusTheme.colors
+    val typo = ToraIrisTheme.typography
+    val spacing = ToraIrisTheme.spacing
+    val shapes = ToraIrisTheme.shapes
+
+    IrisDialogContainer(
+        visible = visible,
+        onDismissRequest = onDismiss
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(spacing.sm)
+        ) {
+            IrisText(
+                text = title,
+                style = typo.titleLarge,
+                color = colors.content,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            IrisText(
+                text = message,
+                style = typo.bodySmall,
+                color = colors.contentSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (diffSummary != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+                ) {
+                    DiffStatPill(
+                        label = stringResource(R.string.backup_diff_added),
+                        count = diffSummary.added,
+                        accentColor = statusColors.delivered,
+                        modifier = Modifier.weight(1f)
+                    )
+                    DiffStatPill(
+                        label = stringResource(R.string.backup_diff_updated),
+                        count = diffSummary.updated,
+                        accentColor = statusColors.transit,
+                        modifier = Modifier.weight(1f)
+                    )
+                    DiffStatPill(
+                        label = stringResource(R.string.backup_diff_unchanged),
+                        count = diffSummary.unchanged,
+                        accentColor = colors.contentSecondary,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (diffSummary.detailLabel.isNotBlank()) {
+                    IrisText(
+                        text = diffSummary.detailLabel,
+                        style = typo.caption,
+                        color = colors.contentTertiary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(shapes.sm)
+                            .background(colors.surfaceVariant.copy(alpha = 0.5f))
+                            .padding(horizontal = spacing.sm, vertical = spacing.xs)
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs)
+            ) {
+                IrisSecondaryButton(
+                    text = stringResource(R.string.backup_restore_overwrite),
+                    contentColor = statusColors.error,
+                    onClick = { onSelectMode(RestoreMode.OVERWRITE) },
+                    modifier = Modifier.weight(1f)
+                )
+                IrisPrimaryButton(
+                    text = stringResource(R.string.backup_restore_merge),
+                    onClick = { onSelectMode(RestoreMode.MERGE) },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            IrisSecondaryButton(
+                text = stringResource(R.string.action_cancel),
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
+private fun DiffStatPill(
+    label: String,
+    count: Int,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val shapes = ToraIrisTheme.shapes
+    val typo = ToraIrisTheme.typography
+    val spacing = ToraIrisTheme.spacing
+    Column(
+        modifier = modifier
+            .clip(shapes.sm)
+            .background(accentColor.copy(alpha = 0.12f))
+            .padding(vertical = spacing.xs, horizontal = spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        IrisText(
+            text = label,
+            style = typo.caption,
+            color = accentColor
+        )
+        IrisText(
+            text = stringResource(R.string.backup_diff_count_fmt, count),
+            style = typo.numericBody,
+            color = accentColor
+        )
+    }
 }
 
 @Composable
@@ -545,7 +685,7 @@ internal fun OpenSourceLicensesDialog(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             IrisText(
-                text = "오픈소스 라이선스",
+                text = stringResource(R.string.dialog_licenses_title),
                 style = typo.titleLarge,
                 color = colors.content,
                 textAlign = TextAlign.Center,
@@ -561,7 +701,7 @@ internal fun OpenSourceLicensesDialog(
                 LicenseBlock(
                     name = "Iris UI Kit (ColorOS 17 style)",
                     license = "Apache 2.0",
-                    detail = "Copyright 2026 Markus-Q\nhttps://github.com/Markus-Q/ColorOS-17-Jetpack-Compose\nApache License 2.0에 따라 사용합니다. ColorOS 및 OnePlus는 해당 소유자의 상표입니다."
+                    detail = "Copyright 2026 Markus-Q\nhttps://github.com/Markus-Q/ColorOS-17-Jetpack-Compose\nApache License 2.0 · ColorOS and OnePlus are trademarks of their respective owners."
                 )
                 ToraSubtleHairline()
                 LicenseBlock(
@@ -573,17 +713,17 @@ internal fun OpenSourceLicensesDialog(
                 LicenseBlock(
                     name = "Wanted Sans",
                     license = "SIL OFL 1.1",
-                    detail = "Copyright © Wanted Lab, Inc.\nhttps://github.com/wanteddev/wanted-sans\nSIL Open Font License 1.1에 따라 번들 탑재되었습니다."
+                    detail = "Copyright © Wanted Lab, Inc.\nhttps://github.com/wanteddev/wanted-sans\nBundled under the SIL Open Font License 1.1."
                 )
                 ToraSubtleHairline()
                 LicenseBlock(
                     name = "Jetpack Compose · AndroidX · Kotlin",
                     license = "Apache 2.0",
-                    detail = "Copyright © Google LLC / JetBrains s.r.o.\nApache License 2.0에 따라 사용합니다."
+                    detail = "Copyright © Google LLC / JetBrains s.r.o.\nApache License 2.0"
                 )
             }
             IrisPrimaryButton(
-                text = "닫기",
+                text = stringResource(R.string.action_close),
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth()
             )

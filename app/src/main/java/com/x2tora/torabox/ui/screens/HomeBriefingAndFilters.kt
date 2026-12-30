@@ -23,11 +23,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.R
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.model.HomeSortOption
 import com.x2tora.torabox.model.PendingCaptureItem
@@ -56,6 +58,14 @@ import dev.irisui.navigation.IrisChip
 import dev.irisui.navigation.IrisChipRow
 import dev.irisui.popups.IrisMenuItem
 import dev.irisui.popups.IrisPopupMenuBox
+
+@Composable
+private fun localizedSortLabel(option: HomeSortOption): String = when (option) {
+    HomeSortOption.LATEST -> stringResource(R.string.sort_latest)
+    HomeSortOption.OUT_FOR_DELIVERY_FIRST -> stringResource(R.string.sort_out_for_delivery)
+    HomeSortOption.ETA_SOONEST -> stringResource(R.string.sort_eta_soonest)
+    HomeSortOption.NAME -> stringResource(R.string.sort_name)
+}
 
 @Composable
 internal fun ClipboardCandidateBanner(
@@ -100,7 +110,7 @@ internal fun ClipboardCandidateBanner(
             }
             Column(modifier = Modifier.weight(1f)) {
                 IrisText(
-                    text = "복사한 송장번호 감지됨",
+                    text = stringResource(R.string.home_clipboard_detected),
                     style = typo.captionStrong,
                     color = colors.accentText
                 )
@@ -112,7 +122,7 @@ internal fun ClipboardCandidateBanner(
                 )
             }
             ToraStatusPill(
-                text = "바로 조회",
+                text = stringResource(R.string.home_clipboard_quick_track),
                 backgroundColor = colors.accent,
                 contentColor = colors.onAccent,
                 onClick = onQuickTrack
@@ -126,7 +136,7 @@ internal fun ClipboardCandidateBanner(
             ) {
                 ToraMonoIcon(
                     icon = SolarBoldDuotoneIcons.Close,
-                    contentDescription = "닫기",
+                    contentDescription = stringResource(R.string.action_close),
                     tint = colors.contentTertiary,
                     size = 18.dp
                 )
@@ -180,7 +190,7 @@ internal fun PendingCaptureBanner(
             }
             Column(modifier = Modifier.weight(1f)) {
                 IrisText(
-                    text = "${latestPending.sourceAppLabel} 알림 송장 (${pendingCount}건)",
+                    text = stringResource(R.string.home_pending_capture_title, latestPending.sourceAppLabel, pendingCount),
                     style = typo.numericCaption,
                     color = statusColors.delivered
                 )
@@ -195,7 +205,7 @@ internal fun PendingCaptureBanner(
                 )
             }
             ToraStatusPill(
-                text = "등록",
+                text = stringResource(R.string.action_register),
                 backgroundColor = statusColors.delivered,
                 contentColor = Color.White,
                 onClick = onAccept
@@ -209,7 +219,7 @@ internal fun PendingCaptureBanner(
             ) {
                 ToraMonoIcon(
                     icon = SolarBoldDuotoneIcons.Close,
-                    contentDescription = "무시",
+                    contentDescription = stringResource(R.string.action_dismiss),
                     tint = colors.contentTertiary,
                     size = 18.dp
                 )
@@ -236,7 +246,7 @@ internal fun StatusKpiStrip(
         horizontalArrangement = Arrangement.spacedBy(spacing.xs)
     ) {
         StatusKpiTile(
-            label = "이동중",
+            label = stringResource(R.string.home_kpi_in_transit),
             count = inTransitCount,
             accentColor = statusColors.transit,
             selected = activeFilterTab == 1,
@@ -244,7 +254,7 @@ internal fun StatusKpiStrip(
             modifier = Modifier.weight(1f)
         )
         StatusKpiTile(
-            label = "오늘 도착",
+            label = stringResource(R.string.home_kpi_out_for_delivery),
             count = outForDeliveryCount,
             accentColor = statusColors.outForDelivery,
             selected = activeFilterTab == 2,
@@ -252,7 +262,7 @@ internal fun StatusKpiStrip(
             modifier = Modifier.weight(1f)
         )
         StatusKpiTile(
-            label = "배송완료",
+            label = stringResource(R.string.home_kpi_delivered),
             count = deliveredCount,
             accentColor = statusColors.delivered,
             selected = activeFilterTab == 3,
@@ -279,6 +289,10 @@ internal fun TodayDeliveryBriefingCard(
     val typo = ToraIrisTheme.typography
     val shapes = ToraIrisTheme.shapes
     val spacing = ToraIrisTheme.spacing
+    val absenceMsg = stringResource(R.string.home_briefing_absence_msg)
+    val doorSuffixFmt = stringResource(R.string.home_briefing_absence_door_suffix)
+    val copiedMsg = stringResource(R.string.toast_door_lock_copied)
+    val dialFailedMsg = stringResource(R.string.toast_dial_failed)
 
     ToraHeroCard(
         accentColor = statusColors.outForDelivery,
@@ -305,26 +319,26 @@ internal fun TodayDeliveryBriefingCard(
                             .background(statusColors.outForDelivery)
                     )
                     IrisText(
-                        text = "오늘 도착 예정 ${outForDeliveryShipments.size}건",
+                        text = stringResource(R.string.home_briefing_title, outForDeliveryShipments.size),
                         style = typo.label.tabular().copy(fontWeight = FontWeight.Bold),
                         color = colors.content
                     )
                 }
                 ToraStatusPill(
-                    text = "부재 문구 복사",
+                    text = stringResource(R.string.home_briefing_copy_absence),
                     backgroundColor = statusColors.accentSoft,
                     contentColor = colors.accentText,
                     leadingToraIcon = SolarBoldDuotoneIcons.Copy,
                     onClick = {
                         val msg = buildString {
-                            append("안녕하세요, 택배 기사님. 부재 중이니 문 앞에 안전하게 놓아주세요. 감사합니다.")
+                            append(absenceMsg)
                             if (doorLockHint.isNotBlank()) {
-                                append(" (출입 안내: ").append(doorLockHint).append(")")
+                                append(String.format(doorSuffixFmt, doorLockHint))
                             }
                         }
                         clipboardManager.setText(AnnotatedString(msg))
                         haptics.perform(ToraHapticKind.Confirm)
-                        onNotify("부재 요청 문구를 복사했습니다")
+                        onNotify(copiedMsg)
                     }
                 )
             }
@@ -333,6 +347,9 @@ internal fun TodayDeliveryBriefingCard(
                 if (idx > 0) ToraSubtleHairline()
                 val cShort = KoreanCarrierCatalog.findById(item.carrierId)?.shortName ?: item.carrierId
                 val driverEv = item.events.firstOrNull { it.driverPhone.isNotBlank() }
+                val driverLabel = driverEv?.driverName?.takeIf { it.isNotBlank() }?.let {
+                    stringResource(R.string.home_briefing_driver_suffix, it)
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -358,8 +375,8 @@ internal fun TodayDeliveryBriefingCard(
                             append(cShort)
                             val loc = item.events.firstOrNull()?.location.orEmpty()
                             if (loc.isNotBlank()) append(" · ").append(loc)
-                            if (driverEv?.driverName?.isNotBlank() == true) {
-                                append(" · ").append(driverEv.driverName).append(" 기사님")
+                            if (!driverLabel.isNullOrBlank()) {
+                                append(" · ").append(driverLabel)
                             }
                         }
                         IrisText(
@@ -372,7 +389,7 @@ internal fun TodayDeliveryBriefingCard(
                     }
                     if (driverEv != null) {
                         ToraStatusPill(
-                            text = "전화",
+                            text = stringResource(R.string.home_briefing_call),
                             backgroundColor = colors.surfaceVariant,
                             contentColor = colors.accentText,
                             leadingToraIcon = SolarBoldDuotoneIcons.Phone,
@@ -382,7 +399,7 @@ internal fun TodayDeliveryBriefingCard(
                                         Intent(Intent.ACTION_DIAL, Uri.parse("tel:${driverEv.driverPhone}"))
                                     )
                                 }.onFailure {
-                                    onNotify("전화 앱을 열 수 없습니다")
+                                    onNotify(dialFailedMsg)
                                 }
                             }
                         )
@@ -428,7 +445,7 @@ internal fun HomeFilterChipBar(
                 menu = {
                     sortOptions.forEach { opt ->
                         IrisMenuItem(
-                            text = opt.label,
+                            text = localizedSortLabel(opt),
                             checked = opt == sortOption,
                             onClick = { onChangeSortOption(opt) }
                         )
@@ -436,7 +453,7 @@ internal fun HomeFilterChipBar(
                 }
             ) {
                 IrisChip(
-                    text = "${sortOption.label} ▾",
+                    text = "${localizedSortLabel(sortOption)} ▾",
                     selected = false,
                     onClick = { onShowSortMenuChange(true) }
                 )
@@ -445,7 +462,7 @@ internal fun HomeFilterChipBar(
         if (activeFilterTab == 0 && activeShipmentsSize >= 2) {
             item(key = "filter_group_toggle") {
                 IrisChip(
-                    text = "상태별 묶기",
+                    text = stringResource(R.string.home_filter_group_by_status),
                     selected = groupByStatus,
                     onClick = onToggleGroupByStatus
                 )
@@ -454,7 +471,7 @@ internal fun HomeFilterChipBar(
         if (stalledCount > 0) {
             item(key = "filter_anomaly") {
                 IrisChip(
-                    text = "주의 ${stalledCount}건",
+                    text = stringResource(R.string.home_filter_anomaly, stalledCount),
                     selected = anomalyOnly,
                     badge = !anomalyOnly,
                     onClick = onToggleAnomalyOnly
@@ -464,7 +481,7 @@ internal fun HomeFilterChipBar(
         if (pinnedCount > 0) {
             item(key = "filter_pinned") {
                 IrisChip(
-                    text = "고정됨 $pinnedCount",
+                    text = stringResource(R.string.home_filter_pinned, pinnedCount),
                     selected = pinnedOnly,
                     onClick = onTogglePinnedOnly
                 )
@@ -481,7 +498,7 @@ internal fun HomeFilterChipBar(
         if (deliveredCount > 0) {
             item(key = "archive_all_delivered") {
                 ToraStatusPill(
-                    text = "완료 ${deliveredCount}건 보관",
+                    text = stringResource(R.string.home_filter_archive_delivered, deliveredCount),
                     backgroundColor = statusColors.delivered.copy(alpha = 0.14f),
                     contentColor = statusColors.delivered,
                     minHeight = 32.dp,
@@ -492,7 +509,7 @@ internal fun HomeFilterChipBar(
         if (hasActiveFilters) {
             item(key = "filter_reset") {
                 IrisChip(
-                    text = "전체 보기",
+                    text = stringResource(R.string.home_filter_show_all),
                     selected = false,
                     onClick = onResetFilters
                 )
@@ -535,7 +552,7 @@ private fun StatusKpiTile(
             )
             ToraOdometerText(
                 count = count,
-                suffix = "건",
+                suffix = "",
                 style = typo.numericTitle,
                 color = if (count > 0 || selected) accentColor else colors.contentTertiary
             )
@@ -584,14 +601,18 @@ internal fun AccordionGroupHeader(
                     color = colors.content
                 )
                 ToraStatusPill(
-                    text = "${count}건",
+                    text = "$count",
                     backgroundColor = statusColors.accentSoft,
                     contentColor = colors.accentText
                 )
             }
             IrisIcon(
                 imageVector = SolarBoldDuotoneIcons.ChevronRight.vector,
-                contentDescription = if (expanded) "접기" else "펼치기",
+                contentDescription = if (expanded) {
+                    stringResource(R.string.action_collapse)
+                } else {
+                    stringResource(R.string.action_expand)
+                },
                 tint = colors.contentSecondary,
                 size = 18.dp,
                 modifier = Modifier.graphicsLayer { rotationZ = rotation }

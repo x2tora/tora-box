@@ -2,6 +2,7 @@ package com.x2tora.torabox
 
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.animation.doOnEnd
@@ -63,6 +65,10 @@ class MainActivity : FragmentActivity() {
     private var pendingShortcutAction by mutableStateOf<String?>(null)
     @Volatile
     private var isInitialStateLoaded: Boolean = false
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleHelper.wrapContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -216,19 +222,19 @@ class MainActivity : FragmentActivity() {
                                     )
                                 }
                                 IrisText(
-                                    text = "토라박스 잠금됨",
+                                    text = stringResource(R.string.lock_title),
                                     style = typo.titleLarge,
                                     color = colors.content,
                                     textAlign = TextAlign.Center
                                 )
                                 IrisText(
-                                    text = "등록된 생체인증 또는 기기 비밀번호로 잠금을 해제하세요",
+                                    text = stringResource(R.string.lock_subtitle),
                                     style = typo.bodySmall,
                                     color = colors.contentSecondary,
                                     textAlign = TextAlign.Center
                                 )
                                 IrisPrimaryButton(
-                                    text = "잠금 해제",
+                                    text = stringResource(R.string.lock_unlock_button),
                                     onClick = {
                                         BiometricAuthHelper.authenticate(
                                             activity = this@MainActivity,

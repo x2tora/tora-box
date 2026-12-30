@@ -155,7 +155,8 @@ data class ShipmentRecord(
 data class AppSettings(
     val themeOption: ThemeOption = ThemeOption.SYSTEM,
     val amoledBlackEnabled: Boolean = false,
-    val wideDualLayoutEnabled: Boolean = false,
+    val wideDualLayoutEnabled: Boolean = true,
+    val appLanguage: String = "system",
     val autoRefreshOnLaunch: Boolean = true,
     val autoDetectClipboardWaybill: Boolean = true,
     val liveUpdatesEnabled: Boolean = true,
@@ -182,6 +183,8 @@ data class AppSettings(
     val swipeLeftAction: SwipeActionOption = SwipeActionOption.DELETE,
     val doorLockHint: String = "",
     val autoLocalBackupEnabled: Boolean = true,
+    val autoBackupTreeUri: String = "",
+    val lastAutoBackupMillis: Long = 0L,
     val sweetTrackerApiKey: String = "",
     val customTrackerEndpoint: String = "https://apis.tracker.delivery"
 ) {

@@ -12,15 +12,19 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -39,11 +43,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.x2tora.torabox.R
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.domain.WaybillDetector
 import com.x2tora.torabox.model.ShipmentRecord
@@ -106,6 +112,21 @@ fun MainScaffoldScreen(
     val colors = IrisTheme.colors
     var scannedWaybillForAddEdit by remember { mutableStateOf<String?>(null) }
 
+    val undoLabel = stringResource(R.string.action_undo)
+    val clipboardTrackedMsg = stringResource(R.string.toast_clipboard_tracked)
+    val clipboardNotFoundMsg = stringResource(R.string.toast_clipboard_not_found)
+    val sharedLoadedMsg = stringResource(R.string.toast_shared_loaded)
+    val sharedNotFoundMsg = stringResource(R.string.toast_shared_not_found)
+    val deletedSingleDoneMsg = stringResource(R.string.toast_deleted_single_done)
+    val linkedConnectedMsg = stringResource(R.string.toast_linked_connected)
+    val linkedFailedMsg = stringResource(R.string.toast_linked_failed)
+    val shipmentAddedMsg = stringResource(R.string.toast_shipment_added)
+    val scannedWaybillFmt = stringResource(R.string.toast_scanned_waybill)
+    val detectedAddedMsg = stringResource(R.string.toast_shipment_detected_added)
+    val infoNotFoundMsg = stringResource(R.string.toast_track_info_not_found)
+    val batchAddedFmt = stringResource(R.string.toast_batch_added)
+    val batchSkippedFmt = stringResource(R.string.toast_batch_skipped_suffix)
+
     val notify: (String) -> Unit = { message ->
         toastHostState.show(message = message)
     }
@@ -113,7 +134,7 @@ fun MainScaffoldScreen(
     val notifyWithUndo: (String, () -> Unit) -> Unit = { message, onUndo ->
         toastHostState.show(
             message = message,
-            actionLabel = "되돌리기",
+            actionLabel = undoLabel,
             durationMs = 3600L,
             onAction = onUndo
         )
@@ -148,14 +169,14 @@ fun MainScaffoldScreen(
                         senderNameHint = parsed.senderNameHint
                     ) { res ->
                         res.onSuccess { added ->
-                            notify("클립보드 송장을 조회·등록했습니다")
+                            notify(clipboardTrackedMsg)
                             pageStack.push(AppRoute.ShipmentDetail(added.id))
                         }.onFailure {
                             pageStack.push(AppRoute.AddEditShipment(parsed.waybillNumber, parsed.carrierHintId))
                         }
                     }
                 } else {
-                    notify("클립보드에서 유효한 송장번호를 찾지 못했습니다")
+                    notify(clipboardNotFoundMsg)
                 }
                 onConsumeShortcutAction()
             }
@@ -181,9 +202,9 @@ fun MainScaffoldScreen(
                         prefillSenderName = parsed.senderNameHint.ifBlank { null }
                     )
                 )
-                notify("공유된 메시지에서 송장번호를 불러왔습니다")
+                notify(sharedLoadedMsg)
             } else {
-                notify("공유된 내용에서 송장번호를 찾지 못했습니다")
+                notify(sharedNotFoundMsg)
             }
             onConsumeSharedText()
         }
@@ -232,7 +253,7 @@ fun MainScaffoldScreen(
                             onToggleArchive = viewModel::toggleArchive,
                             onDelete = { id ->
                                 viewModel.deleteShipment(id)
-                                notify("송장을 삭제했습니다")
+                                notify(deletedSingleDoneMsg)
                             },
                             onNotify = notify,
                             doorLockHint = state.settings.doorLockHint,
@@ -252,10 +273,10 @@ fun MainScaffoldScreen(
                                     relationTag = relTag
                                 ) { res ->
                                     res.onSuccess { linked ->
-                                        notify("연계 송장을 연결했습니다")
+                                        notify(linkedConnectedMsg)
                                         pageStack.push(AppRoute.ShipmentDetail(linked.id))
                                     }.onFailure { err ->
-                                        notify(err.message ?: "연계 송장을 등록하지 못했습니다")
+                                        notify(err.message ?: linkedFailedMsg)
                                     }
                                 }
                             }
@@ -277,7 +298,7 @@ fun MainScaffoldScreen(
                         onSave = { record ->
                             viewModel.upsertShipment(record)
                             pageStack.replaceTop(AppRoute.ShipmentDetail(record.id))
-                            notify("새 송장을 등록했습니다")
+                            notify(shipmentAddedMsg)
                         },
                         onBack = { pageStack.pop() },
                         onNotify = notify,
@@ -302,7 +323,7 @@ fun MainScaffoldScreen(
                                     )
                                 )
                             }
-                            notify("스캔된 송장: $waybill")
+                            notify(String.format(scannedWaybillFmt, waybill))
                         },
                         onBack = { pageStack.pop() }
                     )
@@ -318,18 +339,18 @@ fun MainScaffoldScreen(
                                 senderNameHint = senderHint
                             ) { res ->
                                 res.onSuccess { added ->
-                                    notify("송장을 분석·등록했습니다")
+                                    notify(detectedAddedMsg)
                                     pageStack.replaceTop(AppRoute.ShipmentDetail(added.id))
                                 }.onFailure { err ->
-                                    notify(err.message ?: "배송 정보를 찾지 못했습니다")
+                                    notify(err.message ?: infoNotFoundMsg)
                                 }
                             }
                         },
                         onBatchProbeAndAdd = { items ->
                             viewModel.batchTrackAndAddShipments(items) { added, skipped, total ->
                                 val msg = buildString {
-                                    append("${total}건 중 ${added}건 등록 완료")
-                                    if (skipped > 0) append(" (중복 ${skipped}건 제외)")
+                                    append(String.format(batchAddedFmt, total, added))
+                                    if (skipped > 0) append(String.format(batchSkippedFmt, skipped))
                                 }
                                 notify(msg)
                                 if (added > 0) pageStack.pop()
@@ -397,6 +418,7 @@ private fun MainTabsHost(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var selectedTab by remember { mutableIntStateOf(0) } // 0=배송, 1=분석기, 2=보관함, 3=리포트
+    var splitSelectedShipmentId by remember { mutableStateOf<String?>(null) }
     var showQuickAddSheet by remember { mutableStateOf(false) }
     var isHomeSearchVisible by remember { mutableStateOf(false) }
     var archiveFilterQuery by remember { mutableStateOf("") }
@@ -408,6 +430,28 @@ private fun MainTabsHost(
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showBatchDeleteConfirm by remember { mutableStateOf(false) }
     var pendingSingleDelete by remember { mutableStateOf<ShipmentRecord?>(null) }
+
+    val backAgainExitMsg = stringResource(R.string.toast_back_again_exit)
+    val pinUpdatedFmt = stringResource(R.string.toast_pin_updated)
+    val movedArchiveCountFmt = stringResource(R.string.toast_moved_to_archive_count)
+    val restoredCountFmt = stringResource(R.string.toast_restored_count)
+    val deliveredArchivedFmt = stringResource(R.string.toast_delivered_archived_count)
+    val movedArchiveMsg = stringResource(R.string.toast_moved_to_archive)
+    val restoredSingleMsg = stringResource(R.string.toast_restored_single)
+    val pinSingleUpdatedMsg = stringResource(R.string.toast_pin_single_updated)
+    val refreshNoneMsg = stringResource(R.string.toast_refresh_none)
+    val refreshDoneFmt = stringResource(R.string.toast_refresh_done)
+    val samplesAddedMsg = stringResource(R.string.toast_samples_added)
+    val trackedAddedMsg = stringResource(R.string.toast_shipment_tracked_added)
+    val trackFailedManualMsg = stringResource(R.string.toast_track_failed_manual)
+    val detectedAddedMsg = stringResource(R.string.toast_shipment_detected_added)
+    val infoNotFoundMsg = stringResource(R.string.toast_track_info_not_found)
+    val batchAddedFmt = stringResource(R.string.toast_batch_added)
+    val batchSkippedFmt = stringResource(R.string.toast_batch_skipped_suffix)
+    val deletedCountFmt = stringResource(R.string.toast_deleted_count)
+    val deletedSingleMsg = stringResource(R.string.toast_deleted_single)
+    val linkedConnectedMsg = stringResource(R.string.toast_linked_connected)
+    val linkedFailedMsg = stringResource(R.string.toast_linked_failed)
 
     val clearSelection: () -> Unit = {
         isSelectionMode = false
@@ -464,7 +508,7 @@ private fun MainTabsHost(
                     (hostContext as? Activity)?.finish()
                 } else {
                     lastBackPressedAtMs = now
-                    notify("뒤로가기를 한 번 더 누르면 앱이 종료됩니다")
+                    notify(backAgainExitMsg)
                 }
             }
         }
@@ -475,26 +519,31 @@ private fun MainTabsHost(
         activeShipments.count { it.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY }
     }
     val archivedCount = remember(state.shipments) { state.shipments.count { it.isArchived } }
-    val navItems = remember(outForDeliveryCount) {
+    val navShipmentsLabel = stringResource(R.string.nav_shipments)
+    val navDetectLabel = stringResource(R.string.nav_detect)
+    val navArchiveLabel = stringResource(R.string.nav_archive)
+    val navReportLabel = stringResource(R.string.nav_report)
+
+    val navItems = remember(outForDeliveryCount, navShipmentsLabel, navDetectLabel, navArchiveLabel, navReportLabel) {
         listOf(
             NavItem(
-                label = "배송",
+                label = navShipmentsLabel,
                 icon = SolarBoldDuotoneIcons.ParcelBoxLinear,
                 selectedIcon = SolarBoldDuotoneIcons.ParcelBox.vector,
                 badgeCount = outForDeliveryCount
             ),
             NavItem(
-                label = "분석기",
+                label = navDetectLabel,
                 icon = SolarBoldDuotoneIcons.SmsParseLinear,
                 selectedIcon = SolarBoldDuotoneIcons.SmsParse.vector
             ),
             NavItem(
-                label = "보관함",
+                label = navArchiveLabel,
                 icon = SolarBoldDuotoneIcons.ArchiveBoxLinear,
                 selectedIcon = SolarBoldDuotoneIcons.ArchiveBox.vector
             ),
             NavItem(
-                label = "리포트",
+                label = navReportLabel,
                 icon = SolarBoldDuotoneIcons.NotesLinear,
                 selectedIcon = SolarBoldDuotoneIcons.Notes.vector
             )
@@ -507,18 +556,22 @@ private fun MainTabsHost(
         else -> reportListState
     }
     val activeTitle = when {
-        isSelectionMode -> "${selectedIds.size}건 선택"
-        selectedTab == 0 -> "토라박스"
-        selectedTab == 1 -> "분석기"
-        selectedTab == 2 -> "보관함"
-        else -> "리포트"
+        isSelectionMode -> stringResource(R.string.header_selected_count, selectedIds.size)
+        selectedTab == 0 -> stringResource(R.string.app_name)
+        selectedTab == 1 -> navDetectLabel
+        selectedTab == 2 -> navArchiveLabel
+        else -> navReportLabel
     }
     val activeSubtitle = when {
         isSelectionMode -> null
-        selectedTab == 0 -> if (outForDeliveryCount > 0) "오늘 도착 ${outForDeliveryCount}건" else "배송중 ${activeShipments.size}건"
-        selectedTab == 1 -> "문자 · 알림톡 송장 자동 추출"
-        selectedTab == 2 -> "전체 ${state.shipments.size}건 · 보관 ${archivedCount}건"
-        else -> "월별 배송 통계 · 캘린더"
+        selectedTab == 0 -> if (outForDeliveryCount > 0) {
+            stringResource(R.string.header_today_arriving, outForDeliveryCount)
+        } else {
+            stringResource(R.string.header_in_transit_count, activeShipments.size)
+        }
+        selectedTab == 1 -> stringResource(R.string.header_detect_subtitle)
+        selectedTab == 2 -> stringResource(R.string.header_archive_subtitle, state.shipments.size, archivedCount)
+        else -> stringResource(R.string.header_report_subtitle)
     }
     val currentTabIds = remember(state.shipments, selectedTab) {
         when (selectedTab) {
@@ -528,6 +581,11 @@ private fun MainTabsHost(
         }
     }
     val allSelectedInTab = currentTabIds.isNotEmpty() && currentTabIds.all { it in selectedIds }
+
+    val effectiveSplitShipment = remember(splitSelectedShipmentId, state.shipments, activeShipments) {
+        splitSelectedShipmentId?.let { id -> state.shipments.find { it.id == id } }
+            ?: activeShipments.firstOrNull()
+    }
 
     IrisLargeTitleScaffold(
         title = activeTitle,
@@ -539,7 +597,7 @@ private fun MainTabsHost(
                 IrisIconButton(
                     icon = SolarBoldDuotoneIcons.Close.vector,
                     onClick = clearSelection,
-                    contentDescription = "선택 취소",
+                    contentDescription = stringResource(R.string.cd_cancel_selection),
                     style = IconButtonStyle.Glass
                 )
             }
@@ -550,7 +608,7 @@ private fun MainTabsHost(
                     IrisIconButton(
                         icon = SolarBoldDuotoneIcons.Search.vector,
                         onClick = { isHomeSearchVisible = !isHomeSearchVisible },
-                        contentDescription = "배송 검색",
+                        contentDescription = stringResource(R.string.cd_search_shipments),
                         style = IconButtonStyle.Glass,
                         tint = if (isHomeSearchVisible) colors.accent else Color.Unspecified
                     )
@@ -560,7 +618,7 @@ private fun MainTabsHost(
                             showQuickAddSheet = false
                             onOpenScanner()
                         },
-                        contentDescription = "바코드 스캔",
+                        contentDescription = stringResource(R.string.cd_scan_barcode),
                         style = IconButtonStyle.Glass
                     )
                 }
@@ -570,7 +628,7 @@ private fun MainTabsHost(
                         showQuickAddSheet = false
                         onOpenSettings()
                     },
-                    contentDescription = "설정 및 백업",
+                    contentDescription = stringResource(R.string.cd_settings_backup),
                     style = IconButtonStyle.Glass
                 )
             }
@@ -597,14 +655,14 @@ private fun MainTabsHost(
                             val count = targets.size
                             viewModel.togglePinShipments(targets)
                             clearSelection()
-                            notify("${count}건의 고정 상태를 변경했어요")
+                            notify(String.format(pinUpdatedFmt, count))
                         },
                         onArchiveSelected = {
                             val targets = selectedIds
                             val count = targets.size
                             viewModel.archiveShipments(targets, archived = true)
                             clearSelection()
-                            notifyWithUndo("${count}건을 보관함으로 이동했어요") {
+                            notifyWithUndo(String.format(movedArchiveCountFmt, count)) {
                                 viewModel.archiveShipments(targets, archived = false)
                             }
                         },
@@ -613,7 +671,7 @@ private fun MainTabsHost(
                             val count = targets.size
                             viewModel.archiveShipments(targets, archived = false)
                             clearSelection()
-                            notifyWithUndo("${count}건을 배송 목록으로 복원했어요") {
+                            notifyWithUndo(String.format(restoredCountFmt, count)) {
                                 viewModel.archiveShipments(targets, archived = true)
                             }
                         },
@@ -631,7 +689,7 @@ private fun MainTabsHost(
                                 haptics.perform(ToraHapticKind.Snap)
                                 showQuickAddSheet = true
                             },
-                            contentDescription = "송장 등록"
+                            contentDescription = stringResource(R.string.cd_register_waybill)
                         ),
                         onSelectedChange = { next ->
                             showQuickAddSheet = false
@@ -654,200 +712,377 @@ private fun MainTabsHost(
             }
         }
     ) { scaffoldPadding ->
-        ToraStateTransition(
-            targetState = selectedTab,
-            label = "mainTabCrossfade"
-        ) { tab ->
-            when (tab) {
-                0 -> HomeScreen(
-                    listState = homeListState,
-                    scaffoldPadding = scaffoldPadding,
-                    header = { item(key = "home_large_title") { LargeTitle() } },
-                    isSearchVisible = isHomeSearchVisible,
-                    onCloseSearch = { isHomeSearchVisible = false },
-                    state = state,
-                    refreshingIds = refreshingIds,
-                    isProbing = isProbing,
-                    clipboardCandidateWaybill = clipboardCandidate,
-                    onDismissClipboardBanner = {
-                        dismissedClipWaybill = clipboardCandidate
-                        clipboardCandidate = null
-                    },
-                    onQuickTrackAndAdd = { waybill, carrierId ->
-                        viewModel.trackAndAddShipment(
-                            rawWaybill = waybill,
-                            preferredCarrierId = carrierId
-                        ) { res ->
-                            res.onSuccess { added ->
-                                notify("송장을 조회·등록했습니다")
-                                onOpenDetail(added.id)
-                            }.onFailure { err ->
-                                notify(err.message ?: "조회 실패 · 직접 등록으로 이동합니다")
-                                onOpenAdd(waybill, carrierId)
-                            }
-                        }
-                    },
-                    onOpenAddWithPrefill = onOpenAdd,
-                    onOpenShipmentDetail = onOpenDetail,
-                    onRefreshShipment = { id ->
-                        viewModel.refreshShipment(id) { _, msg -> notify(msg) }
-                    },
-                    onRefreshAllActive = {
-                        viewModel.refreshAllActiveShipments { ok, total ->
-                            notify(if (total == 0) "새로고침할 배송이 없습니다" else "${total}건 중 ${ok}건 업데이트 완료")
-                        }
-                    },
-                    onLoadSampleShipments = {
-                        viewModel.loadSampleShipments()
-                        notify("샘플 배송 3건을 추가했습니다")
-                    },
-                    onNotify = notify,
-                    isSelectionMode = isSelectionMode,
-                    selectedIds = selectedIds,
-                    onEnterSelectionMode = enterSelectionMode,
-                    onToggleSelect = toggleSelection,
-                    onArchiveAllDelivered = {
-                        val deliveredIds = state.shipments
-                            .filter { !it.isArchived && it.currentPhase == StandardDeliveryPhase.DELIVERED }
-                            .map { it.id }
-                            .toSet()
-                        if (deliveredIds.isNotEmpty()) {
-                            viewModel.archiveShipments(deliveredIds, archived = true)
-                            notifyWithUndo("배송완료 ${deliveredIds.size}건을 보관함으로 이동했어요") {
-                                viewModel.archiveShipments(deliveredIds, archived = false)
-                            }
-                        }
-                    },
-                    onSwipeArchive = { id ->
-                        viewModel.archiveShipments(setOf(id), archived = true)
-                        notifyWithUndo("보관함으로 이동했어요") {
-                            viewModel.archiveShipments(setOf(id), archived = false)
-                        }
-                    },
-                    onTogglePin = { id ->
-                        viewModel.togglePin(id)
-                        notify("상단 고정 상태를 변경했어요")
-                    },
-                    onRequestDeleteSingle = { record ->
-                        pendingSingleDelete = record
-                    },
-                    onAcceptPendingCapture = { item ->
-                        viewModel.acceptPendingCapture(item) { msg -> notify(msg) }
-                    },
-                    onDismissPendingCapture = viewModel::dismissPendingCapture,
-                    onChangeSortOption = viewModel::updateHomeSortOption
-                )
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val isMasterDetail = selectedTab == 0 && state.settings.wideDualLayoutEnabled && maxWidth >= 600.dp
 
-                1 -> SmartDetectScreen(
-                    isProbing = isProbing,
-                    embeddedInTab = true,
-                    listState = detectListState,
-                    contentPadding = scaffoldPadding,
-                    header = { item(key = "detect_large_title") { LargeTitle() } },
-                    onProbeAndAdd = { waybill, carrierId, itemHint, senderHint ->
-                        viewModel.trackAndAddShipment(
-                            rawWaybill = waybill,
-                            preferredCarrierId = carrierId,
-                            itemNameHint = itemHint,
-                            senderNameHint = senderHint
-                        ) { res ->
-                            res.onSuccess { added ->
-                                notify("송장을 분석·등록했습니다")
-                                onOpenDetail(added.id)
-                            }.onFailure { err ->
-                                notify(err.message ?: "배송 정보를 찾지 못했습니다")
+            ToraStateTransition(
+                targetState = selectedTab,
+                label = "mainTabCrossfade"
+            ) { tab ->
+                when (tab) {
+                    0 -> {
+                        val openShipmentHandler: (String) -> Unit = { id ->
+                            if (isMasterDetail) {
+                                splitSelectedShipmentId = id
+                            } else {
+                                onOpenDetail(id)
                             }
                         }
-                    },
-                    onBatchProbeAndAdd = { items ->
-                        viewModel.batchTrackAndAddShipments(items) { added, skipped, total ->
-                            val msg = buildString {
-                                append("${total}건 중 ${added}건 등록 완료")
-                                if (skipped > 0) append(" (중복 ${skipped}건 제외)")
+                        if (isMasterDetail) {
+                            Row(modifier = Modifier.fillMaxSize()) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(0.42f)
+                                        .fillMaxHeight()
+                                ) {
+                                    HomeScreen(
+                                        listState = homeListState,
+                                        scaffoldPadding = scaffoldPadding,
+                                        header = { item(key = "home_large_title") { LargeTitle() } },
+                                        isSearchVisible = isHomeSearchVisible,
+                                        onCloseSearch = { isHomeSearchVisible = false },
+                                        state = state,
+                                        refreshingIds = refreshingIds,
+                                        isProbing = isProbing,
+                                        clipboardCandidateWaybill = clipboardCandidate,
+                                        onDismissClipboardBanner = {
+                                            dismissedClipWaybill = clipboardCandidate
+                                            clipboardCandidate = null
+                                        },
+                                        onQuickTrackAndAdd = { waybill, carrierId ->
+                                            viewModel.trackAndAddShipment(
+                                                rawWaybill = waybill,
+                                                preferredCarrierId = carrierId
+                                            ) { res ->
+                                                res.onSuccess { added ->
+                                                    notify(trackedAddedMsg)
+                                                    openShipmentHandler(added.id)
+                                                }.onFailure { err ->
+                                                    notify(err.message ?: trackFailedManualMsg)
+                                                    onOpenAdd(waybill, carrierId)
+                                                }
+                                            }
+                                        },
+                                        onOpenAddWithPrefill = onOpenAdd,
+                                        onOpenShipmentDetail = openShipmentHandler,
+                                        onRefreshShipment = { id ->
+                                            viewModel.refreshShipment(id) { _, msg -> notify(msg) }
+                                        },
+                                        onRefreshAllActive = {
+                                            viewModel.refreshAllActiveShipments { ok, total ->
+                                                notify(
+                                                    if (total == 0) refreshNoneMsg
+                                                    else String.format(refreshDoneFmt, total, ok)
+                                                )
+                                            }
+                                        },
+                                        onLoadSampleShipments = {
+                                            viewModel.loadSampleShipments()
+                                            notify(samplesAddedMsg)
+                                        },
+                                        onNotify = notify,
+                                        isSelectionMode = isSelectionMode,
+                                        selectedIds = selectedIds,
+                                        onEnterSelectionMode = enterSelectionMode,
+                                        onToggleSelect = toggleSelection,
+                                        onArchiveAllDelivered = {
+                                            val deliveredIds = state.shipments
+                                                .filter { !it.isArchived && it.currentPhase == StandardDeliveryPhase.DELIVERED }
+                                                .map { it.id }
+                                                .toSet()
+                                            if (deliveredIds.isNotEmpty()) {
+                                                viewModel.archiveShipments(deliveredIds, archived = true)
+                                                notifyWithUndo(String.format(deliveredArchivedFmt, deliveredIds.size)) {
+                                                    viewModel.archiveShipments(deliveredIds, archived = false)
+                                                }
+                                            }
+                                        },
+                                        onSwipeArchive = { id ->
+                                            viewModel.archiveShipments(setOf(id), archived = true)
+                                            notifyWithUndo(movedArchiveMsg) {
+                                                viewModel.archiveShipments(setOf(id), archived = false)
+                                            }
+                                        },
+                                        onTogglePin = { id ->
+                                            viewModel.togglePin(id)
+                                            notify(pinSingleUpdatedMsg)
+                                        },
+                                        onRequestDeleteSingle = { record ->
+                                            pendingSingleDelete = record
+                                        },
+                                        onAcceptPendingCapture = { item ->
+                                            viewModel.acceptPendingCapture(item) { msg -> notify(msg) }
+                                        },
+                                        onDismissPendingCapture = viewModel::dismissPendingCapture,
+                                        onChangeSortOption = viewModel::updateHomeSortOption,
+                                        embeddedInSplitPane = true,
+                                        highlightedShipmentId = effectiveSplitShipment?.id
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .width(0.5.dp)
+                                        .fillMaxHeight()
+                                        .padding(top = scaffoldPadding.calculateTopPadding())
+                                        .background(colors.divider)
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .weight(0.58f)
+                                        .fillMaxHeight()
+                                ) {
+                                    val detailTarget = effectiveSplitShipment
+                                    ShipmentDetailScreen(
+                                        shipment = detailTarget,
+                                        isRefreshing = detailTarget != null && detailTarget.id in refreshingIds,
+                                        onBack = {},
+                                        onRefresh = { id ->
+                                            viewModel.refreshShipment(id) { _, msg -> notify(msg) }
+                                        },
+                                        onUpdateRecord = viewModel::upsertShipment,
+                                        onTogglePin = viewModel::togglePin,
+                                        onToggleArchive = viewModel::toggleArchive,
+                                        onDelete = { id ->
+                                            viewModel.deleteShipment(id)
+                                            if (splitSelectedShipmentId == id) {
+                                                splitSelectedShipmentId = null
+                                            }
+                                            notify(deletedSingleMsg)
+                                        },
+                                        onNotify = notify,
+                                        doorLockHint = state.settings.doorLockHint,
+                                        onUpdateGroupTag = viewModel::updateGroupTag,
+                                        onAddPhotoUri = viewModel::addPhotoUri,
+                                        onRemovePhotoUri = viewModel::removePhotoUri,
+                                        onToggleLiveUpdate = viewModel::toggleLiveUpdatePin,
+                                        allShipments = state.shipments,
+                                        onOpenLinkedShipment = { linkedId ->
+                                            splitSelectedShipmentId = linkedId
+                                        },
+                                        onLinkAndTrackWaybill = { wb, carrierId, relTag ->
+                                            val sourceId = detailTarget?.id ?: return@ShipmentDetailScreen
+                                            viewModel.linkAndTrackRelatedWaybill(
+                                                sourceShipmentId = sourceId,
+                                                rawWaybill = wb,
+                                                preferredCarrierId = carrierId,
+                                                relationTag = relTag
+                                            ) { res ->
+                                                res.onSuccess { linked ->
+                                                    notify(linkedConnectedMsg)
+                                                    splitSelectedShipmentId = linked.id
+                                                }.onFailure { err ->
+                                                    notify(err.message ?: linkedFailedMsg)
+                                                }
+                                            }
+                                        },
+                                        embeddedInSplitPane = true,
+                                        externalTopPadding = scaffoldPadding.calculateTopPadding(),
+                                        externalBottomPadding = scaffoldPadding.calculateBottomPadding()
+                                    )
+                                }
                             }
-                            notify(msg)
-                            if (added > 0) selectedTab = 0
+                        } else {
+                            HomeScreen(
+                                listState = homeListState,
+                                scaffoldPadding = scaffoldPadding,
+                                header = { item(key = "home_large_title") { LargeTitle() } },
+                                isSearchVisible = isHomeSearchVisible,
+                                onCloseSearch = { isHomeSearchVisible = false },
+                                state = state,
+                                refreshingIds = refreshingIds,
+                                isProbing = isProbing,
+                                clipboardCandidateWaybill = clipboardCandidate,
+                                onDismissClipboardBanner = {
+                                    dismissedClipWaybill = clipboardCandidate
+                                    clipboardCandidate = null
+                                },
+                                onQuickTrackAndAdd = { waybill, carrierId ->
+                                    viewModel.trackAndAddShipment(
+                                        rawWaybill = waybill,
+                                        preferredCarrierId = carrierId
+                                    ) { res ->
+                                        res.onSuccess { added ->
+                                            notify(trackedAddedMsg)
+                                            onOpenDetail(added.id)
+                                        }.onFailure { err ->
+                                            notify(err.message ?: trackFailedManualMsg)
+                                            onOpenAdd(waybill, carrierId)
+                                        }
+                                    }
+                                },
+                                onOpenAddWithPrefill = onOpenAdd,
+                                onOpenShipmentDetail = onOpenDetail,
+                                onRefreshShipment = { id ->
+                                    viewModel.refreshShipment(id) { _, msg -> notify(msg) }
+                                },
+                                onRefreshAllActive = {
+                                    viewModel.refreshAllActiveShipments { ok, total ->
+                                        notify(
+                                            if (total == 0) refreshNoneMsg
+                                            else String.format(refreshDoneFmt, total, ok)
+                                        )
+                                    }
+                                },
+                                onLoadSampleShipments = {
+                                    viewModel.loadSampleShipments()
+                                    notify(samplesAddedMsg)
+                                },
+                                onNotify = notify,
+                                isSelectionMode = isSelectionMode,
+                                selectedIds = selectedIds,
+                                onEnterSelectionMode = enterSelectionMode,
+                                onToggleSelect = toggleSelection,
+                                onArchiveAllDelivered = {
+                                    val deliveredIds = state.shipments
+                                        .filter { !it.isArchived && it.currentPhase == StandardDeliveryPhase.DELIVERED }
+                                        .map { it.id }
+                                        .toSet()
+                                    if (deliveredIds.isNotEmpty()) {
+                                        viewModel.archiveShipments(deliveredIds, archived = true)
+                                        notifyWithUndo(String.format(deliveredArchivedFmt, deliveredIds.size)) {
+                                            viewModel.archiveShipments(deliveredIds, archived = false)
+                                        }
+                                    }
+                                },
+                                onSwipeArchive = { id ->
+                                    viewModel.archiveShipments(setOf(id), archived = true)
+                                    notifyWithUndo(movedArchiveMsg) {
+                                        viewModel.archiveShipments(setOf(id), archived = false)
+                                    }
+                                },
+                                onTogglePin = { id ->
+                                    viewModel.togglePin(id)
+                                    notify(pinSingleUpdatedMsg)
+                                },
+                                onRequestDeleteSingle = { record ->
+                                    pendingSingleDelete = record
+                                },
+                                onAcceptPendingCapture = { item ->
+                                    viewModel.acceptPendingCapture(item) { msg -> notify(msg) }
+                                },
+                                onDismissPendingCapture = viewModel::dismissPendingCapture,
+                                onChangeSortOption = viewModel::updateHomeSortOption
+                            )
                         }
-                    },
-                    onNotify = notify
-                )
-
-                2 -> ArchiveStatsScreen(
-                    fixedViewMode = 0,
-                    externalQuery = archiveFilterQuery,
-                    onExternalQueryChange = { archiveFilterQuery = it },
-                    externalScopeTab = archiveScopeTab,
-                    onExternalScopeTabChange = { archiveScopeTab = it },
-                    listState = archiveListState,
-                    scaffoldPadding = scaffoldPadding,
-                    header = { item(key = "archive_large_title") { LargeTitle() } },
-                    state = state,
-                    refreshingIds = refreshingIds,
-                    onOpenShipmentDetail = onOpenDetail,
-                    onNotify = notify,
-                    onRefreshShipment = { id ->
-                        viewModel.refreshShipment(id) { _, msg -> notify(msg) }
-                    },
-                    onRefreshAllActive = {
-                        viewModel.refreshAllActiveShipments { ok, total ->
-                            notify(if (total == 0) "새로고침할 배송이 없습니다" else "${total}건 중 ${ok}건 업데이트 완료")
-                        }
-                    },
-                    isSelectionMode = isSelectionMode,
-                    selectedIds = selectedIds,
-                    onEnterSelectionMode = enterSelectionMode,
-                    onToggleSelect = toggleSelection,
-                    onToggleArchiveSingle = { id ->
-                        val target = state.shipments.find { it.id == id }
-                        val toArchived = target?.isArchived == false
-                        viewModel.toggleArchive(id)
-                        notifyWithUndo(if (toArchived) "보관함으로 이동했어요" else "배송 목록으로 복원했어요") {
-                            viewModel.toggleArchive(id)
-                        }
-                    },
-                    onRequestDeleteSingle = { record ->
-                        pendingSingleDelete = record
                     }
-                )
 
-                else -> ArchiveStatsScreen(
-                    fixedViewMode = 1,
-                    onSenderClick = { sender ->
-                        archiveFilterQuery = sender
-                        archiveScopeTab = 0
-                        selectedTab = 2
-                    },
-                    listState = reportListState,
-                    scaffoldPadding = scaffoldPadding,
-                    header = { item(key = "report_large_title") { LargeTitle() } },
-                    state = state,
-                    refreshingIds = refreshingIds,
-                    onOpenShipmentDetail = onOpenDetail,
-                    onNotify = notify,
-                    onRefreshShipment = { id ->
-                        viewModel.refreshShipment(id) { _, msg -> notify(msg) }
-                    },
-                    onRefreshAllActive = {
-                        viewModel.refreshAllActiveShipments { ok, total ->
-                            notify(if (total == 0) "새로고침할 배송이 없습니다" else "${total}건 중 ${ok}건 업데이트 완료")
-                        }
-                    },
-                    isSelectionMode = false,
-                    selectedIds = emptySet(),
-                    onEnterSelectionMode = {},
-                    onToggleSelect = {},
-                    onToggleArchiveSingle = { id ->
-                        val target = state.shipments.find { it.id == id }
-                        val toArchived = target?.isArchived == false
-                        viewModel.toggleArchive(id)
-                        notifyWithUndo(if (toArchived) "보관함으로 이동했어요" else "배송 목록으로 복원했어요") {
+                    1 -> SmartDetectScreen(
+                        isProbing = isProbing,
+                        embeddedInTab = true,
+                        listState = detectListState,
+                        contentPadding = scaffoldPadding,
+                        header = { item(key = "detect_large_title") { LargeTitle() } },
+                        onProbeAndAdd = { waybill, carrierId, itemHint, senderHint ->
+                            viewModel.trackAndAddShipment(
+                                rawWaybill = waybill,
+                                preferredCarrierId = carrierId,
+                                itemNameHint = itemHint,
+                                senderNameHint = senderHint
+                            ) { res ->
+                                res.onSuccess { added ->
+                                    notify(detectedAddedMsg)
+                                    onOpenDetail(added.id)
+                                }.onFailure { err ->
+                                    notify(err.message ?: infoNotFoundMsg)
+                                }
+                            }
+                        },
+                        onBatchProbeAndAdd = { items ->
+                            viewModel.batchTrackAndAddShipments(items) { added, skipped, total ->
+                                val msg = buildString {
+                                    append(String.format(batchAddedFmt, total, added))
+                                    if (skipped > 0) append(String.format(batchSkippedFmt, skipped))
+                                }
+                                notify(msg)
+                                if (added > 0) selectedTab = 0
+                            }
+                        },
+                        onNotify = notify
+                    )
+
+                    2 -> ArchiveStatsScreen(
+                        fixedViewMode = 0,
+                        externalQuery = archiveFilterQuery,
+                        onExternalQueryChange = { archiveFilterQuery = it },
+                        externalScopeTab = archiveScopeTab,
+                        onExternalScopeTabChange = { archiveScopeTab = it },
+                        listState = archiveListState,
+                        scaffoldPadding = scaffoldPadding,
+                        header = { item(key = "archive_large_title") { LargeTitle() } },
+                        state = state,
+                        refreshingIds = refreshingIds,
+                        onOpenShipmentDetail = onOpenDetail,
+                        onNotify = notify,
+                        onRefreshShipment = { id ->
+                            viewModel.refreshShipment(id) { _, msg -> notify(msg) }
+                        },
+                        onRefreshAllActive = {
+                            viewModel.refreshAllActiveShipments { ok, total ->
+                                notify(
+                                    if (total == 0) refreshNoneMsg
+                                    else String.format(refreshDoneFmt, total, ok)
+                                )
+                            }
+                        },
+                        isSelectionMode = isSelectionMode,
+                        selectedIds = selectedIds,
+                        onEnterSelectionMode = enterSelectionMode,
+                        onToggleSelect = toggleSelection,
+                        onToggleArchiveSingle = { id ->
+                            val target = state.shipments.find { it.id == id }
+                            val toArchived = target?.isArchived == false
                             viewModel.toggleArchive(id)
+                            notifyWithUndo(if (toArchived) movedArchiveMsg else restoredSingleMsg) {
+                                viewModel.toggleArchive(id)
+                            }
+                        },
+                        onRequestDeleteSingle = { record ->
+                            pendingSingleDelete = record
                         }
-                    },
-                    onRequestDeleteSingle = { record ->
-                        pendingSingleDelete = record
-                    }
-                )
+                    )
+
+                    else -> ArchiveStatsScreen(
+                        fixedViewMode = 1,
+                        onSenderClick = { sender ->
+                            archiveFilterQuery = sender
+                            archiveScopeTab = 0
+                            selectedTab = 2
+                        },
+                        listState = reportListState,
+                        scaffoldPadding = scaffoldPadding,
+                        header = { item(key = "report_large_title") { LargeTitle() } },
+                        state = state,
+                        refreshingIds = refreshingIds,
+                        onOpenShipmentDetail = onOpenDetail,
+                        onNotify = notify,
+                        onRefreshShipment = { id ->
+                            viewModel.refreshShipment(id) { _, msg -> notify(msg) }
+                        },
+                        onRefreshAllActive = {
+                            viewModel.refreshAllActiveShipments { ok, total ->
+                                notify(
+                                    if (total == 0) refreshNoneMsg
+                                    else String.format(refreshDoneFmt, total, ok)
+                                )
+                            }
+                        },
+                        isSelectionMode = false,
+                        selectedIds = emptySet(),
+                        onEnterSelectionMode = {},
+                        onToggleSelect = {},
+                        onToggleArchiveSingle = { id ->
+                            val target = state.shipments.find { it.id == id }
+                            val toArchived = target?.isArchived == false
+                            viewModel.toggleArchive(id)
+                            notifyWithUndo(if (toArchived) movedArchiveMsg else restoredSingleMsg) {
+                                viewModel.toggleArchive(id)
+                            }
+                        },
+                        onRequestDeleteSingle = { record ->
+                            pendingSingleDelete = record
+                        }
+                    )
+                }
             }
         }
     }
@@ -865,10 +1100,10 @@ private fun MainTabsHost(
                 senderNameHint = senderHint
             ) { res ->
                 res.onSuccess { added ->
-                    notify("송장을 조회·등록했습니다")
+                    notify(trackedAddedMsg)
                     onOpenDetail(added.id)
                 }.onFailure { err ->
-                    notify(err.message ?: "조회 실패 · 직접 등록으로 이동합니다")
+                    notify(err.message ?: trackFailedManualMsg)
                     onOpenAdd(waybill, carrierId)
                 }
             }
@@ -882,9 +1117,9 @@ private fun MainTabsHost(
 
     ConfirmActionDialog(
         show = showBatchDeleteConfirm,
-        title = "선택한 송장 삭제",
-        summary = "선택한 ${selectedIds.size}건의 배송 기록과 추적 이력을 완전히 삭제할까요? 삭제 후에는 되돌릴 수 없습니다.",
-        confirmText = "${selectedIds.size}건 삭제",
+        title = stringResource(R.string.dialog_delete_batch_title),
+        summary = stringResource(R.string.dialog_delete_batch_summary, selectedIds.size),
+        confirmText = stringResource(R.string.dialog_delete_batch_confirm, selectedIds.size),
         isDestructive = true,
         onDismiss = { showBatchDeleteConfirm = false },
         onConfirm = {
@@ -893,26 +1128,32 @@ private fun MainTabsHost(
             showBatchDeleteConfirm = false
             clearSelection()
             viewModel.deleteShipments(targets)
-            notify("${count}건의 배송 기록을 삭제했어요")
+            if (splitSelectedShipmentId in targets) splitSelectedShipmentId = null
+            notify(String.format(deletedCountFmt, count))
         }
     )
 
     ConfirmActionDialog(
         show = pendingSingleDelete != null,
-        title = "송장 삭제",
+        title = stringResource(R.string.dialog_delete_single_title),
         summary = pendingSingleDelete?.let { record ->
             val shortName = KoreanCarrierCatalog.findById(record.carrierId)?.shortName
                 ?: record.carrierId
-            "'${record.displayTitle(shortName)}' (${record.waybillNumber}) 배송 기록을 삭제할까요?"
+            stringResource(
+                R.string.dialog_delete_single_summary,
+                record.displayTitle(shortName),
+                record.waybillNumber
+            )
         }.orEmpty(),
-        confirmText = "삭제",
+        confirmText = stringResource(R.string.action_delete),
         isDestructive = true,
         onDismiss = { pendingSingleDelete = null },
         onConfirm = {
             val target = pendingSingleDelete ?: return@ConfirmActionDialog
             pendingSingleDelete = null
             viewModel.deleteShipment(target.id)
-            notify("송장을 삭제했어요")
+            if (splitSelectedShipmentId == target.id) splitSelectedShipmentId = null
+            notify(deletedSingleMsg)
         }
     )
 }
@@ -932,6 +1173,7 @@ private fun SettingsScreenHost(
         updateUiState = updateUiState,
         onBack = onBack,
         onUpdateTheme = viewModel::updateTheme,
+        onUpdateAppLanguage = viewModel::updateAppLanguage,
         onUpdateAmoledBlack = viewModel::updateAmoledBlackEnabled,
         onUpdateWideDualLayout = viewModel::updateWideDualLayout,
         onOpenCarrierDirectory = onOpenCarrierDirectory,
@@ -951,8 +1193,13 @@ private fun SettingsScreenHost(
         onUpdateSwipeActions = viewModel::updateSwipeActions,
         onUpdateDoorLockHint = viewModel::updateDoorLockHint,
         onUpdateAutoLocalBackup = viewModel::updateAutoLocalBackupEnabled,
+        onUpdateAutoBackupTreeUri = viewModel::updateAutoBackupTreeUri,
+        onRunAutoBackupNow = viewModel::runAutoBackupNow,
+        onReadSafLatestBackup = viewModel::readSafLatestBackup,
         onListLocalSnapshots = viewModel::listLocalSnapshots,
         onCreateLocalSnapshot = viewModel::createManualLocalSnapshot,
+        onReadLocalSnapshot = viewModel::readLocalSnapshot,
+        onComputeBackupDiff = viewModel::computeBackupDiff,
         onRestoreLocalSnapshot = viewModel::restoreLocalSnapshot,
         onUpdateSweetTrackerApiKey = viewModel::updateSweetTrackerApiKey,
         onUpdateCustomTrackerEndpoint = viewModel::updateCustomTrackerEndpoint,

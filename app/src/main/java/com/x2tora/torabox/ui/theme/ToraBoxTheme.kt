@@ -33,7 +33,7 @@ import dev.irisui.core.irisLightColors
 import dev.irisui.ui.IrisApp
 
 val LocalIsDarkTheme = compositionLocalOf { false }
-val LocalWideDualLayoutEnabled = compositionLocalOf { false }
+val LocalWideDualLayoutEnabled = compositionLocalOf { true }
 
 val WantedSansFamily = FontFamily(
     Font(

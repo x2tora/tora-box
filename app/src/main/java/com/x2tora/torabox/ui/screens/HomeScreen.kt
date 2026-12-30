@@ -3,6 +3,7 @@ package com.x2tora.torabox.ui.screens
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,7 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.x2tora.torabox.R
 import com.x2tora.torabox.domain.DeliveryIntelligence
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.model.HomeSortOption
@@ -86,6 +89,8 @@ fun HomeScreen(
     onAcceptPendingCapture: (PendingCaptureItem) -> Unit = {},
     onDismissPendingCapture: (String) -> Unit = {},
     onChangeSortOption: (HomeSortOption) -> Unit = {},
+    embeddedInSplitPane: Boolean = false,
+    highlightedShipmentId: String? = null,
     header: (LazyListScope.() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -97,6 +102,8 @@ fun HomeScreen(
     val spacing = ToraIrisTheme.spacing
     val motion = ToraIrisTheme.motion
     val isDarkTheme = colors.isDark
+    val shareImageFailedMsg = stringResource(R.string.toast_share_image_failed)
+    val waybillCopiedMsg = stringResource(R.string.toast_waybill_copied)
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedTag by remember { mutableStateOf<String?>(null) }
@@ -208,7 +215,7 @@ fun HomeScreen(
     val onShareImageAsync: (ShipmentRecord) -> Unit = { target ->
         scope.launch {
             ShipmentShareRenderer.shareShipmentCardImageAsync(context, target, isDarkTheme)
-                .onFailure { onNotify("이미지 카드를 생성하지 못했습니다") }
+                .onFailure { onNotify(shareImageFailedMsg) }
         }
     }
 
@@ -222,8 +229,12 @@ fun HomeScreen(
         modifier = Modifier.fillMaxSize()
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val isDualColumn = wideDualEnabled && maxWidth >= 600.dp
-            val sidePad = if (isDualColumn) spacing.lg else ((maxWidth - 600.dp) / 2f).coerceAtLeast(spacing.screenHorizontal)
+            val isDualColumn = !embeddedInSplitPane && wideDualEnabled && maxWidth >= 600.dp
+            val sidePad = when {
+                embeddedInSplitPane -> spacing.md
+                isDualColumn -> spacing.lg
+                else -> ((maxWidth - 600.dp) / 2f).coerceAtLeast(spacing.screenHorizontal)
+            }
 
             LazyColumn(
                 state = listState,
@@ -254,12 +265,12 @@ fun HomeScreen(
                             IrisSearchBar(
                                 query = searchQuery,
                                 onQueryChange = { searchQuery = it },
-                                placeholder = "물품명 · 보낸이 · 송장번호 · #태그 검색",
+                                placeholder = stringResource(R.string.home_search_placeholder),
                                 showCancel = false,
                                 modifier = Modifier.weight(1f)
                             )
                             ToraStatusPill(
-                                text = "취소",
+                                text = stringResource(R.string.action_cancel),
                                 backgroundColor = colors.surfaceVariant,
                                 contentColor = colors.content,
                                 minHeight = 48.dp,
@@ -385,19 +396,19 @@ fun HomeScreen(
                             if (kind == "empty") {
                                 EmptyDataBanner(
                                     icon = SolarBoldDuotoneIcons.ParcelBox,
-                                    title = "추적 중인 택배가 없습니다",
-                                    subtitle = "하단 '등록' 버튼을 누르거나 바코드를 스캔해\n택배사와 배송 현황을 자동으로 불러오세요",
-                                    actionLabel = "송장 등록하기",
+                                    title = stringResource(R.string.home_empty_title),
+                                    subtitle = stringResource(R.string.home_empty_subtitle),
+                                    actionLabel = stringResource(R.string.home_empty_action),
                                     onAction = { onOpenAddWithPrefill(null, null) },
-                                    secondaryActionLabel = "샘플 배송 3건으로 둘러보기",
+                                    secondaryActionLabel = stringResource(R.string.home_empty_secondary),
                                     onSecondaryAction = onLoadSampleShipments
                                 )
                             } else {
                                 EmptyDataBanner(
                                     icon = SolarBoldDuotoneIcons.ParcelBox,
-                                    title = "조건에 맞는 배송이 없습니다",
-                                    subtitle = "다른 상태나 검색어를 선택해 확인해 보세요",
-                                    actionLabel = "전체 보기",
+                                    title = stringResource(R.string.home_filtered_empty_title),
+                                    subtitle = stringResource(R.string.home_filtered_empty_subtitle),
+                                    actionLabel = stringResource(R.string.home_filter_show_all),
                                     onAction = {
                                         activeFilterTab = 0
                                         pinnedOnly = false
@@ -414,12 +425,12 @@ fun HomeScreen(
                         val groupedSections = listOf(
                             Triple(
                                 "out",
-                                "오늘 도착 · 배달출발",
+                                R.string.home_group_out,
                                 filteredShipments.filter { it.currentPhase == StandardDeliveryPhase.OUT_FOR_DELIVERY }
                             ),
                             Triple(
                                 "transit",
-                                "이동중",
+                                R.string.home_group_transit,
                                 filteredShipments.filter {
                                     it.currentPhase in setOf(
                                         StandardDeliveryPhase.PREPARING,
@@ -432,16 +443,16 @@ fun HomeScreen(
                             ),
                             Triple(
                                 "done",
-                                "배송완료",
+                                R.string.home_group_done,
                                 filteredShipments.filter { it.currentPhase == StandardDeliveryPhase.DELIVERED }
                             )
                         ).filter { it.third.isNotEmpty() }
 
-                        groupedSections.forEach { (groupKey, groupTitle, groupItems) ->
+                        groupedSections.forEach { (groupKey, groupTitleRes, groupItems) ->
                             val isCollapsed = groupKey in collapsedGroups
                             item(key = "group_hdr_$groupKey") {
                                 AccordionGroupHeader(
-                                    title = groupTitle,
+                                    title = stringResource(groupTitleRes),
                                     count = groupItems.size,
                                     expanded = !isCollapsed,
                                     onClick = {
@@ -462,6 +473,7 @@ fun HomeScreen(
                                         isRefreshing = shipment.id in refreshingIds,
                                         isSelectionMode = isSelectionMode,
                                         isSelected = shipment.id in selectedIds,
+                                        isHighlighted = embeddedInSplitPane && !isSelectionMode && shipment.id == highlightedShipmentId,
                                         context = context,
                                         onToggleSelect = onToggleSelect,
                                         onOpenShipmentDetail = onOpenShipmentDetail,
@@ -499,6 +511,7 @@ fun HomeScreen(
                                         isRefreshing = item.id in refreshingIds,
                                         isSelectionMode = isSelectionMode,
                                         isSelected = item.id in selectedIds,
+                                        isHighlighted = false,
                                         context = context,
                                         onToggleSelect = onToggleSelect,
                                         onOpenShipmentDetail = onOpenShipmentDetail,
@@ -524,6 +537,7 @@ fun HomeScreen(
                                 isRefreshing = shipment.id in refreshingIds,
                                 isSelectionMode = isSelectionMode,
                                 isSelected = shipment.id in selectedIds,
+                                isHighlighted = embeddedInSplitPane && !isSelectionMode && shipment.id == highlightedShipmentId,
                                 context = context,
                                 onToggleSelect = onToggleSelect,
                                 onOpenShipmentDetail = onOpenShipmentDetail,
@@ -550,7 +564,7 @@ fun HomeScreen(
     QrCodeShareDialog(
         shipment = qrTargetShipment,
         onDismiss = { qrTargetShipment = null },
-        onCopied = { onNotify("송장번호를 복사했습니다") }
+        onCopied = { onNotify(waybillCopiedMsg) }
     )
 }
 
@@ -561,6 +575,7 @@ private fun HomeShipmentCardRow(
     isRefreshing: Boolean,
     isSelectionMode: Boolean,
     isSelected: Boolean,
+    isHighlighted: Boolean,
     context: Context,
     onToggleSelect: (String) -> Unit,
     onOpenShipmentDetail: (String) -> Unit,
@@ -574,12 +589,17 @@ private fun HomeShipmentCardRow(
     onNotify: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = IrisTheme.colors
+    val shapes = ToraIrisTheme.shapes
     val rightOpt = state.settings.swipeRightAction
     val leftOpt = state.settings.swipeLeftAction
+    val waybillCopiedMsg = stringResource(R.string.toast_waybill_copied)
+    val archiveActionLabel = stringResource(R.string.home_archive_action_label)
+
     SwipeableShipmentCard(
         enabled = !isSelectionMode,
-        rightActionLabel = rightOpt.label,
-        leftActionLabel = leftOpt.label,
+        rightActionLabel = localizedSwipeLabel(rightOpt),
+        leftActionLabel = localizedSwipeLabel(leftOpt),
         rightActionIcon = swipeActionIcon(rightOpt),
         leftActionIcon = swipeActionIcon(leftOpt),
         onSwipeRight = {
@@ -596,7 +616,13 @@ private fun HomeShipmentCardRow(
                 SwipeActionOption.DELETE -> onRequestDeleteSingle(shipment)
             }
         },
-        modifier = modifier
+        modifier = modifier.then(
+            if (isHighlighted) {
+                Modifier.border(1.5.dp, colors.accent.copy(alpha = 0.72f), shapes.lg)
+            } else {
+                Modifier
+            }
+        )
     ) {
         ShipmentSummaryCard(
             shipment = shipment,
@@ -611,10 +637,10 @@ private fun HomeShipmentCardRow(
                 if (!isSelectionMode) onEnterSelectionMode(shipment.id)
                 else onToggleSelect(shipment.id)
             },
-            onCopyWaybill = { onNotify("송장번호를 복사했습니다") },
+            onCopyWaybill = { onNotify(waybillCopiedMsg) },
             onTogglePin = { onTogglePin(shipment.id) },
             onToggleArchive = { onSwipeArchive(shipment.id) },
-            archiveActionLabel = "보관함 이동",
+            archiveActionLabel = archiveActionLabel,
             onShare = { shareShipmentSummary(context, shipment) },
             onShareImage = onShareImage,
             onShowQr = onShowQr,
@@ -628,8 +654,9 @@ private fun shareShipmentSummary(context: Context, shipment: ShipmentRecord) {
     val carrierShort = KoreanCarrierCatalog.findById(shipment.carrierId)?.shortName ?: shipment.carrierId
     val status = shipment.currentStatusLabel.ifBlank { shipment.currentPhase.label }
     val latest = shipment.events.firstOrNull()
+    val appName = context.getString(R.string.app_name)
     val text = buildString {
-        append("[토라박스] ").append(shipment.displayTitle(carrierShort)).append('\n')
+        append("[$appName] ").append(shipment.displayTitle(carrierShort)).append('\n')
         append("택배사: ").append(carrierShort).append('\n')
         append("송장번호: ").append(shipment.waybillNumber).append('\n')
         append("현재 상태: ").append(status)
@@ -643,7 +670,7 @@ private fun shareShipmentSummary(context: Context, shipment: ShipmentRecord) {
         putExtra(Intent.EXTRA_TEXT, text)
     }
     runCatching {
-        context.startActivity(Intent.createChooser(intent, "배송 현황 공유"))
+        context.startActivity(Intent.createChooser(intent, appName))
     }
 }
 
