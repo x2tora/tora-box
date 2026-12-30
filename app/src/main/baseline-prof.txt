@@ -1,0 +1,19 @@
+# ToraBox ART Baseline Profile (HRF)
+# Covers startup activity, state/storage/domain layers, Compose UI screens/theme,
+# vendored Iris UI Kit, and kotlinx.serialization runtime.
+
+Lcom/x2tora/torabox/MainActivity;
+HSPLcom/x2tora/torabox/MainActivity;->attachBaseContext(Landroid/content/Context;)V
+HSPLcom/x2tora/torabox/MainActivity;->onCreate(Landroid/os/Bundle;)V
+
+Lcom/x2tora/torabox/viewmodel/**;
+Lcom/x2tora/torabox/data/**;
+Lcom/x2tora/torabox/domain/**;
+Lcom/x2tora/torabox/model/**;
+Lcom/x2tora/torabox/ui/screens/**;
+Lcom/x2tora/torabox/ui/components/**;
+Lcom/x2tora/torabox/ui/designsystem/**;
+Lcom/x2tora/torabox/ui/theme/**;
+
+Ldev/irisui/**;
+Lkotlinx/serialization/**;
