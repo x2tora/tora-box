@@ -21,11 +21,15 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -159,6 +163,35 @@ fun MoreSettingsScreen(
             onUpdateBackgroundSync(false, state.settings.backgroundSyncIntervalHours)
             onNotify("알림 권한이 없어 백그라운드 알림을 켤 수 없습니다")
         }
+    }
+
+    val liveUpdatePermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            onUpdateLiveUpdatesEnabled(true)
+            onNotify("상태바·잠금화면 Live Updates가 활성화되었습니다")
+        } else {
+            onUpdateLiveUpdatesEnabled(false)
+            onNotify("알림 권한이 없어 Live Updates를 켤 수 없습니다")
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var listenerGranted by remember { mutableStateOf(ToraBoxNotificationListenerService.isEnabled(context)) }
+    var canPostPromoted by remember { mutableStateOf(LiveUpdateNotificationManager.canPostPromoted(context)) }
+    var biometricAvailable by remember { mutableStateOf(BiometricAuthHelper.canAuthenticate(context)) }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                listenerGranted = ToraBoxNotificationListenerService.isEnabled(context)
+                canPostPromoted = LiveUpdateNotificationManager.canPostPromoted(context)
+                biometricAvailable = BiometricAuthHelper.canAuthenticate(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val exportFileLauncher = rememberLauncherForActivityResult(
@@ -477,7 +510,6 @@ fun MoreSettingsScreen(
                         modifier = Modifier.padding(horizontal = sidePad)
                     ) {
                         item {
-                            val listenerGranted = ToraBoxNotificationListenerService.isEnabled(context)
                             val toggleCapture: (Boolean) -> Unit = { enable ->
                                 if (enable && !ToraBoxNotificationListenerService.isEnabled(context)) {
                                     onUpdateAutoCaptureNotifications(true)
@@ -589,9 +621,10 @@ fun MoreSettingsScreen(
                             item {
                                 val quietStart = state.settings.quietHoursStartHour
                                 val quietEnd = state.settings.quietHoursEndHour
+                                val endPrefix = if (quietStart > quietEnd) "다음날 " else ""
                                 IrisListItem(
                                     headline = "방해금지 시간대 변경",
-                                    supporting = "${quietStart}시 00분 ~ 다음날 ${quietEnd}시 00분",
+                                    supporting = "${quietStart}시 00분 ~ ${endPrefix}${quietEnd}시 00분",
                                     leading = { IrisIconTile(SolarBoldDuotoneIcons.Stopwatch.vector, tiles.indigo) },
                                     showChevron = true,
                                     onClick = { showQuietHoursDialog = true }
@@ -618,9 +651,10 @@ fun MoreSettingsScreen(
                                     if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                                         !NotificationHelper.hasNotificationPermission(context)
                                     ) {
-                                        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                        liveUpdatePermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        onUpdateLiveUpdatesEnabled(enable)
                                     }
-                                    onUpdateLiveUpdatesEnabled(enable)
                                 }
                                 IrisListItem(
                                     headline = "상태바·잠금화면 Live Updates",
@@ -635,7 +669,7 @@ fun MoreSettingsScreen(
                                     onClick = { toggleLive(!state.settings.liveUpdatesEnabled) }
                                 )
                             }
-                            if (state.settings.liveUpdatesEnabled && !LiveUpdateNotificationManager.canPostPromoted(context)) {
+                            if (state.settings.liveUpdatesEnabled && !canPostPromoted) {
                                 item {
                                     IrisListItem(
                                         headline = "승격 알림(Live Updates) 시스템 허용",
@@ -673,7 +707,7 @@ fun MoreSettingsScreen(
                         }
                         item {
                             val toggleBio: (Boolean) -> Unit = { enable ->
-                                if (enable && !BiometricAuthHelper.canAuthenticate(context)) {
+                                if (enable && !biometricAvailable) {
                                     onNotify("먼저 기기 설정에서 화면 잠금이나 생체인증을 등록해 주세요")
                                 } else {
                                     onUpdateBiometricLock(enable)
@@ -681,7 +715,7 @@ fun MoreSettingsScreen(
                             }
                             IrisListItem(
                                 headline = "생체인증 · 기기 잠금",
-                                supporting = if (BiometricAuthHelper.canAuthenticate(context)) {
+                                supporting = if (biometricAvailable) {
                                     "앱 실행 시 지문·얼굴·기기 비밀번호로 보호합니다"
                                 } else {
                                     "기기에 생체인증 또는 화면 잠금이 설정되어 있지 않습니다"

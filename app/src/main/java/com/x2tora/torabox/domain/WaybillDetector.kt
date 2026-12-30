@@ -75,7 +75,12 @@ object WaybillDetector {
             .filter(::isPlausibleWaybill)
             .toList()
 
-        val bestWaybill = candidates.firstOrNull() ?: normalizeWaybill(trimmed).takeIf(::isPlausibleWaybill).orEmpty()
+        val bestWaybill = candidates.firstOrNull()
+            ?: trimmed
+                .takeIf { !it.contains('\n') && it.matches(Regex("^[A-Za-z0-9\\-\\s]+$")) && !looksLikePhoneOrDate(it) }
+                ?.let(::normalizeWaybill)
+                ?.takeIf(::isPlausibleWaybill)
+                .orEmpty()
         return ExtractedWaybillNotice(
             waybillNumber = bestWaybill,
             carrierHintId = carrierHintId,
@@ -84,13 +89,34 @@ object WaybillDetector {
         )
     }
 
+    private val regionalPhonePrefixes = setOf(
+        "02", "031", "032", "033", "041", "042", "043", "044",
+        "051", "052", "053", "054", "055", "061", "062", "063", "064"
+    )
+    private val safeNumberPrefixes = setOf("0502", "0504", "0505", "0507", "0508")
+    private val timestampTokenRegex = Regex("^202\\d{9,11}$")
+    private val intlPrefixWaybillRegex = Regex("^(?:LP|YT|CN|SF|SY|TB|EM|RR|CP|EZ|JX|UB|UG|UN|VR)[A-Z0-9]{8,22}$")
+
     private fun looksLikePhoneOrDate(rawToken: String): Boolean {
         val digits = rawToken.filter(Char::isDigit)
-        if (rawToken.startsWith("010") || rawToken.startsWith("011") ||
-            rawToken.startsWith("1588") || rawToken.startsWith("1577") ||
-            rawToken.startsWith("1544") || rawToken.startsWith("1644") ||
-            rawToken.startsWith("1899") || rawToken.startsWith("1800") ||
-            rawToken.startsWith("02-") || rawToken.startsWith("031-") || rawToken.startsWith("070")
+        val trimmed = rawToken.trim()
+        if (timestampTokenRegex.matches(digits)) return true
+        if (trimmed.contains('-')) {
+            val firstPart = trimmed.substringBefore('-')
+            if (firstPart in regionalPhonePrefixes && digits.length in 9..11) return true
+            if (firstPart in safeNumberPrefixes && digits.length in 11..12) return true
+        }
+        if (digits.length in 11..12 && safeNumberPrefixes.any { digits.startsWith(it) }) {
+            return true
+        }
+        if (digits.length in 9..11 && regionalPhonePrefixes.any { it != "02" && digits.startsWith(it) }) {
+            return true
+        }
+        if (digits.startsWith("010") || digits.startsWith("011") ||
+            digits.startsWith("1588") || digits.startsWith("1577") ||
+            digits.startsWith("1544") || digits.startsWith("1644") ||
+            digits.startsWith("1899") || digits.startsWith("1800") ||
+            digits.startsWith("070")
         ) {
             return digits.length <= 11
         }
@@ -98,9 +124,14 @@ object WaybillDetector {
     }
 
     private fun isPlausibleWaybill(normalized: String): Boolean {
-        if (normalized.length !in 9..24) return false
+        if (normalized.length !in 10..24) return false
         if (normalized.all(Char::isDigit)) return normalized.length in 10..20
-        return normalized.any(Char::isDigit)
+        if (normalized.matches(Regex("^[A-Z]{2}\\d{9}[A-Z]{2}$"))) return true
+        if (normalized.startsWith("1Z") && normalized.length == 18) return true
+        if (intlPrefixWaybillRegex.matches(normalized)) return true
+        val digitCount = normalized.count(Char::isDigit)
+        val letterCount = normalized.count(Char::isLetter)
+        return normalized.length >= 11 && digitCount >= 6 && letterCount in 1..6
     }
 
     private fun detectCarrierHint(text: String): String? {
@@ -114,19 +145,19 @@ object WaybillDetector {
             listOf("로젠택배", "로젠") to "kr.logen",
             listOf("쿠팡", "로켓배송", "coupang") to "kr.coupangls",
             listOf("gs25", "gspostbox", "gs포스트박스", "gs택배", "반값택배") to "kr.cvsnet",
-            listOf("cu편의점", "cu택배", "cu알뜰", "알뜰택배", "b2c", "포스트박스 cu") to "kr.cupost",
+            listOf("cu편의점", "cu택배", "cu알뜰", "알뜰택배", "포스트박스 cu") to "kr.cupost",
             listOf("세븐일레븐", "착한택배") to "kr.seveneleven",
             listOf("컬리넥스트마일", "마켓컬리", "컬리", "샛별배송") to "kr.kurly",
             listOf("팀프레시", "teamfresh") to "kr.teamfresh",
             listOf("경동택배", "경동화물", "경동") to "kr.kdexp",
-            listOf("대신택배", "대신화물", "대신") to "kr.daesin",
+            listOf("대신택배", "대신화물", "대신정기화물", "ds3211") to "kr.daesin",
             listOf("천일택배", "천일정기화물") to "kr.chunilps",
             listOf("합동택배") to "kr.hdexp",
             listOf("일양로지스", "일양택배") to "kr.ilyanglogis",
             listOf("건영택배") to "kr.kunyoung",
             listOf("홈픽") to "kr.homepick",
             listOf("오늘의픽업") to "kr.todaypickup",
-            listOf("차이냐오", "cainiao", "알리익스프레스", "알리") to "cn.cainiao.global",
+            listOf("차이냐오", "cainiao", "알리익스프레스", "aliexpress") to "cn.cainiao.global",
             listOf("dhl") to "de.dhl",
             listOf("fedex", "페덱스") to "us.fedex",
             listOf("ups") to "us.ups"

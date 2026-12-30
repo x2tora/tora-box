@@ -23,23 +23,23 @@ object UniPassCustomsClient {
     suspend fun queryCustomsProgress(
         carrier: CarrierInfo,
         waybill: String,
-        personalCustomsCode: String = ""
+        @Suppress("UNUSED_PARAMETER") personalCustomsCode: String = "",
+        uniPassApiKey: String = ""
     ): TrackingResult? = withContext(Dispatchers.IO) {
         val clean = WaybillDetector.normalizeWaybill(waybill)
         if (clean.length < 8) return@withContext null
-        val year = Calendar.getInstance().get(Calendar.YEAR)
+        val currentYear = Calendar.getInstance().get(Calendar.YEAR)
 
-        // UNI-PASS public cargo tracking XML endpoint (HBL query)
-        val urlStr = buildString {
+        fun buildQueryUrl(year: Int): String = buildString {
             append("https://unipass.customs.go.kr:38010/ext/rest/cargCsclPrgsInfoQry/retrieveCargCsclPrgsInfo")
             append("?blYy=").append(year)
             append("&hblNo=").append(URLEncoder.encode(clean, "UTF-8"))
-            if (personalCustomsCode.isNotBlank()) {
-                append("&prnm=").append(URLEncoder.encode(personalCustomsCode.trim(), "UTF-8"))
+            if (uniPassApiKey.isNotBlank()) {
+                append("&crkyCn=").append(URLEncoder.encode(uniPassApiKey.trim(), "UTF-8"))
             }
         }
 
-        val body = runCatching {
+        fun fetchXml(urlStr: String): String {
             val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 7000
@@ -47,17 +47,24 @@ object UniPassCustomsClient {
                 setRequestProperty("User-Agent", USER_AGENT)
                 setRequestProperty("Accept", "application/xml,text/xml,*/*")
             }
-            try {
+            return try {
                 if (conn.responseCode in 200..299) {
-                    conn.inputStream.bufferedReader(Charsets.UTF_8).readText()
+                    conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 } else ""
             } finally {
                 conn.disconnect()
             }
-        }.getOrDefault("")
+        }
 
-        if (body.isBlank()) return@withContext null
-        parseCustomsXml(body, clean, carrier.id)
+        val currentBody = fetchXml(buildQueryUrl(currentYear))
+        if (currentBody.isNotBlank()) {
+            parseCustomsXml(currentBody, clean, carrier.id)?.let { return@withContext it }
+        }
+
+        // Retry previous year when current year returns no records (handles Dec/Jan year boundary)
+        val prevBody = fetchXml(buildQueryUrl(currentYear - 1))
+        if (prevBody.isBlank()) return@withContext null
+        parseCustomsXml(prevBody, clean, carrier.id)
     }
 
     fun parseCustomsXml(xml: String, waybill: String, carrierId: String): TrackingResult? {

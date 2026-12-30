@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,6 +99,7 @@ fun HomeScreen(
     onQuickTrackAndAdd: (waybill: String, carrierId: String?) -> Unit,
     onOpenAddWithPrefill: (waybill: String?, carrierId: String?) -> Unit,
     onOpenShipmentDetail: (String) -> Unit,
+    onRefreshShipment: (String) -> Unit = {},
     onRefreshAllActive: () -> Unit,
     onLoadSampleShipments: () -> Unit,
     onNotify: (String) -> Unit,
@@ -119,6 +121,7 @@ fun HomeScreen(
     @Suppress("DEPRECATION")
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val haptics = rememberToraHaptics()
     val wideDualEnabled = LocalWideDualLayoutEnabled.current
     val colors = IrisTheme.colors
@@ -268,15 +271,30 @@ fun HomeScreen(
                         enter = ToraBoxMotion.expandEnter(),
                         exit = ToraBoxMotion.shrinkExit()
                     ) {
-                        Box(Modifier.padding(horizontal = sidePad)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = sidePad),
+                            horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             IrisSearchBar(
                                 query = searchQuery,
-                                onQueryChange = {
-                                    searchQuery = it
-                                    if (it.isEmpty() && !isSearchVisible) onCloseSearch()
-                                },
+                                onQueryChange = { searchQuery = it },
                                 placeholder = "물품명 · 보낸이 · 송장번호 · #태그 검색",
-                                cancelText = "취소"
+                                showCancel = false,
+                                modifier = Modifier.weight(1f)
+                            )
+                            ToraStatusPill(
+                                text = "취소",
+                                backgroundColor = colors.surfaceVariant,
+                                contentColor = colors.content,
+                                minHeight = 40.dp,
+                                onClick = {
+                                    searchQuery = ""
+                                    focusManager.clearFocus()
+                                    onCloseSearch()
+                                }
                             )
                         }
                     }
@@ -761,6 +779,7 @@ fun HomeScreen(
                                         context = context,
                                         onToggleSelect = onToggleSelect,
                                         onOpenShipmentDetail = onOpenShipmentDetail,
+                                        onRefreshShipment = onRefreshShipment,
                                         onEnterSelectionMode = onEnterSelectionMode,
                                         onSwipeArchive = onSwipeArchive,
                                         onTogglePin = onTogglePin,
@@ -797,6 +816,7 @@ fun HomeScreen(
                                         context = context,
                                         onToggleSelect = onToggleSelect,
                                         onOpenShipmentDetail = onOpenShipmentDetail,
+                                        onRefreshShipment = onRefreshShipment,
                                         onEnterSelectionMode = onEnterSelectionMode,
                                         onSwipeArchive = onSwipeArchive,
                                         onTogglePin = onTogglePin,
@@ -821,6 +841,7 @@ fun HomeScreen(
                                 context = context,
                                 onToggleSelect = onToggleSelect,
                                 onOpenShipmentDetail = onOpenShipmentDetail,
+                                onRefreshShipment = onRefreshShipment,
                                 onEnterSelectionMode = onEnterSelectionMode,
                                 onSwipeArchive = onSwipeArchive,
                                 onTogglePin = onTogglePin,
@@ -899,6 +920,7 @@ private fun HomeShipmentCardRow(
     context: Context,
     onToggleSelect: (String) -> Unit,
     onOpenShipmentDetail: (String) -> Unit,
+    onRefreshShipment: (String) -> Unit,
     onEnterSelectionMode: (String) -> Unit,
     onSwipeArchive: (String) -> Unit,
     onTogglePin: (String) -> Unit,
@@ -955,7 +977,7 @@ private fun HomeShipmentCardRow(
             },
             onShowQr = onShowQr,
             onDelete = { onRequestDeleteSingle(shipment) },
-            onRefresh = {}
+            onRefresh = { onRefreshShipment(shipment.id) }
         )
     }
 }

@@ -594,27 +594,45 @@ object KoreanCarrierCatalog {
     fun inferPhaseFromText(statusText: String): StandardDeliveryPhase {
         val text = statusText.trim()
         if (text.isEmpty()) return StandardDeliveryPhase.PREPARING
+        val compact = text.replace(" ", "")
+        val isBranchLocation = compact.contains("지점") || compact.contains("영업소") ||
+            compact.contains("캠프") || compact.contains("대리점") || compact.contains("점포") ||
+            compact.contains("배달국") || compact.contains("배송입고") || compact.contains("배달지") ||
+            compact.contains("해체")
         return when {
-            text.contains("완료") || text.contains("전달") || text.contains("수취") || text.contains("인수확인") ->
-                StandardDeliveryPhase.DELIVERED
-            text.contains("미배달") || text.contains("반송") || text.contains("취소") || text.contains("오류") ->
+            compact.contains("수취거부") || compact.contains("수취거절") || compact.contains("반송") ||
+                compact.contains("부재") || compact.contains("파손") || compact.contains("분실") ||
+                compact.contains("지연") || compact.contains("보류") || compact.contains("미배달") ||
+                compact.contains("오배송") || compact.contains("주소불명") || compact.contains("취소") ||
+                compact.contains("오류") ->
                 StandardDeliveryPhase.EXCEPTION
-            text.contains("배달출발") || text.contains("배송출발") || text.contains("배송출고") ||
-                text.contains("배달준비") || text.contains("배달전") || text.contains("배달중") ||
-                text.contains("배송차량") || text.contains("배송기사 인계") ->
+            compact.contains("배달출발") || compact.contains("배송출발") || compact.contains("배송출고") ||
+                compact.contains("배달준비") || compact.contains("배달전") || compact.contains("배달중") ||
+                compact.contains("배송차량") || compact.contains("배송기사인계") ->
                 StandardDeliveryPhase.OUT_FOR_DELIVERY
-            text.contains("도착") && (text.contains("지점") || text.contains("영업소") || text.contains("캠프") ||
-                text.contains("대리점") || text.contains("점포") || text.contains("배달국") ||
-                text.contains("배송입고") || text.contains("배달지") || text.contains("해체")) ->
-                StandardDeliveryPhase.ARRIVED_AT_BRANCH
-            text.contains("상차") || text.contains("하차") || text.contains("발송") || text.contains("도착") ||
-                text.contains("터미널") || text.contains("허브") || text.contains("적입") ||
-                text.contains("집중국") || text.contains("이동") || text.contains("통관") ||
-                text.contains("공항") || text.contains("항공") || text.contains("분류") ->
-                StandardDeliveryPhase.IN_TRANSIT
-            text.contains("집하") || text.contains("인수") || text.contains("픽업완료") ->
+            compact.contains("집하완료") || compact.contains("픽업완료") ->
                 StandardDeliveryPhase.PICKED_UP
-            text.contains("등록") || text.contains("접수") || text.contains("준비") || text.contains("출력") ->
+            compact.contains("접수완료") ->
+                StandardDeliveryPhase.PREPARING
+            compact.contains("입고완료") || compact.contains("도착완료") ->
+                if (isBranchLocation) StandardDeliveryPhase.ARRIVED_AT_BRANCH else StandardDeliveryPhase.IN_TRANSIT
+            compact.contains("통관완료") || compact.contains("간선상차") || compact.contains("간선하차") ||
+                compact.contains("출고완료") || compact.contains("분류완료") ->
+                StandardDeliveryPhase.IN_TRANSIT
+            compact.contains("배송완료") || compact.contains("배달완료") || compact.contains("전달완료") ||
+                compact.contains("수령완료") || compact.contains("수취완료") || compact.contains("고객전달") ||
+                compact.contains("인수확인") ->
+                StandardDeliveryPhase.DELIVERED
+            compact.contains("도착") && isBranchLocation ->
+                StandardDeliveryPhase.ARRIVED_AT_BRANCH
+            compact.contains("상차") || compact.contains("하차") || compact.contains("발송") || compact.contains("도착") ||
+                compact.contains("터미널") || compact.contains("허브") || compact.contains("적입") ||
+                compact.contains("집중국") || compact.contains("이동") || compact.contains("통관") ||
+                compact.contains("공항") || compact.contains("항공") || compact.contains("분류") ->
+                StandardDeliveryPhase.IN_TRANSIT
+            compact.contains("집하") || compact.contains("집화") || compact.contains("인수") ->
+                StandardDeliveryPhase.PICKED_UP
+            compact.contains("등록") || compact.contains("접수") || compact.contains("준비") || compact.contains("출력") ->
                 StandardDeliveryPhase.PREPARING
             else -> StandardDeliveryPhase.IN_TRANSIT
         }

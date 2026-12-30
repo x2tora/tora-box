@@ -1,9 +1,11 @@
 package com.x2tora.torabox.domain.tracking
 
+import kotlinx.coroutines.delay
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.Charset
+import kotlin.random.Random
 
 internal data class HttpReply(
     val statusCode: Int,
@@ -12,23 +14,48 @@ internal data class HttpReply(
 )
 
 /**
- * Shared HTTP client (with transient 1x backoff retry) and HTML/JSON parsing helpers
- * used across carrier tracker adapters.
+ * Shared HTTP client (with suspending exponential backoff + jitter for idempotent GETs)
+ * and HTML/JSON parsing helpers used across carrier tracker adapters.
  */
 object TrackingHttpSupport {
 
     private const val USER_AGENT =
         "Mozilla/5.0 (Linux; Android 15; SM-S938N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36"
 
-    private fun <T> withTransientRetry(block: () -> T): T {
+    private const val MAX_GET_RETRIES = 2
+    private val RETRYABLE_HTTP_CODES = setOf(429, 502, 503, 504)
+
+    private fun backoffDelayMs(attempt: Int): Long {
+        val base = 300L * (1L shl attempt)
+        return base + Random.nextLong(0L, 180L)
+    }
+
+    private fun extractSetCookies(conn: HttpURLConnection): String =
+        conn.headerFields
+            .entries
+            .firstOrNull { it.key.equals("Set-Cookie", ignoreCase = true) }
+            ?.value
+            ?.joinToString("; ") { it.substringBefore(";").trim() }
+            .orEmpty()
+
+    internal suspend fun httpGetSuspend(
+        urlStr: String,
+        cookies: String = "",
+        responseCharset: Charset = Charsets.UTF_8
+    ): HttpReply {
         var lastErr: IOException? = null
-        for (attempt in 0..1) {
+        for (attempt in 0..MAX_GET_RETRIES) {
             try {
-                return block()
+                val reply = httpGet(urlStr, cookies, responseCharset)
+                if (reply.statusCode in RETRYABLE_HTTP_CODES && attempt < MAX_GET_RETRIES) {
+                    delay(backoffDelayMs(attempt))
+                    continue
+                }
+                return reply
             } catch (e: IOException) {
                 lastErr = e
-                if (attempt == 0) {
-                    runCatching { Thread.sleep(350L) }
+                if (attempt < MAX_GET_RETRIES) {
+                    delay(backoffDelayMs(attempt))
                 }
             }
         }
@@ -39,7 +66,7 @@ object TrackingHttpSupport {
         urlStr: String,
         cookies: String = "",
         responseCharset: Charset = Charsets.UTF_8
-    ): HttpReply = withTransientRetry {
+    ): HttpReply {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 9000
@@ -49,25 +76,30 @@ object TrackingHttpSupport {
             setRequestProperty("Accept", "text/html,application/json,*/*")
             if (cookies.isNotBlank()) setRequestProperty("Cookie", cookies)
         }
-        try {
+        return try {
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val body = stream?.bufferedReader(responseCharset)?.use { it.readText() }.orEmpty()
-            val setCookies = conn.headerFields["Set-Cookie"]
-                ?.joinToString("; ") { it.substringBefore(";") }
-                .orEmpty()
-            HttpReply(code, body, setCookies)
+            HttpReply(code, body, extractSetCookies(conn))
         } finally {
             conn.disconnect()
         }
     }
+
+    // POSTs are not idempotent and are never retried blindly.
+    internal suspend fun httpPostSuspend(
+        urlStr: String,
+        formBody: String,
+        cookies: String = "",
+        responseCharset: Charset = Charsets.UTF_8
+    ): HttpReply = httpPost(urlStr, formBody, cookies, responseCharset)
 
     internal fun httpPost(
         urlStr: String,
         formBody: String,
         cookies: String = "",
         responseCharset: Charset = Charsets.UTF_8
-    ): HttpReply = withTransientRetry {
+    ): HttpReply {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 9000
@@ -79,18 +111,21 @@ object TrackingHttpSupport {
             setRequestProperty("Accept", "application/json,text/html,*/*")
             if (cookies.isNotBlank()) setRequestProperty("Cookie", cookies)
         }
-        try {
+        return try {
             conn.outputStream.use { it.write(formBody.toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val body = stream?.bufferedReader(responseCharset)?.use { it.readText() }.orEmpty()
-            HttpReply(code, body)
+            HttpReply(code, body, extractSetCookies(conn))
         } finally {
             conn.disconnect()
         }
     }
 
-    internal fun httpPostJson(urlStr: String, jsonBody: String): HttpReply = withTransientRetry {
+    internal suspend fun httpPostJsonSuspend(urlStr: String, jsonBody: String): HttpReply =
+        httpPostJson(urlStr, jsonBody)
+
+    internal fun httpPostJson(urlStr: String, jsonBody: String): HttpReply {
         val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 9000
@@ -99,12 +134,12 @@ object TrackingHttpSupport {
             setRequestProperty("User-Agent", USER_AGENT)
             setRequestProperty("Content-Type", "application/json; charset=UTF-8")
         }
-        try {
+        return try {
             conn.outputStream.use { it.write(jsonBody.toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            HttpReply(code, body)
+            HttpReply(code, body, extractSetCookies(conn))
         } finally {
             conn.disconnect()
         }

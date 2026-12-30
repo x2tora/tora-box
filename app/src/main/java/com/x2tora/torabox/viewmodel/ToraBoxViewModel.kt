@@ -115,19 +115,27 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
 
     private fun updateAndSave(transform: (ToraBoxDataState) -> ToraBoxDataState) {
         _state.update(transform)
-        val latest = _state.value
+        val optimistic = _state.value
         pendingPersistCount.incrementAndGet()
         viewModelScope.launch(Dispatchers.IO) {
             persistenceMutex.withLock {
                 try {
-                    repo.save(_state.value)
+                    val persisted = runCatching { repo.transact(transform) }.getOrNull()
+                    if (persisted != null && pendingPersistCount.get() == 1) {
+                        _state.value = persisted
+                    }
+                    val effective = persisted ?: optimistic
+                    ToraBoxWidgetUpdater.updateAllAsync(getApplication())
+                    LiveUpdateNotificationManager.syncLiveUpdates(
+                        getApplication(),
+                        effective.shipments,
+                        effective.settings
+                    )
                 } finally {
                     pendingPersistCount.decrementAndGet()
                 }
             }
         }
-        ToraBoxWidgetUpdater.updateAllAsync(getApplication())
-        LiveUpdateNotificationManager.syncLiveUpdates(getApplication(), latest.shipments, latest.settings)
     }
 
     fun upsertShipment(record: ShipmentRecord) {
@@ -173,12 +181,18 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
 
     fun archiveAllDelivered(): Int {
         var count = 0
+        var recorded = false
         updateAndSave { prev ->
+            var localCount = 0
             val nextList = prev.shipments.map {
                 if (!it.isArchived && it.currentPhase == StandardDeliveryPhase.DELIVERED) {
-                    count++
+                    localCount++
                     it.copy(isArchived = true)
                 } else it
+            }
+            if (!recorded) {
+                count = localCount
+                recorded = true
             }
             prev.copy(shipments = nextList)
         }
@@ -189,9 +203,13 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
         val days = _state.value.settings.autoArchiveDeliveredDays
         if (days <= 0) return 0
         var archivedCount = 0
+        var recorded = false
         updateAndSave { prev ->
             val (updated, count) = ShipmentMaintenance.applyAutoArchive(prev.shipments, days)
-            archivedCount = count
+            if (!recorded) {
+                archivedCount = count
+                recorded = true
+            }
             if (count > 0) prev.copy(shipments = updated) else prev
         }
         return archivedCount
@@ -293,10 +311,14 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
                 }.awaitAll()
 
                 var actualAddedCount = 0
+                var recorded = false
                 updateAndSave { prev ->
                     val existingKeys = prev.shipments.map { WaybillDetector.normalizeWaybill(it.waybillNumber) }.toSet()
                     val filteredNew = records.filter { WaybillDetector.normalizeWaybill(it.waybillNumber) !in existingKeys }
-                    actualAddedCount = filteredNew.size
+                    if (!recorded) {
+                        actualAddedCount = filteredNew.size
+                        recorded = true
+                    }
                     val newRecent = (filteredNew.map { it.waybillNumber } + prev.recentSearches).distinct().take(10)
                     prev.copy(shipments = filteredNew + prev.shipments, recentSearches = newRecent)
                 }
@@ -364,8 +386,29 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
                     )
                 } ?: Result.failure(IllegalStateException("조회 시간이 초과되었습니다"))
                 res.onSuccess { tr ->
-                    val merged = applyTrackingResult(shipment, tr)
-                    upsertShipment(merged)
+                    var mergedResult: ShipmentRecord? = null
+                    var recorded = false
+                    updateAndSave { prev ->
+                        val latest = prev.shipments.find { it.id == shipmentId } ?: return@updateAndSave prev
+                        val avgHours = DeliveryIntelligence.computeAverageDeliveryHours(prev.shipments, tr.carrierId)
+                        val merged = ShipmentMaintenance.applyTrackingResult(
+                            base = latest,
+                            tr = tr,
+                            historicalSameCarrierHours = avgHours
+                        )
+                        if (!recorded) {
+                            mergedResult = merged
+                            recorded = true
+                        }
+                        prev.copy(
+                            shipments = prev.shipments.map { if (it.id == shipmentId) merged else it }
+                        )
+                    }
+                    val merged = mergedResult
+                    if (merged == null) {
+                        onComplete(false, "송장이 이미 삭제되었습니다")
+                        return@onSuccess
+                    }
                     if (merged.currentPhase == StandardDeliveryPhase.DELIVERED) {
                         applyAutoArchiveIfNeeded()
                     }
@@ -427,17 +470,27 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
             }.awaitAll()
 
             var successCount = 0
+            var recorded = false
             val mapById = results.toMap()
             updateAndSave { prev ->
-                prev.copy(
-                    shipments = prev.shipments.map { cur ->
-                        val tr = mapById[cur.id]
-                        if (tr != null) {
-                            successCount++
-                            applyTrackingResult(cur, tr)
-                        } else cur
-                    }
-                )
+                var localSuccess = 0
+                val nextShipments = prev.shipments.map { cur ->
+                    val tr = mapById[cur.id]
+                    if (tr != null) {
+                        localSuccess++
+                        val avgHours = DeliveryIntelligence.computeAverageDeliveryHours(prev.shipments, tr.carrierId)
+                        ShipmentMaintenance.applyTrackingResult(
+                            base = cur,
+                            tr = tr,
+                            historicalSameCarrierHours = avgHours
+                        )
+                    } else cur
+                }
+                if (!recorded) {
+                    successCount = localSuccess
+                    recorded = true
+                }
+                prev.copy(shipments = nextShipments)
             }
             applyAutoArchiveIfNeeded()
             onComplete(successCount, active.size)
@@ -834,7 +887,19 @@ class ToraBoxViewModel(application: Application) : AndroidViewModel(application)
 
     fun importBackupJson(raw: String): Result<Unit> = runCatching {
         val parsed = repo.parseBackupJson(raw).getOrThrow()
-        updateAndSave { parsed }
+        updateAndSave { prev ->
+            parsed.copy(
+                settings = parsed.settings.copy(
+                    sweetTrackerApiKey = parsed.settings.sweetTrackerApiKey.ifBlank { prev.settings.sweetTrackerApiKey },
+                    personalCustomsCode = parsed.settings.personalCustomsCode.ifBlank { prev.settings.personalCustomsCode }
+                )
+            )
+        }
+        ShipmentSyncScheduler.syncSchedule(
+            context = getApplication(),
+            enabled = parsed.settings.backgroundSyncEnabled,
+            intervalHours = parsed.settings.backgroundSyncIntervalHours
+        )
     }
 
     fun resetAllData() {

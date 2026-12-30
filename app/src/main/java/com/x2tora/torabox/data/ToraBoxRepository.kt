@@ -7,6 +7,7 @@ import com.x2tora.torabox.model.ShipmentRecord
 import com.x2tora.torabox.model.StandardDeliveryPhase
 import com.x2tora.torabox.model.ToraBoxDataState
 import com.x2tora.torabox.model.TrackingEvent
+import com.x2tora.torabox.notification.ToraBoxNotificationListenerService
 import com.x2tora.torabox.security.SecureVault
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -19,6 +20,7 @@ class ToraBoxRepository(context: Context) {
 
     private val appContext = context.applicationContext
     private val legacyJsonFile = File(appContext.filesDir, "torabox_data.json")
+    private val emergencyJsonFile = File(appContext.filesDir, "torabox_data_emergency.json")
     private val snapshotManager = LocalSnapshotBackupManager(File(appContext.filesDir, "auto_backups"))
     private val json = Json {
         prettyPrint = true
@@ -28,7 +30,7 @@ class ToraBoxRepository(context: Context) {
     private val sqliteStore by lazy { ToraBoxSqliteStore(appContext, json) }
 
     fun load(): ToraBoxDataState = storeLock.withLock {
-        loadUnlocked()
+        loadUnlocked(strictRead = false)
     }
 
     fun save(state: ToraBoxDataState) = storeLock.withLock {
@@ -38,10 +40,11 @@ class ToraBoxRepository(context: Context) {
     /**
      * Atomically loads the latest persisted state, applies [transform], and saves it back.
      * Prevents lost updates across ViewModel, WorkManager, and NotificationListenerService.
+     * Uses strict read semantics so a SQLite lock/read error never wipes shipments with an empty state.
      */
     fun transact(transform: (ToraBoxDataState) -> ToraBoxDataState): ToraBoxDataState =
         storeLock.withLock {
-            val current = loadUnlocked()
+            val current = loadUnlocked(strictRead = true)
             val next = transform(current)
             if (next != current) {
                 saveUnlocked(next)
@@ -61,30 +64,89 @@ class ToraBoxRepository(context: Context) {
         snapshotManager.readSnapshot(fileName)
     }
 
-    private fun loadUnlocked(): ToraBoxDataState {
-        val base = if (sqliteStore.isInitialized()) {
-            runCatching { sqliteStore.readState() }.getOrDefault(ToraBoxDataState())
-        } else {
-            // One-time lossless migration from legacy torabox_data.json -> SQLite
-            val legacy = if (legacyJsonFile.exists()) {
-                runCatching {
-                    json.decodeFromString<ToraBoxDataState>(legacyJsonFile.readText(Charsets.UTF_8))
-                }.getOrDefault(ToraBoxDataState())
-            } else {
-                ToraBoxDataState()
+    private fun readJsonFileIfValid(file: File): ToraBoxDataState? {
+        if (!file.exists() || !file.isFile) return null
+        return runCatching {
+            json.decodeFromString<ToraBoxDataState>(file.readText(Charsets.UTF_8))
+        }.getOrNull()
+    }
+
+    private fun writeEmergencyJson(sanitized: ToraBoxDataState) {
+        runCatching {
+            val encoded = json.encodeToString(sanitized)
+            val tmp = File(emergencyJsonFile.parentFile, "torabox_data_emergency.json.tmp")
+            tmp.writeText(encoded, Charsets.UTF_8)
+            if (!tmp.renameTo(emergencyJsonFile)) {
+                emergencyJsonFile.writeText(encoded, Charsets.UTF_8)
+                tmp.delete()
             }
-            runCatching {
-                sqliteStore.writeState(
-                    legacy.copy(
-                        settings = legacy.settings.copy(
-                            sweetTrackerApiKey = "",
-                            personalCustomsCode = ""
+            emergencyJsonFile.setLastModified(System.currentTimeMillis())
+        }
+    }
+
+    private fun loadUnlocked(strictRead: Boolean): ToraBoxDataState {
+        val dbFile = appContext.getDatabasePath("torabox.db")
+        val initializedResult = runCatching { sqliteStore.isInitialized() }
+        val base = when {
+            initializedResult.isSuccess && initializedResult.getOrThrow() -> {
+                val sqlResult = runCatching { sqliteStore.readState() }
+                val emergencyState = readJsonFileIfValid(emergencyJsonFile)
+                val emergencyIsNewer = emergencyState != null &&
+                    (!dbFile.exists() || emergencyJsonFile.lastModified() >= dbFile.lastModified())
+                when {
+                    sqlResult.isFailure -> {
+                        emergencyState
+                            ?: readJsonFileIfValid(legacyJsonFile)
+                            ?: if (strictRead) {
+                                throw sqlResult.exceptionOrNull()!!
+                            } else {
+                                ToraBoxDataState()
+                            }
+                    }
+                    emergencyIsNewer -> {
+                        runCatching {
+                            sqliteStore.writeState(emergencyState!!)
+                            emergencyJsonFile.delete()
+                        }
+                        emergencyState!!
+                    }
+                    else -> sqlResult.getOrThrow()
+                }
+            }
+            initializedResult.isSuccess -> {
+                // One-time lossless migration from emergency/legacy JSON -> SQLite
+                val migrated = readJsonFileIfValid(emergencyJsonFile)
+                    ?: readJsonFileIfValid(legacyJsonFile)
+                    ?: ToraBoxDataState()
+                runCatching {
+                    sqliteStore.writeState(
+                        migrated.copy(
+                            settings = migrated.settings.copy(
+                                sweetTrackerApiKey = "",
+                                personalCustomsCode = ""
+                            )
                         )
                     )
-                )
+                    if (emergencyJsonFile.exists()) emergencyJsonFile.delete()
+                }
+                migrated
             }
-            legacy
+            else -> {
+                // SQLite itself failed to open/check initialization: reconcile fallback or abort writes
+                readJsonFileIfValid(emergencyJsonFile)
+                    ?: readJsonFileIfValid(legacyJsonFile)
+                    ?: if (strictRead) {
+                        throw initializedResult.exceptionOrNull()!!
+                    } else {
+                        ToraBoxDataState()
+                    }
+            }
         }
+        ToraBoxNotificationListenerService.updateCaptureGate(
+            appContext,
+            base.settings.autoCaptureNotificationsEnabled,
+            base.settings.autoCaptureAllowedPackages
+        )
         // Hydrate encrypted secrets from Android Keystore; migrate if legacy plaintext exists
         val vaultKey = SecureVault.loadSweetTrackerApiKey(appContext)
         val vaultPccc = SecureVault.loadPersonalCustomsCode(appContext)
@@ -109,6 +171,11 @@ class ToraBoxRepository(context: Context) {
     private fun saveUnlocked(state: ToraBoxDataState) {
         SecureVault.saveSweetTrackerApiKey(appContext, state.settings.sweetTrackerApiKey)
         SecureVault.savePersonalCustomsCode(appContext, state.settings.personalCustomsCode)
+        ToraBoxNotificationListenerService.updateCaptureGate(
+            appContext,
+            state.settings.autoCaptureNotificationsEnabled,
+            state.settings.autoCaptureAllowedPackages
+        )
         val sanitized = state.copy(
             settings = state.settings.copy(
                 sweetTrackerApiKey = "",
@@ -117,17 +184,10 @@ class ToraBoxRepository(context: Context) {
         )
         runCatching {
             sqliteStore.writeState(sanitized)
+            if (emergencyJsonFile.exists()) emergencyJsonFile.delete()
         }.onFailure {
             // Emergency fallback to atomic JSON file if SQLite write ever fails
-            runCatching {
-                val encoded = json.encodeToString(sanitized)
-                val tmp = File(legacyJsonFile.parentFile, "torabox_data.json.tmp")
-                tmp.writeText(encoded, Charsets.UTF_8)
-                if (!tmp.renameTo(legacyJsonFile)) {
-                    legacyJsonFile.writeText(encoded, Charsets.UTF_8)
-                    tmp.delete()
-                }
-            }
+            writeEmergencyJson(sanitized)
         }
         if (state.settings.autoLocalBackupEnabled && sanitized.shipments.isNotEmpty()) {
             snapshotManager.saveSnapshotIfDue(sanitized)

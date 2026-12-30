@@ -32,6 +32,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.animation.doOnEnd
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
@@ -62,6 +65,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        registerDynamicShortcuts()
         consumeIntent(intent)
         val splashDeadlineMs = SystemClock.elapsedRealtime() + if (savedInstanceState == null) 450L else 0L
         splashScreen.setKeepOnScreenCondition {
@@ -241,6 +245,40 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         consumeIntent(intent)
+    }
+
+    private fun registerDynamicShortcuts() {
+        val icon = IconCompat.createWithResource(this, R.mipmap.ic_launcher)
+        val shortcuts = listOf(
+            ShortcutInfoCompat.Builder(this, "scan_barcode")
+                .setShortLabel(getString(R.string.shortcut_scan_short))
+                .setLongLabel(getString(R.string.shortcut_scan_long))
+                .setIcon(icon)
+                .setIntent(
+                    Intent("com.x2tora.torabox.ACTION_SCAN_BARCODE")
+                        .setClass(this, MainActivity::class.java)
+                )
+                .build(),
+            ShortcutInfoCompat.Builder(this, "add_manual")
+                .setShortLabel(getString(R.string.shortcut_add_short))
+                .setLongLabel(getString(R.string.shortcut_add_long))
+                .setIcon(icon)
+                .setIntent(
+                    Intent("com.x2tora.torabox.ACTION_ADD_SHIPMENT")
+                        .setClass(this, MainActivity::class.java)
+                )
+                .build(),
+            ShortcutInfoCompat.Builder(this, "clipboard_track")
+                .setShortLabel(getString(R.string.shortcut_clipboard_short))
+                .setLongLabel(getString(R.string.shortcut_clipboard_long))
+                .setIcon(icon)
+                .setIntent(
+                    Intent("com.x2tora.torabox.ACTION_CLIPBOARD_TRACK")
+                        .setClass(this, MainActivity::class.java)
+                )
+                .build()
+        )
+        runCatching { ShortcutManagerCompat.setDynamicShortcuts(this, shortcuts) }
     }
 
     private fun consumeIntent(intent: Intent?) {

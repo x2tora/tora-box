@@ -101,6 +101,11 @@ fun ArchiveStatsScreen(
     onToggleArchiveSingle: (String) -> Unit = {},
     onRequestDeleteSingle: (ShipmentRecord) -> Unit = {},
     fixedViewMode: Int? = null,
+    externalQuery: String? = null,
+    onExternalQueryChange: ((String) -> Unit)? = null,
+    externalScopeTab: Int? = null,
+    onExternalScopeTabChange: ((Int) -> Unit)? = null,
+    onSenderClick: ((String) -> Unit)? = null,
     header: (LazyListScope.() -> Unit)? = null
 ) {
     val colors = IrisTheme.colors
@@ -118,6 +123,14 @@ fun ArchiveStatsScreen(
     val reportListState = rememberLazyListState()
     var query by remember { mutableStateOf("") }
     var scopeTab by remember { mutableIntStateOf(0) } // 0=전체, 1=보관함, 2=배송완료
+    val activeQuery = externalQuery ?: query
+    val setActiveQuery: (String) -> Unit = { q ->
+        if (onExternalQueryChange != null) onExternalQueryChange(q) else query = q
+    }
+    val activeScopeTab = externalScopeTab ?: scopeTab
+    val setActiveScopeTab: (Int) -> Unit = { tab ->
+        if (onExternalScopeTabChange != null) onExternalScopeTabChange(tab) else scopeTab = tab
+    }
     var qrTargetShipment by remember { mutableStateOf<ShipmentRecord?>(null) }
 
     val nowCal = remember { Calendar.getInstance(Locale.KOREA) }
@@ -146,10 +159,10 @@ fun ArchiveStatsScreen(
 
     val allShipments = state.shipments
 
-    val filteredRecords = remember(allShipments, query, scopeTab) {
-        val q = query.trim()
+    val filteredRecords = remember(allShipments, activeQuery, activeScopeTab) {
+        val q = activeQuery.trim()
         allShipments.filter { s ->
-            val scopeOk = when (scopeTab) {
+            val scopeOk = when (activeScopeTab) {
                 1 -> s.isArchived
                 2 -> s.currentPhase == StandardDeliveryPhase.DELIVERED
                 else -> true
@@ -167,7 +180,7 @@ fun ArchiveStatsScreen(
     }
 
     val groupedByDate = remember(filteredRecords) {
-        val dayFmt = SimpleDateFormat("M월 d일 (E)", Locale.KOREA)
+        val dayFmt = SimpleDateFormat("yyyy년 M월 d일 (E)", Locale.KOREA)
         val map = linkedMapOf<String, MutableList<ShipmentRecord>>()
         filteredRecords.forEach { rec ->
             val epoch = rec.createdAtEpochMs.takeIf { it > 0L } ?: rec.lastUpdatedEpochMs
@@ -257,8 +270,8 @@ fun ArchiveStatsScreen(
                         item(key = "history_search_bar") {
                             Box(Modifier.padding(horizontal = sidePad)) {
                                 IrisSearchBar(
-                                    query = query,
-                                    onQueryChange = { query = it },
+                                    query = activeQuery,
+                                    onQueryChange = setActiveQuery,
                                     placeholder = "물품명 · 보낸이 · 송장번호 검색",
                                     cancelText = "취소"
                                 )
@@ -270,24 +283,24 @@ fun ArchiveStatsScreen(
                                 item(key = "scope_all") {
                                     IrisChip(
                                         text = "전체 ${allShipments.size}",
-                                        selected = scopeTab == 0,
-                                        onClick = { scopeTab = 0 }
+                                        selected = activeScopeTab == 0,
+                                        onClick = { setActiveScopeTab(0) }
                                     )
                                 }
                                 item(key = "scope_archived") {
                                     val archivedCnt = allShipments.count { it.isArchived }
                                     IrisChip(
                                         text = "보관함 $archivedCnt",
-                                        selected = scopeTab == 1,
-                                        onClick = { scopeTab = 1 }
+                                        selected = activeScopeTab == 1,
+                                        onClick = { setActiveScopeTab(1) }
                                     )
                                 }
                                 item(key = "scope_delivered") {
                                     val delivCnt = allShipments.count { it.currentPhase == StandardDeliveryPhase.DELIVERED }
                                     IrisChip(
                                         text = "배송완료 $delivCnt",
-                                        selected = scopeTab == 2,
-                                        onClick = { scopeTab = 2 }
+                                        selected = activeScopeTab == 2,
+                                        onClick = { setActiveScopeTab(2) }
                                     )
                                 }
                                 if (allShipments.isNotEmpty()) {
@@ -310,7 +323,7 @@ fun ArchiveStatsScreen(
                         if (filteredRecords.isEmpty()) {
                             item(key = "history_empty") {
                                 ToraStateTransition(
-                                    targetState = scopeTab,
+                                    targetState = activeScopeTab,
                                     modifier = Modifier.padding(horizontal = sidePad),
                                     label = "historyEmptyTransition"
                                 ) {
@@ -809,9 +822,13 @@ fun ArchiveStatsScreen(
                                                         )
                                                     },
                                                     onClick = {
-                                                        query = stat.senderName
-                                                        scopeTab = 0
-                                                        viewMode = 0
+                                                        if (onSenderClick != null) {
+                                                            onSenderClick(stat.senderName)
+                                                        } else {
+                                                            setActiveQuery(stat.senderName)
+                                                            setActiveScopeTab(0)
+                                                            viewMode = 0
+                                                        }
                                                     }
                                                 )
                                             }

@@ -20,6 +20,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -46,13 +48,16 @@ class TrackingFailureException(
  */
 object ParcelTrackingEngine {
 
+    private val trackingSemaphore = Semaphore(3)
+
     suspend fun track(
         carrier: CarrierInfo,
         rawWaybill: String,
         sweetTrackerApiKey: String = "",
         customTrackerEndpoint: String = "https://apis.tracker.delivery",
         appContext: Context? = null,
-        personalCustomsCode: String = ""
+        personalCustomsCode: String = "",
+        allowWebViewFallback: Boolean = true
     ): Result<TrackingResult> = withContext(Dispatchers.IO) {
         val startedMs = System.currentTimeMillis()
         val waybill = WaybillDetector.normalizeWaybill(rawWaybill)
@@ -76,70 +81,72 @@ object ParcelTrackingEngine {
             }
         }
 
-        // 1. Optional SweetTracker API (73+ domestic carriers)
-        val trimmedKey = sweetTrackerApiKey.trim()
-        if (trimmedKey.isNotEmpty() && carrier.sweetTrackerCode.all(Char::isDigit)) {
-            val stAttempt = runCatching { querySweetTracker(carrier, waybill, trimmedKey) }
-            stAttempt.exceptionOrNull()?.let(::recordFailure)
-            val stResult = stAttempt.getOrNull()
-            if (stResult != null && (stResult.events.isNotEmpty() || stResult.itemName.isNotBlank())) {
-                return@withContext Result.success(withLatency(stResult))
-            }
-        }
-
-        // 2. Modular Direct Carrier Adapters (no API key required)
-        val directAttempt = runCatching { CarrierTrackerRegistry.queryDirect(carrier, waybill) }
-        directAttempt.exceptionOrNull()?.let(::recordFailure)
-        val directResult = directAttempt.getOrNull()
-        if (directResult != null && (directResult.events.isNotEmpty() || directResult.itemName.isNotBlank() || directResult.senderName.isNotBlank())) {
-            return@withContext Result.success(withLatency(directResult))
-        }
-
-        // 3. Universal public tracker.delivery REST endpoint fallback
-        val trackerId = carrier.trackerDeliveryId
-        if (!trackerId.isNullOrBlank()) {
-            val fallback = runCatching { queryTrackerDeliveryRest(carrier, waybill, customTrackerEndpoint) }
-            fallback.exceptionOrNull()?.let(::recordFailure)
-            val res = fallback.getOrNull()
-            if (res != null && res.events.isNotEmpty()) {
-                return@withContext Result.success(withLatency(res))
-            }
-        }
-
-        // 4. Convenience-store parcels (GS25/CU) CJ Logistics fallback
-        if (carrier.id == "kr.cvsnet" || carrier.id == "kr.cupost") {
-            val cjCarrier = KoreanCarrierCatalog.findById("kr.cjlogistics")
-            if (cjCarrier != null) {
-                val cjAttempt = runCatching { CjLogisticsAdapter.query(cjCarrier, waybill) }
-                cjAttempt.exceptionOrNull()?.let(::recordFailure)
-                val cjRes = cjAttempt.getOrNull()
-                if (cjRes != null && (cjRes.events.isNotEmpty() || cjRes.itemName.isNotBlank())) {
-                    return@withContext Result.success(
-                        withLatency(
-                            cjRes.copy(
-                                carrierId = carrier.id,
-                                serviceType = cjRes.serviceType.ifBlank { "${carrier.shortName} 연계배송" }
-                            )
-                        )
-                    )
+        val httpResult = trackingSemaphore.withPermit {
+            // 1. Optional SweetTracker API (73+ domestic carriers)
+            val trimmedKey = sweetTrackerApiKey.trim()
+            if (trimmedKey.isNotEmpty() && carrier.sweetTrackerCode.all(Char::isDigit)) {
+                val stAttempt = runCatching { querySweetTracker(carrier, waybill, trimmedKey) }
+                stAttempt.exceptionOrNull()?.let(::recordFailure)
+                val stResult = stAttempt.getOrNull()
+                if (stResult != null && (stResult.events.isNotEmpty() || stResult.itemName.isNotBlank())) {
+                    return@withPermit stResult
                 }
             }
-        }
 
-        // 5. UNI-PASS Korea Customs lookup for international shipments
-        if (carrier.category == CarrierCategory.INTERNATIONAL || carrier.id == "kr.epost.ems") {
-            val customsAttempt = runCatching {
-                UniPassCustomsClient.queryCustomsProgress(carrier, waybill, personalCustomsCode)
+            // 2. Modular Direct Carrier Adapters (no API key required)
+            val directAttempt = runCatching { CarrierTrackerRegistry.queryDirect(carrier, waybill) }
+            directAttempt.exceptionOrNull()?.let(::recordFailure)
+            val directResult = directAttempt.getOrNull()
+            if (directResult != null && (directResult.events.isNotEmpty() || directResult.itemName.isNotBlank() || directResult.senderName.isNotBlank())) {
+                return@withPermit directResult
             }
-            customsAttempt.exceptionOrNull()?.let(::recordFailure)
-            val customsRes = customsAttempt.getOrNull()
-            if (customsRes != null && customsRes.events.isNotEmpty()) {
-                return@withContext Result.success(withLatency(customsRes))
+
+            // 3. Universal public tracker.delivery REST endpoint fallback
+            val trackerId = carrier.trackerDeliveryId
+            if (!trackerId.isNullOrBlank()) {
+                val fallback = runCatching { queryTrackerDeliveryRest(carrier, waybill, customTrackerEndpoint) }
+                fallback.exceptionOrNull()?.let(::recordFailure)
+                val res = fallback.getOrNull()
+                if (res != null && res.events.isNotEmpty()) {
+                    return@withPermit res
+                }
             }
+
+            // 4. Convenience-store parcels (GS25/CU) CJ Logistics fallback
+            if (carrier.id == "kr.cvsnet" || carrier.id == "kr.cupost") {
+                val cjCarrier = KoreanCarrierCatalog.findById("kr.cjlogistics")
+                if (cjCarrier != null) {
+                    val cjAttempt = runCatching { CjLogisticsAdapter.query(cjCarrier, waybill) }
+                    cjAttempt.exceptionOrNull()?.let(::recordFailure)
+                    val cjRes = cjAttempt.getOrNull()
+                    if (cjRes != null && (cjRes.events.isNotEmpty() || cjRes.itemName.isNotBlank())) {
+                        return@withPermit cjRes.copy(
+                            carrierId = carrier.id,
+                            serviceType = cjRes.serviceType.ifBlank { "${carrier.shortName} 연계배송" }
+                        )
+                    }
+                }
+            }
+
+            // 5. UNI-PASS Korea Customs lookup for international shipments
+            if (carrier.category == CarrierCategory.INTERNATIONAL || carrier.id == "kr.epost.ems") {
+                val customsAttempt = runCatching {
+                    UniPassCustomsClient.queryCustomsProgress(carrier, waybill, personalCustomsCode)
+                }
+                customsAttempt.exceptionOrNull()?.let(::recordFailure)
+                val customsRes = customsAttempt.getOrNull()
+                if (customsRes != null && customsRes.events.isNotEmpty()) {
+                    return@withPermit customsRes
+                }
+            }
+            null
+        }
+        if (httpResult != null) {
+            return@withContext Result.success(withLatency(httpResult))
         }
 
         // 6. Offscreen WebView JS-rendered fallback when HTTP endpoints returned empty
-        if (appContext != null) {
+        if (appContext != null && allowWebViewFallback) {
             val webOutcome = runCatching {
                 HiddenWebViewScraper.fetchTrackingOutcome(appContext, carrier, waybill)
             }.getOrDefault(WebViewScrapeOutcome.Empty)
@@ -261,7 +268,7 @@ object ParcelTrackingEngine {
     fun parseDaesinHtml(carrier: CarrierInfo, waybill: String, html: String): TrackingResult? =
         DaesinAdapter.parseHtml(carrier, waybill, html)
 
-    fun queryTrackerDeliveryRest(
+    suspend fun queryTrackerDeliveryRest(
         carrier: CarrierInfo,
         waybill: String,
         baseEndpoint: String
@@ -269,7 +276,7 @@ object ParcelTrackingEngine {
         val trackerId = carrier.trackerDeliveryId ?: return null
         val cleanBase = baseEndpoint.trimEnd('/').ifBlank { "https://apis.tracker.delivery" }
         val url = "$cleanBase/carriers/${URLEncoder.encode(trackerId, "UTF-8")}/tracks/${URLEncoder.encode(waybill, "UTF-8")}"
-        val reply = TrackingHttpSupport.httpGet(url)
+        val reply = TrackingHttpSupport.httpGetSuspend(url)
         if (reply.statusCode !in 200..299) return null
         val root = runCatching { JSONObject(reply.body) }.getOrNull() ?: return null
         val fromName = TrackingHttpSupport.cleanValue(root.optJSONObject("from")?.optString("name"))
@@ -312,7 +319,7 @@ object ParcelTrackingEngine {
         )
     }
 
-    private fun querySweetTracker(
+    private suspend fun querySweetTracker(
         carrier: CarrierInfo,
         waybill: String,
         apiKey: String
@@ -321,7 +328,7 @@ object ParcelTrackingEngine {
             "?t_key=${URLEncoder.encode(apiKey, "UTF-8")}" +
             "&t_code=${URLEncoder.encode(carrier.sweetTrackerCode, "UTF-8")}" +
             "&t_invoice=${URLEncoder.encode(waybill, "UTF-8")}"
-        val reply = TrackingHttpSupport.httpGet(url)
+        val reply = TrackingHttpSupport.httpGetSuspend(url)
         val root = runCatching { JSONObject(reply.body) }.getOrNull() ?: return null
         if (root.optBoolean("status", true) == false && root.optString("code").isNotBlank()) return null
 

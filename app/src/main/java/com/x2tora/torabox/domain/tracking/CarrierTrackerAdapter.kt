@@ -8,7 +8,7 @@ import com.x2tora.torabox.model.TrackingResult
  */
 interface CarrierTrackerAdapter {
     val supportedCarrierIds: Set<String>
-    fun query(carrier: CarrierInfo, waybill: String): TrackingResult?
+    suspend fun query(carrier: CarrierInfo, waybill: String): TrackingResult?
 }
 
 /**
@@ -52,6 +52,6 @@ object CarrierTrackerRegistry {
 
     fun findAdapter(carrierId: String): CarrierTrackerAdapter? = byCarrierId[carrierId]
 
-    fun queryDirect(carrier: CarrierInfo, waybill: String): TrackingResult? =
+    suspend fun queryDirect(carrier: CarrierInfo, waybill: String): TrackingResult? =
         byCarrierId[carrier.id]?.query(carrier, waybill)
 }

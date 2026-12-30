@@ -20,6 +20,11 @@ internal class ToraBoxSqliteStore(
     private val json: Json
 ) : SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
 
+    override fun onConfigure(db: SQLiteDatabase) {
+        super.onConfigure(db)
+        runCatching { db.rawQuery("PRAGMA busy_timeout = 5000", null).use { it.moveToFirst() } }
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """

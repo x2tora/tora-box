@@ -58,10 +58,20 @@ object ShipmentCsvExporter {
         context.startActivity(Intent.createChooser(intent, "배송 내역 CSV 내보내기"))
     }
 
-    private fun escapeCsv(value: String): String {
-        val clean = value.replace("\r", " ").replace("\n", " ")
-        return if (clean.contains(',') || clean.contains('"')) {
-            "\"" + clean.replace("\"", "\"\"") + "\""
+    internal fun escapeCsv(value: String): String {
+        val clean = value.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+        val firstRaw = value.firstOrNull()
+        val firstClean = clean.firstOrNull()
+        val formulaSafe = if (
+            (firstRaw != null && firstRaw in FORMULA_TRIGGER_CHARS) ||
+            (firstClean != null && firstClean in FORMULA_TRIGGER_CHARS)
+        ) {
+            "'$clean"
         } else clean
+        return if (formulaSafe.contains(',') || formulaSafe.contains('"')) {
+            "\"" + formulaSafe.replace("\"", "\"\"") + "\""
+        } else formulaSafe
     }
+
+    private val FORMULA_TRIGGER_CHARS = charArrayOf('=', '+', '-', '@', '\t', '\r')
 }

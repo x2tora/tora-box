@@ -415,6 +415,8 @@ private fun MainTabsHost(
     var selectedTab by remember { mutableIntStateOf(0) } // 0=배송, 1=분석기, 2=보관함, 3=리포트
     var showQuickAddSheet by remember { mutableStateOf(false) }
     var isHomeSearchVisible by remember { mutableStateOf(false) }
+    var archiveFilterQuery by remember { mutableStateOf("") }
+    var archiveScopeTab by remember { mutableIntStateOf(0) }
     var lastBackPressedAtMs by remember { mutableLongStateOf(0L) }
     var clipboardCandidate by remember { mutableStateOf<String?>(null) }
     var dismissedClipWaybill by remember { mutableStateOf<String?>(null) }
@@ -750,6 +752,9 @@ private fun MainTabsHost(
                     },
                     onOpenAddWithPrefill = onOpenAdd,
                     onOpenShipmentDetail = onOpenDetail,
+                    onRefreshShipment = { id ->
+                        viewModel.refreshShipment(id) { _, msg -> notify(msg) }
+                    },
                     onRefreshAllActive = {
                         viewModel.refreshAllActiveShipments { ok, total ->
                             notify(if (total == 0) "새로고침할 배송이 없습니다" else "${total}건 중 ${ok}건 업데이트 완료")
@@ -832,6 +837,10 @@ private fun MainTabsHost(
 
                 2 -> ArchiveStatsScreen(
                     fixedViewMode = 0,
+                    externalQuery = archiveFilterQuery,
+                    onExternalQueryChange = { archiveFilterQuery = it },
+                    externalScopeTab = archiveScopeTab,
+                    onExternalScopeTabChange = { archiveScopeTab = it },
                     listState = archiveListState,
                     scaffoldPadding = scaffoldPadding,
                     header = { item(key = "archive_large_title") { LargeTitle() } },
@@ -866,6 +875,11 @@ private fun MainTabsHost(
 
                 else -> ArchiveStatsScreen(
                     fixedViewMode = 1,
+                    onSenderClick = { sender ->
+                        archiveFilterQuery = sender
+                        archiveScopeTab = 0
+                        selectedTab = 2
+                    },
                     listState = reportListState,
                     scaffoldPadding = scaffoldPadding,
                     header = { item(key = "report_large_title") { LargeTitle() } },

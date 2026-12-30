@@ -22,6 +22,8 @@ import com.x2tora.torabox.widget.ToraBoxWidgetUpdater
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.util.concurrent.TimeUnit
 
 class ShipmentSyncWorker(
@@ -54,19 +56,23 @@ class ShipmentSyncWorker(
             return@coroutineScope Result.success()
         }
 
+        val workerSemaphore = Semaphore(3)
         val trackingMap = activeTargets.map { record ->
             async {
-                val carrier = KoreanCarrierCatalog.findById(record.carrierId)
-                    ?: return@async record.id to null
-                val tracking = ParcelTrackingEngine.track(
-                    carrier = carrier,
-                    rawWaybill = record.waybillNumber,
-                    sweetTrackerApiKey = settings.sweetTrackerApiKey,
-                    customTrackerEndpoint = settings.customTrackerEndpoint,
-                    appContext = applicationContext,
-                    personalCustomsCode = settings.personalCustomsCode
-                ).getOrNull()
-                record.id to tracking
+                workerSemaphore.withPermit {
+                    val carrier = KoreanCarrierCatalog.findById(record.carrierId)
+                        ?: return@withPermit record.id to null
+                    val tracking = ParcelTrackingEngine.track(
+                        carrier = carrier,
+                        rawWaybill = record.waybillNumber,
+                        sweetTrackerApiKey = settings.sweetTrackerApiKey,
+                        customTrackerEndpoint = settings.customTrackerEndpoint,
+                        appContext = applicationContext,
+                        personalCustomsCode = settings.personalCustomsCode,
+                        allowWebViewFallback = false
+                    ).getOrNull()
+                    record.id to tracking
+                }
             }
         }.awaitAll().toMap()
 

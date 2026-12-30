@@ -7,6 +7,7 @@ import android.content.Intent
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationCompat
 import com.x2tora.torabox.data.ToraBoxRepository
 import com.x2tora.torabox.domain.KoreanCarrierCatalog
 import com.x2tora.torabox.domain.NotificationMessageParser
@@ -37,10 +38,29 @@ class ToraBoxNotificationListenerService : NotificationListenerService() {
         val pkg = sbn.packageName ?: return
         if (pkg == packageName) return
 
+        // Fast-path settings gate before regex parsing or opening SQLite
+        if (!shouldInspectPackage(applicationContext, pkg)) return
+
         val extras = notification.extras ?: return
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-        val text = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
-            ?: extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+        val messageParts = buildList {
+            val messagingStyle = runCatching {
+                NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(notification)
+            }.getOrNull()
+            messagingStyle?.messages?.forEach { msg ->
+                val msgText = msg.text?.toString().orEmpty().trim()
+                if (msgText.isNotEmpty()) add(msgText)
+            }
+            extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.forEach { line ->
+                val lineText = line?.toString().orEmpty().trim()
+                if (lineText.isNotEmpty()) add(lineText)
+            }
+            extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim()
+                ?.takeIf { it.isNotEmpty() }?.let(::add)
+            extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim()
+                ?.takeIf { it.isNotEmpty() }?.let(::add)
+        }.distinct()
+        val text = messageParts.joinToString("\n")
         if (text.isBlank()) return
 
         val keyHash = "$pkg|$title|$text".hashCode()
@@ -50,7 +70,10 @@ class ToraBoxNotificationListenerService : NotificationListenerService() {
         if (prevSeen != null && (now - prevSeen) < DEDUPE_WINDOW_MS) return
         recentHashes[keyHash] = now
 
-        val parsed = NotificationMessageParser.parse(pkg, title, text) ?: return
+        val parsed = messageParts.asReversed()
+            .firstNotNullOfOrNull { NotificationMessageParser.parse(pkg, title, it) }
+            ?: NotificationMessageParser.parse(pkg, title, text)
+            ?: return
 
         scope.launch {
             val repo = ToraBoxRepository(applicationContext)
@@ -140,6 +163,32 @@ class ToraBoxNotificationListenerService : NotificationListenerService() {
     companion object {
         private const val DEDUPE_WINDOW_MS = 300_000L
         private const val MAX_RECENT_HASHES = 200
+        private const val PREFS_CAPTURE_GATE = "torabox_capture_gate"
+        private const val KEY_GATE_INITIALIZED = "initialized"
+        private const val KEY_GATE_ENABLED = "enabled"
+        private const val KEY_GATE_PACKAGES = "allowed_packages"
+
+        fun updateCaptureGate(context: Context, enabled: Boolean, allowedPackages: Set<String>) {
+            runCatching {
+                context.applicationContext
+                    .getSharedPreferences(PREFS_CAPTURE_GATE, Context.MODE_PRIVATE)
+                    .edit()
+                    .putBoolean(KEY_GATE_INITIALIZED, true)
+                    .putBoolean(KEY_GATE_ENABLED, enabled)
+                    .putStringSet(KEY_GATE_PACKAGES, HashSet(allowedPackages))
+                    .apply()
+            }
+        }
+
+        internal fun shouldInspectPackage(context: Context, pkg: String): Boolean {
+            val prefs = context.applicationContext
+                .getSharedPreferences(PREFS_CAPTURE_GATE, Context.MODE_PRIVATE)
+            if (!prefs.getBoolean(KEY_GATE_INITIALIZED, false)) return true
+            if (!prefs.getBoolean(KEY_GATE_ENABLED, false)) return false
+            val allowed = prefs.getStringSet(KEY_GATE_PACKAGES, emptySet()).orEmpty()
+            return pkg in allowed
+        }
+
         fun isEnabled(context: Context): Boolean {
             val enabledListeners = Settings.Secure.getString(
                 context.contentResolver,

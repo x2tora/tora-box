@@ -1,5 +1,6 @@
 package com.x2tora.torabox.ui.screens
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -123,10 +124,63 @@ fun ShipmentDetailScreen(
     onOpenLinkedShipment: (String) -> Unit = {},
     onLinkAndTrackWaybill: (waybill: String, carrierId: String?, relationTag: String) -> Unit = { _, _, _ -> }
 ) {
-    if (shipment == null) {
-        LaunchedEffect(Unit) { onBack() }
+    var lastShipment by remember { mutableStateOf(shipment) }
+    if (shipment != null) {
+        lastShipment = shipment
+    }
+    val displayShipment = shipment ?: lastShipment
+    if (displayShipment == null) {
+        var poppedMissing by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            if (!poppedMissing) {
+                poppedMissing = true
+                onBack()
+            }
+        }
         return
     }
+    ShipmentDetailContent(
+        shipment = displayShipment,
+        isRefreshing = isRefreshing,
+        onBack = onBack,
+        onRefresh = onRefresh,
+        onUpdateRecord = onUpdateRecord,
+        onTogglePin = onTogglePin,
+        onToggleArchive = onToggleArchive,
+        onDelete = onDelete,
+        onNotify = onNotify,
+        doorLockHint = doorLockHint,
+        onUpdateGroupTag = onUpdateGroupTag,
+        onAddPhotoUri = onAddPhotoUri,
+        onRemovePhotoUri = onRemovePhotoUri,
+        onToggleLiveUpdate = onToggleLiveUpdate,
+        allShipments = allShipments,
+        onOpenLinkedShipment = onOpenLinkedShipment,
+        onLinkAndTrackWaybill = onLinkAndTrackWaybill
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ShipmentDetailContent(
+    shipment: ShipmentRecord,
+    isRefreshing: Boolean,
+    onBack: () -> Unit,
+    onRefresh: (String) -> Unit,
+    onUpdateRecord: (ShipmentRecord) -> Unit,
+    onTogglePin: (String) -> Unit,
+    onToggleArchive: (String) -> Unit,
+    onDelete: (String) -> Unit,
+    onNotify: (String) -> Unit,
+    doorLockHint: String,
+    onUpdateGroupTag: (String, String) -> Unit,
+    onAddPhotoUri: (String, String) -> Unit,
+    onRemovePhotoUri: (String, String) -> Unit,
+    onToggleLiveUpdate: (String) -> Unit,
+    allShipments: List<ShipmentRecord>,
+    onOpenLinkedShipment: (String) -> Unit,
+    onLinkAndTrackWaybill: (waybill: String, carrierId: String?, relationTag: String) -> Unit
+) {
 
     val context = LocalContext.current
     @Suppress("DEPRECATION")
@@ -795,7 +849,7 @@ fun ShipmentDetailScreen(
                                             val isLast = idx == shipment.events.lastIndex
                                             val evColor = phaseSemanticColor(event.phase)
                                             val timeParts = event.displayTime.trim().split(" ", limit = 2)
-                                            val datePart = timeParts.getOrNull(0).orEmpty().removePrefix("2026.").removePrefix("2025.")
+                                            val datePart = timeParts.getOrNull(0).orEmpty().replace(YEAR_PREFIX_REGEX, "")
                                             val clockPart = timeParts.getOrNull(1).orEmpty()
 
                                             Row(
@@ -1033,16 +1087,20 @@ fun ShipmentDetailScreen(
                                                     backgroundColor = colors.surfaceVariant,
                                                     contentColor = colors.content,
                                                     onClick = {
-                                                        runCatching {
+                                                        try {
                                                             context.startActivity(
                                                                 Intent(Intent.ACTION_VIEW).apply {
                                                                     setDataAndType(Uri.parse(uriStr), "image/*")
                                                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                                                 }
                                                             )
-                                                        }.onFailure {
-                                                            onNotify("사진을 열 수 없어 목록에서 제거했습니다")
+                                                        } catch (_: SecurityException) {
+                                                            onNotify("사진 접근 권한이 만료되어 목록에서 제거했습니다")
                                                             onRemovePhotoUri(shipment.id, uriStr)
+                                                        } catch (_: ActivityNotFoundException) {
+                                                            onNotify("사진을 열 수 있는 앱이 없습니다")
+                                                        } catch (_: Exception) {
+                                                            onNotify("사진을 열지 못했습니다")
                                                         }
                                                     }
                                                 )
@@ -1295,6 +1353,8 @@ fun ShipmentDetailScreen(
         }
     )
 }
+
+private val YEAR_PREFIX_REGEX = Regex("^\\d{4}\\.")
 
 private data class RelatedWaybillLink(
     val label: String,

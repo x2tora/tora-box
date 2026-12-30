@@ -7,8 +7,8 @@ import com.x2tora.torabox.domain.tracking.TrackingHttpSupport.extractTdTextsPres
 import com.x2tora.torabox.domain.tracking.TrackingHttpSupport.extractThTdMap
 import com.x2tora.torabox.domain.tracking.TrackingHttpSupport.extractTrs
 import com.x2tora.torabox.domain.tracking.TrackingHttpSupport.formatDateTimePair
-import com.x2tora.torabox.domain.tracking.TrackingHttpSupport.httpGet
-import com.x2tora.torabox.domain.tracking.TrackingHttpSupport.httpPost
+import com.x2tora.torabox.domain.tracking.TrackingHttpSupport.httpGetSuspend
+import com.x2tora.torabox.domain.tracking.TrackingHttpSupport.httpPostSuspend
 import com.x2tora.torabox.domain.tracking.TrackingHttpSupport.stripTags
 import com.x2tora.torabox.model.CarrierInfo
 import com.x2tora.torabox.model.StandardDeliveryPhase
@@ -16,33 +16,47 @@ import com.x2tora.torabox.model.TrackingEvent
 import com.x2tora.torabox.model.TrackingResult
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.URLEncoder
 
 object CjLogisticsAdapter : CarrierTrackerAdapter {
     override val supportedCarrierIds = setOf("kr.cjlogistics", "kr.cjlogistics.intl")
 
-    override fun query(carrier: CarrierInfo, waybill: String): TrackingResult? {
+    override suspend fun query(carrier: CarrierInfo, waybill: String): TrackingResult? {
         val encoded = URLEncoder.encode(waybill, "UTF-8")
-        val waybillReply = httpPost(
-            urlStr = "https://trace.cjlogistics.com/next/rest/selectTrackingWaybil.do",
-            formBody = "wblNo=$encoded"
-        )
-        val detailReply = httpPost(
-            urlStr = "https://trace.cjlogistics.com/next/rest/selectTrackingDetailList.do",
-            formBody = "wblNo=$encoded"
-        )
-        val restParsed = parseNextRestJson(carrier, waybill, waybillReply.body, detailReply.body)
+        var restError: IOException? = null
+        val restParsed = try {
+            val waybillReply = httpPostSuspend(
+                urlStr = "https://trace.cjlogistics.com/next/rest/selectTrackingWaybil.do",
+                formBody = "wblNo=$encoded"
+            )
+            val detailReply = httpPostSuspend(
+                urlStr = "https://trace.cjlogistics.com/next/rest/selectTrackingDetailList.do",
+                formBody = "wblNo=$encoded"
+            )
+            parseNextRestJson(carrier, waybill, waybillReply.body, detailReply.body)
+        } catch (e: IOException) {
+            restError = e
+            null
+        }
         if (restParsed != null) return restParsed
 
-        val initPage = httpGet("https://www.cjlogistics.com/ko/tool/parcel/tracking")
-        val csrf = Regex("""name=["']_csrf["'][^>]*value=["']([^"']+)["']""")
-            .find(initPage.body)?.groupValues?.getOrNull(1)
-            ?: Regex("""value=["']([^"']+)["'][^>]*name=["']_csrf["']""")
+        return try {
+            val initPage = httpGetSuspend("https://www.cjlogistics.com/ko/tool/parcel/tracking")
+            val csrf = Regex("""name=["']_csrf["'][^>]*value=["']([^"']+)["']""")
                 .find(initPage.body)?.groupValues?.getOrNull(1)
-            ?: return null
-        val postUrl = "https://www.cjlogistics.com/ko/tool/parcel/tracking-detail?paramInvcNo=$encoded&_csrf=${URLEncoder.encode(csrf, "UTF-8")}"
-        val detailJsonReply = httpPost(postUrl, "", cookies = initPage.cookies)
-        return parseLegacyDetailJson(carrier, waybill, detailJsonReply.body)
+                ?: Regex("""value=["']([^"']+)["'][^>]*name=["']_csrf["']""")
+                    .find(initPage.body)?.groupValues?.getOrNull(1)
+                ?: run {
+                    if (restError != null) throw restError
+                    return null
+                }
+            val postUrl = "https://www.cjlogistics.com/ko/tool/parcel/tracking-detail?paramInvcNo=$encoded&_csrf=${URLEncoder.encode(csrf, "UTF-8")}"
+            val detailJsonReply = httpPostSuspend(postUrl, "", cookies = initPage.cookies)
+            parseLegacyDetailJson(carrier, waybill, detailJsonReply.body)
+        } catch (e: IOException) {
+            throw restError ?: e
+        }
     }
 
     fun parseNextRestJson(
@@ -189,12 +203,12 @@ object CjLogisticsAdapter : CarrierTrackerAdapter {
 object KoreaPostAdapter : CarrierTrackerAdapter {
     override val supportedCarrierIds = setOf("kr.epost", "kr.epost.ems")
 
-    override fun query(carrier: CarrierInfo, waybill: String): TrackingResult? {
+    override suspend fun query(carrier: CarrierInfo, waybill: String): TrackingResult? {
         if (carrier.id == "kr.epost.ems") {
-            val reply = httpGet("https://service.epost.go.kr/trace.RetrieveEmsRigiTraceList.comm?displayHeader=N&POST_CODE=${URLEncoder.encode(waybill, "UTF-8")}")
+            val reply = httpGetSuspend("https://service.epost.go.kr/trace.RetrieveEmsRigiTraceList.comm?displayHeader=N&POST_CODE=${URLEncoder.encode(waybill, "UTF-8")}")
             parseHtml(carrier, waybill, reply.body)?.let { return it }
         }
-        val reply = httpGet("https://service.epost.go.kr/trace.RetrieveDomRigiTraceList.comm?displayHeader=N&sid1=${URLEncoder.encode(waybill, "UTF-8")}")
+        val reply = httpGetSuspend("https://service.epost.go.kr/trace.RetrieveDomRigiTraceList.comm?displayHeader=N&sid1=${URLEncoder.encode(waybill, "UTF-8")}")
         return parseHtml(carrier, waybill, reply.body)
     }
 
@@ -291,9 +305,9 @@ object KoreaPostAdapter : CarrierTrackerAdapter {
 object HanjinAdapter : CarrierTrackerAdapter {
     override val supportedCarrierIds = setOf("kr.hanjin", "kr.hanjin.b2b")
 
-    override fun query(carrier: CarrierInfo, waybill: String): TrackingResult? {
+    override suspend fun query(carrier: CarrierInfo, waybill: String): TrackingResult? {
         val body = "wblnum=${URLEncoder.encode(waybill, "UTF-8")}&mCode=MN038&schLang=KR"
-        val reply = httpPost("https://www.hanjin.com/kor/CMS/DeliveryMgr/WaybillResult.do", body)
+        val reply = httpPostSuspend("https://www.hanjin.com/kor/CMS/DeliveryMgr/WaybillResult.do", body)
         return parseHtml(carrier, waybill, reply.body)
     }
 
@@ -373,14 +387,26 @@ object HanjinAdapter : CarrierTrackerAdapter {
 object LotteAdapter : CarrierTrackerAdapter {
     override val supportedCarrierIds = setOf("kr.lotte", "kr.lotte.global")
 
-    override fun query(carrier: CarrierInfo, waybill: String): TrackingResult? {
-        val jsonReply = httpGet("https://ftr.alps.llogis.com:18260/openapi/ftr/getCustomerInvTracking?invNo=${URLEncoder.encode(waybill, "UTF-8")}")
-        val apiResult = parseOpenApiJson(carrier, waybill, jsonReply.body)
+    override suspend fun query(carrier: CarrierInfo, waybill: String): TrackingResult? {
+        val enc = URLEncoder.encode(waybill, "UTF-8")
+        var apiError: IOException? = null
+        val apiResult = try {
+            val jsonReply = httpGetSuspend("https://ftr.alps.llogis.com:18260/openapi/ftr/getCustomerInvTracking?invNo=$enc")
+            parseOpenApiJson(carrier, waybill, jsonReply.body)
+        } catch (e: IOException) {
+            apiError = e
+            null
+        }
 
-        val webReply = httpPost(
-            "https://www.lotteglogis.com/home/reservation/tracking/linkView",
-            "InvNo=${URLEncoder.encode(waybill, "UTF-8")}"
-        )
+        val webReply = try {
+            httpPostSuspend(
+                "https://www.lotteglogis.com/home/reservation/tracking/linkView",
+                "InvNo=$enc"
+            )
+        } catch (e: IOException) {
+            if (apiResult != null) return apiResult
+            throw apiError ?: e
+        }
         val webInfo = extractThTdMap(webReply.body)
         val webItem = webInfo.entries.firstOrNull { it.key.contains("상품") || it.key.contains("품명") }?.value.orEmpty()
         val webSender = webInfo.entries.firstOrNull { it.key.contains("보내") || it.key.contains("송하") }?.value.orEmpty()
@@ -394,6 +420,7 @@ object LotteAdapter : CarrierTrackerAdapter {
             )
         }
         return parseHtmlFallback(carrier, waybill, webReply.body)
+            ?: if (apiError != null) throw apiError else null
     }
 
     fun parseOpenApiJson(carrier: CarrierInfo, waybill: String, jsonText: String): TrackingResult? {
@@ -509,8 +536,8 @@ object LotteAdapter : CarrierTrackerAdapter {
 object LogenAdapter : CarrierTrackerAdapter {
     override val supportedCarrierIds = setOf("kr.logen")
 
-    override fun query(carrier: CarrierInfo, waybill: String): TrackingResult? {
-        val reply = httpGet("https://www.ilogen.com/web/personal/trace/${URLEncoder.encode(waybill, "UTF-8")}")
+    override suspend fun query(carrier: CarrierInfo, waybill: String): TrackingResult? {
+        val reply = httpGetSuspend("https://www.ilogen.com/web/personal/trace/${URLEncoder.encode(waybill, "UTF-8")}")
         return parseHtml(carrier, waybill, reply.body)
     }
 
@@ -582,21 +609,51 @@ object LogenAdapter : CarrierTrackerAdapter {
 object ConvenienceStoreAdapter : CarrierTrackerAdapter {
     override val supportedCarrierIds = setOf("kr.cvsnet", "kr.cupost")
 
-    override fun query(carrier: CarrierInfo, waybill: String): TrackingResult? {
+    override suspend fun query(carrier: CarrierInfo, waybill: String): TrackingResult? {
         return if (carrier.id == "kr.cvsnet") {
-            val reply = httpGet("https://www.cvsnet.co.kr/invoice/tracking.do?invoice_no=${URLEncoder.encode(waybill, "UTF-8")}")
+            val reply = httpGetSuspend("https://www.cvsnet.co.kr/invoice/tracking.do?invoice_no=${URLEncoder.encode(waybill, "UTF-8")}")
             parseCvsnetHtml(carrier, waybill, reply.body)
         } else {
-            val reply = httpGet("https://www.cupost.co.kr/postbox/delivery/localResult.cupost?invoice_no=${URLEncoder.encode(waybill, "UTF-8")}")
+            val reply = httpGetSuspend("https://www.cupost.co.kr/postbox/delivery/localResult.cupost?invoice_no=${URLEncoder.encode(waybill, "UTF-8")}")
             parseCvsnetHtml(carrier, waybill, reply.body)?.let { return it }
-            val allReply = httpGet("https://www.cupost.co.kr/postbox/delivery/allResult.cupost?invoice_no=${URLEncoder.encode(waybill, "UTF-8")}")
+            val allReply = httpGetSuspend("https://www.cupost.co.kr/postbox/delivery/allResult.cupost?invoice_no=${URLEncoder.encode(waybill, "UTF-8")}")
             parseCvsnetHtml(carrier, waybill, allReply.body)
         }
     }
 
+    private fun extractBalancedJsonObject(source: String, startIndex: Int): String? {
+        if (startIndex >= source.length || source[startIndex] != '{') return null
+        var depth = 0
+        var inString = false
+        var escape = false
+        for (i in startIndex until source.length) {
+            val ch = source[i]
+            if (inString) {
+                if (escape) {
+                    escape = false
+                } else if (ch == '\\') {
+                    escape = true
+                } else if (ch == '"') {
+                    inString = false
+                }
+            } else {
+                when (ch) {
+                    '"' -> inString = true
+                    '{' -> depth++
+                    '}' -> {
+                        depth--
+                        if (depth == 0) return source.substring(startIndex, i + 1)
+                    }
+                }
+            }
+        }
+        return null
+    }
+
     fun parseCvsnetHtml(carrier: CarrierInfo, waybill: String, html: String): TrackingResult? {
-        val match = Regex("""var\s+trackingInfo\s*=\s*(\{[\s\S]*?\});\s*\n""").find(html) ?: return null
-        val json = runCatching { JSONObject(match.groupValues[1]) }.getOrNull() ?: return null
+        val startMatch = Regex("""(?:var|let|const)\s+trackingInfo\s*=\s*(?=\{)""").find(html) ?: return null
+        val jsonText = extractBalancedJsonObject(html, startMatch.range.last + 1) ?: return null
+        val json = runCatching { JSONObject(jsonText) }.getOrNull() ?: return null
         val code = json.optInt("code", 200)
         if (code in listOf(100, 400, 404)) return null
 
@@ -604,7 +661,8 @@ object ConvenienceStoreAdapter : CarrierTrackerAdapter {
         val serviceName = cleanValue(json.optString("serviceName"))
         val senderObj = json.optJSONObject("sender")
         val receiverObj = json.optJSONObject("receiver")
-        val details = json.optJSONArray("trackingDetails") ?: JSONArray()
+        val details = json.optJSONArray("trackingDetails") ?: return null
+        if (details.length() == 0) return null
 
         val events = mutableListOf<TrackingEvent>()
         for (i in 0 until details.length()) {
@@ -633,8 +691,9 @@ object ConvenienceStoreAdapter : CarrierTrackerAdapter {
                 description = transKind
             )
         }
+        if (events.isEmpty()) return null
         val sorted = events.sortedByDescending { it.displayTime }
-        val latest = sorted.firstOrNull()
+        val latest = sorted.first()
         return TrackingResult(
             carrierId = carrier.id,
             waybillNumber = waybill,
@@ -660,8 +719,8 @@ object ConvenienceStoreAdapter : CarrierTrackerAdapter {
 object CoupangClsAdapter : CarrierTrackerAdapter {
     override val supportedCarrierIds = setOf("kr.coupangls")
 
-    override fun query(carrier: CarrierInfo, waybill: String): TrackingResult? {
-        val reply = httpGet("https://www.coupangls.com/web/modal/invoice/${URLEncoder.encode(waybill, "UTF-8")}")
+    override suspend fun query(carrier: CarrierInfo, waybill: String): TrackingResult? {
+        val reply = httpGetSuspend("https://www.coupangls.com/web/modal/invoice/${URLEncoder.encode(waybill, "UTF-8")}")
         return parseHtml(carrier, waybill, reply.body)
     }
 
