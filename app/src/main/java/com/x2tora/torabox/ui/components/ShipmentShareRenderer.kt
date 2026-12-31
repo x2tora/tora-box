@@ -84,7 +84,6 @@ object ShipmentShareRenderer {
         // ColorOS 17 palette
         val bgColor = if (isDark) Color.parseColor("#0B0A14") else Color.parseColor("#F4F3FA")
         val cardColor = if (isDark) Color.parseColor("#141222") else Color.parseColor("#FFFFFF")
-        val borderColor = if (isDark) Color.parseColor("#24FFFFFF") else Color.parseColor("#0F000000")
         val textPrimary = if (isDark) Color.parseColor("#E6FFFFFF") else Color.parseColor("#E6000000")
         val textSecondary = if (isDark) Color.parseColor("#8AFFFFFF") else Color.parseColor("#8A000000")
         val textMuted = if (isDark) Color.parseColor("#59FFFFFF") else Color.parseColor("#59000000")
@@ -123,11 +122,6 @@ object ShipmentShareRenderer {
         paint.color = cardColor
         paint.style = Paint.Style.FILL
         canvas.drawRoundRect(cardRect, 54f, 54f, paint)
-        paint.color = borderColor
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 2f
-        canvas.drawRoundRect(cardRect, 54f, 54f, paint)
-        paint.style = Paint.Style.FILL
 
         val boldFace = resolveWantedTypeface(context, 700)
         val regularFace = resolveWantedTypeface(context, 400)

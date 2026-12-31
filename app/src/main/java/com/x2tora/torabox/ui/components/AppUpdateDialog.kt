@@ -1,7 +1,6 @@
 package com.x2tora.torabox.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -127,8 +126,7 @@ fun AppUpdateDialog(
                             .fillMaxWidth()
                             .heightIn(max = 240.dp)
                             .clip(notesShape)
-                            .background(ToraIrisTheme.colors.surfaceElevated)
-                            .border(0.5.dp, ToraIrisTheme.colors.hairlineBorder, notesShape)
+                            .background(ToraIrisTheme.colors.surfaceField)
                             .verticalScroll(rememberScrollState())
                             .padding(spacing.sm)
                     ) {

@@ -265,7 +265,7 @@ internal fun ShipmentMetadataSection(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(spacing.sm)
     ) {
-        IrisSectionHeader("송장 정보 · 분류 태그", topPadding = spacing.sm)
+        IrisSectionHeader("송장 정보 · 분류 태그", topPadding = spacing.sm, horizontalPadding = 16.dp)
         ToraSurfaceCard(contentPadding = PaddingValues(spacing.md)) {
             Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                 FlowRow(

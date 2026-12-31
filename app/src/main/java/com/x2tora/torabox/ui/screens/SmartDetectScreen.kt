@@ -335,7 +335,8 @@ fun SmartDetectScreen(
                     item(key = "rec_header") {
                         IrisSectionHeader(
                             "자릿수 · 체크섬 · 대역 기반 추천 (${recommendations.size}개 후보)",
-                            topPadding = spacing.xs
+                            topPadding = spacing.xs,
+                            horizontalPadding = 16.dp
                         )
                     }
 

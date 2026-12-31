@@ -3,7 +3,6 @@ package com.x2tora.torabox.ui.screens
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -660,8 +659,6 @@ private fun HomeShipmentCardRow(
     onNotify: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = IrisTheme.colors
-    val shapes = ToraIrisTheme.shapes
     val rightOpt = state.settings.swipeRightAction
     val leftOpt = state.settings.swipeLeftAction
     val waybillCopiedMsg = stringResource(R.string.toast_waybill_copied)
@@ -687,19 +684,14 @@ private fun HomeShipmentCardRow(
                 SwipeActionOption.DELETE -> onRequestDeleteSingle(shipment)
             }
         },
-        modifier = modifier.then(
-            if (isHighlighted) {
-                Modifier.border(1.5.dp, colors.accent.copy(alpha = 0.72f), shapes.lg)
-            } else {
-                Modifier
-            }
-        )
+        modifier = modifier
     ) {
         ShipmentSummaryCard(
             shipment = shipment,
             isRefreshing = isRefreshing,
             selectionMode = isSelectionMode,
             isSelected = isSelected,
+            highlighted = isHighlighted,
             onClick = {
                 if (isSelectionMode) onToggleSelect(shipment.id)
                 else onOpenShipmentDetail(shipment.id)

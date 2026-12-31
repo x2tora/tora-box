@@ -284,7 +284,7 @@ private fun ShipmentDetailContent(
         formatReadableWaybill(shipment.waybillNumber)
     }
 
-    val detailBody: @Composable (PaddingValues, Boolean) -> Unit = { innerPadding, showLargeTitle ->
+    val detailBody: @Composable (PaddingValues, (@Composable (Dp) -> Unit)?) -> Unit = { innerPadding, largeTitleSlot ->
         IrisPullToRefresh(
             isRefreshing = isRefreshing,
             onRefresh = {
@@ -312,19 +312,9 @@ private fun ShipmentDetailContent(
                     ),
                     verticalArrangement = Arrangement.spacedBy(spacing.sectionGap)
                 ) {
-                    if (showLargeTitle) {
+                    if (largeTitleSlot != null) {
                         item(key = "large_title") {
-                            IrisText(
-                                text = stringResource(R.string.detail_title),
-                                style = IrisTheme.typography.largeTitle,
-                                color = colors.content,
-                                modifier = Modifier.padding(
-                                    start = sidePad,
-                                    end = sidePad,
-                                    top = 4.dp,
-                                    bottom = 4.dp
-                                )
-                            )
+                            largeTitleSlot(sidePad)
                         }
                     } else {
                         item(key = "split_inline_header") {
@@ -542,7 +532,11 @@ private fun ShipmentDetailContent(
                     if (relatedEntries.isNotEmpty()) {
                         item(key = "linked_waybills_card") {
                             Column(modifier = Modifier.padding(horizontal = sidePad)) {
-                                IrisSectionHeader(stringResource(R.string.detail_linked_section), topPadding = spacing.sm)
+                                IrisSectionHeader(
+                                    stringResource(R.string.detail_linked_section),
+                                    topPadding = spacing.sm,
+                                    horizontalPadding = 16.dp
+                                )
                                 ToraSurfaceCard(contentPadding = PaddingValues(spacing.md)) {
                                     Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                                         relatedEntries.forEachIndexed { idx, entry ->
@@ -631,7 +625,7 @@ private fun ShipmentDetailContent(
     }
 
     if (embeddedInSplitPane) {
-        detailBody(PaddingValues(top = externalTopPadding, bottom = externalBottomPadding), false)
+        detailBody(PaddingValues(top = externalTopPadding, bottom = externalBottomPadding), null)
     } else {
         IrisLargeTitleScaffold(
             title = stringResource(R.string.detail_title),
@@ -654,7 +648,11 @@ private fun ShipmentDetailContent(
                 )
             }
         ) { padding ->
-            detailBody(padding, true)
+            detailBody(padding) { sidePad ->
+                LargeTitle(
+                    modifier = Modifier.padding(horizontal = (sidePad - 16.dp).coerceAtLeast(0.dp))
+                )
+            }
         }
     }
 

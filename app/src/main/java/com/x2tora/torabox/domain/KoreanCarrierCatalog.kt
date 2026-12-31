@@ -8,102 +8,102 @@ import com.x2tora.torabox.model.StandardDeliveryPhase
 object KoreanCarrierCatalog {
 
     private val cjPipeline = listOf(
-        CarrierStageStep(0, "운송장등록", "송장 정보 접수 대기", StandardDeliveryPhase.PREPARING),
-        CarrierStageStep(1, "집화처리", "담당 집배점 상품 인수", StandardDeliveryPhase.PICKED_UP),
-        CarrierStageStep(2, "간선상·하차", "허브 터미널 간선 이동중", StandardDeliveryPhase.IN_TRANSIT),
-        CarrierStageStep(3, "배달지도착", "배달 대리점·캠프 입고", StandardDeliveryPhase.ARRIVED_AT_BRANCH),
-        CarrierStageStep(4, "배달출발", "배송기사 배달 출발", StandardDeliveryPhase.OUT_FOR_DELIVERY),
-        CarrierStageStep(5, "배달완료", "수령인 전달 및 인수 완료", StandardDeliveryPhase.DELIVERED)
+        CarrierStageStep(0, "운송장등록", "송장 정보 접수 대기", StandardDeliveryPhase.PREPARING, shortName = "접수"),
+        CarrierStageStep(1, "집화처리", "담당 집배점 상품 인수", StandardDeliveryPhase.PICKED_UP, shortName = "집화"),
+        CarrierStageStep(2, "간선상·하차", "허브 터미널 간선 이동중", StandardDeliveryPhase.IN_TRANSIT, shortName = "간선"),
+        CarrierStageStep(3, "배달지도착", "배달 대리점·캠프 입고", StandardDeliveryPhase.ARRIVED_AT_BRANCH, shortName = "지점도착"),
+        CarrierStageStep(4, "배달출발", "배송기사 배달 출발", StandardDeliveryPhase.OUT_FOR_DELIVERY, shortName = "배달출발"),
+        CarrierStageStep(5, "배달완료", "수령인 전달 및 인수 완료", StandardDeliveryPhase.DELIVERED, shortName = "배달완료")
     )
 
     private val epostPipeline = listOf(
-        CarrierStageStep(0, "접수", "우체국 창구·방문 접수", StandardDeliveryPhase.PREPARING),
-        CarrierStageStep(1, "인수·발송", "우체국 발송 및 집하", StandardDeliveryPhase.PICKED_UP),
-        CarrierStageStep(2, "집중국이동", "우편집중국 경유 발송·도착", StandardDeliveryPhase.IN_TRANSIT),
-        CarrierStageStep(3, "배달국도착", "배달 관할 우체국 도착", StandardDeliveryPhase.ARRIVED_AT_BRANCH),
-        CarrierStageStep(4, "배달준비", "집배원 배달 준비 및 출발", StandardDeliveryPhase.OUT_FOR_DELIVERY),
-        CarrierStageStep(5, "배달완료", "우편물 배달 완료", StandardDeliveryPhase.DELIVERED)
+        CarrierStageStep(0, "접수", "우체국 창구·방문 접수", StandardDeliveryPhase.PREPARING, shortName = "접수"),
+        CarrierStageStep(1, "인수·발송", "우체국 발송 및 집하", StandardDeliveryPhase.PICKED_UP, shortName = "발송"),
+        CarrierStageStep(2, "집중국이동", "우편집중국 경유 발송·도착", StandardDeliveryPhase.IN_TRANSIT, shortName = "집중국"),
+        CarrierStageStep(3, "배달국도착", "배달 관할 우체국 도착", StandardDeliveryPhase.ARRIVED_AT_BRANCH, shortName = "배달국"),
+        CarrierStageStep(4, "배달준비", "집배원 배달 준비 및 출발", StandardDeliveryPhase.OUT_FOR_DELIVERY, shortName = "배달준비"),
+        CarrierStageStep(5, "배달완료", "우편물 배달 완료", StandardDeliveryPhase.DELIVERED, shortName = "배달완료")
     )
 
     private val hanjinPipeline = listOf(
-        CarrierStageStep(0, "운송장등록", "운송장 정보 등록", StandardDeliveryPhase.PREPARING),
-        CarrierStageStep(1, "집하접수", "담당 영업소 상품 인수", StandardDeliveryPhase.PICKED_UP),
-        CarrierStageStep(2, "터미널이동", "허브 터미널 상·하차 이동", StandardDeliveryPhase.IN_TRANSIT),
-        CarrierStageStep(3, "배송준비중", "도착 대리점 입고 완료", StandardDeliveryPhase.ARRIVED_AT_BRANCH),
-        CarrierStageStep(4, "배송출발", "배송기사 고객지 출발", StandardDeliveryPhase.OUT_FOR_DELIVERY),
-        CarrierStageStep(5, "배송완료", "수화인 인수 및 배송 완료", StandardDeliveryPhase.DELIVERED)
+        CarrierStageStep(0, "운송장등록", "운송장 정보 등록", StandardDeliveryPhase.PREPARING, shortName = "접수"),
+        CarrierStageStep(1, "집하접수", "담당 영업소 상품 인수", StandardDeliveryPhase.PICKED_UP, shortName = "집하"),
+        CarrierStageStep(2, "터미널이동", "허브 터미널 상·하차 이동", StandardDeliveryPhase.IN_TRANSIT, shortName = "터미널"),
+        CarrierStageStep(3, "배송준비중", "도착 대리점 입고 완료", StandardDeliveryPhase.ARRIVED_AT_BRANCH, shortName = "배송준비"),
+        CarrierStageStep(4, "배송출발", "배송기사 고객지 출발", StandardDeliveryPhase.OUT_FOR_DELIVERY, shortName = "배송출발"),
+        CarrierStageStep(5, "배송완료", "수화인 인수 및 배송 완료", StandardDeliveryPhase.DELIVERED, shortName = "배송완료")
     )
 
     private val lottePipeline = listOf(
-        CarrierStageStep(0, "운송장등록", "운송장 발행 및 접수", StandardDeliveryPhase.PREPARING),
-        CarrierStageStep(1, "상품집하", "발송 대리점 상품 집하", StandardDeliveryPhase.PICKED_UP),
-        CarrierStageStep(2, "구간발송·도착", "물류 터미널 적입·해체 이동", StandardDeliveryPhase.IN_TRANSIT),
-        CarrierStageStep(3, "대리점도착", "배달 관할 대리점 도착", StandardDeliveryPhase.ARRIVED_AT_BRANCH),
-        CarrierStageStep(4, "배달전", "배송기사 배차 및 배달 이동", StandardDeliveryPhase.OUT_FOR_DELIVERY),
-        CarrierStageStep(5, "배달완료", "인수자 등록 및 배달 완료", StandardDeliveryPhase.DELIVERED)
+        CarrierStageStep(0, "운송장등록", "운송장 발행 및 접수", StandardDeliveryPhase.PREPARING, shortName = "접수"),
+        CarrierStageStep(1, "상품집하", "발송 대리점 상품 집하", StandardDeliveryPhase.PICKED_UP, shortName = "집하"),
+        CarrierStageStep(2, "구간발송·도착", "물류 터미널 적입·해체 이동", StandardDeliveryPhase.IN_TRANSIT, shortName = "구간이동"),
+        CarrierStageStep(3, "대리점도착", "배달 관할 대리점 도착", StandardDeliveryPhase.ARRIVED_AT_BRANCH, shortName = "대리점"),
+        CarrierStageStep(4, "배달전", "배송기사 배차 및 배달 이동", StandardDeliveryPhase.OUT_FOR_DELIVERY, shortName = "배달전"),
+        CarrierStageStep(5, "배달완료", "인수자 등록 및 배달 완료", StandardDeliveryPhase.DELIVERED, shortName = "배달완료")
     )
 
     private val logenPipeline = listOf(
-        CarrierStageStep(0, "접수대기", "송장 등록 및 발송 준비", StandardDeliveryPhase.PREPARING),
-        CarrierStageStep(1, "집하완료", "지점 집하완료 및 집하출고", StandardDeliveryPhase.PICKED_UP),
-        CarrierStageStep(2, "터미널입출고", "행낭적입 · 터미널 입고·출고", StandardDeliveryPhase.IN_TRANSIT),
-        CarrierStageStep(3, "배송입고", "도착 지점 배송입고", StandardDeliveryPhase.ARRIVED_AT_BRANCH),
-        CarrierStageStep(4, "배송출고", "배송기사 출고 및 배달중", StandardDeliveryPhase.OUT_FOR_DELIVERY),
-        CarrierStageStep(5, "배송완료", "고객 전달 및 사진확인 완료", StandardDeliveryPhase.DELIVERED)
+        CarrierStageStep(0, "접수대기", "송장 등록 및 발송 준비", StandardDeliveryPhase.PREPARING, shortName = "접수"),
+        CarrierStageStep(1, "집하완료", "지점 집하완료 및 집하출고", StandardDeliveryPhase.PICKED_UP, shortName = "집하"),
+        CarrierStageStep(2, "터미널입출고", "행낭적입 · 터미널 입고·출고", StandardDeliveryPhase.IN_TRANSIT, shortName = "터미널"),
+        CarrierStageStep(3, "배송입고", "도착 지점 배송입고", StandardDeliveryPhase.ARRIVED_AT_BRANCH, shortName = "배송입고"),
+        CarrierStageStep(4, "배송출고", "배송기사 출고 및 배달중", StandardDeliveryPhase.OUT_FOR_DELIVERY, shortName = "배송출고"),
+        CarrierStageStep(5, "배송완료", "고객 전달 및 사진확인 완료", StandardDeliveryPhase.DELIVERED, shortName = "배송완료")
     )
 
     private val coupangPipeline = listOf(
-        CarrierStageStep(0, "운송장등록", "송장 등록 및 출고 대기", StandardDeliveryPhase.PREPARING),
-        CarrierStageStep(1, "집하·센터상차", "물류센터 출고 및 집하", StandardDeliveryPhase.PICKED_UP),
-        CarrierStageStep(2, "소터분류", "허브 센터·소터 분류 이동", StandardDeliveryPhase.IN_TRANSIT),
-        CarrierStageStep(3, "캠프도착", "배송 캠프 상·하차 도착", StandardDeliveryPhase.ARRIVED_AT_BRANCH),
-        CarrierStageStep(4, "배송출발", "배송기사 캠프 출발", StandardDeliveryPhase.OUT_FOR_DELIVERY),
-        CarrierStageStep(5, "배송완료", "프레시백·문앞 전달 완료", StandardDeliveryPhase.DELIVERED)
+        CarrierStageStep(0, "운송장등록", "송장 등록 및 출고 대기", StandardDeliveryPhase.PREPARING, shortName = "접수"),
+        CarrierStageStep(1, "집하·센터상차", "물류센터 출고 및 집하", StandardDeliveryPhase.PICKED_UP, shortName = "집하"),
+        CarrierStageStep(2, "소터분류", "허브 센터·소터 분류 이동", StandardDeliveryPhase.IN_TRANSIT, shortName = "분류"),
+        CarrierStageStep(3, "캠프도착", "배송 캠프 상·하차 도착", StandardDeliveryPhase.ARRIVED_AT_BRANCH, shortName = "캠프도착"),
+        CarrierStageStep(4, "배송출발", "배송기사 캠프 출발", StandardDeliveryPhase.OUT_FOR_DELIVERY, shortName = "배송출발"),
+        CarrierStageStep(5, "배송완료", "프레시백·문앞 전달 완료", StandardDeliveryPhase.DELIVERED, shortName = "배송완료")
     )
 
     private val cvsPipeline = listOf(
-        CarrierStageStep(0, "점포접수", "편의점 무인택배기 접수", StandardDeliveryPhase.PREPARING),
-        CarrierStageStep(1, "기사인수", "점포 수거 및 일배 입고", StandardDeliveryPhase.PICKED_UP),
-        CarrierStageStep(2, "허브이동", "물류 허브 출고 및 간선 이동", StandardDeliveryPhase.IN_TRANSIT),
-        CarrierStageStep(3, "도착점포이동", "도착 일배센터·점포 출고", StandardDeliveryPhase.ARRIVED_AT_BRANCH),
-        CarrierStageStep(4, "점포도착·출발", "수령 점포 도착 또는 배송출발", StandardDeliveryPhase.OUT_FOR_DELIVERY),
-        CarrierStageStep(5, "고객전달", "점포 픽업 및 배송 완료", StandardDeliveryPhase.DELIVERED)
+        CarrierStageStep(0, "점포접수", "편의점 무인택배기 접수", StandardDeliveryPhase.PREPARING, shortName = "점포접수"),
+        CarrierStageStep(1, "기사인수", "점포 수거 및 일배 입고", StandardDeliveryPhase.PICKED_UP, shortName = "인수"),
+        CarrierStageStep(2, "허브이동", "물류 허브 출고 및 간선 이동", StandardDeliveryPhase.IN_TRANSIT, shortName = "허브이동"),
+        CarrierStageStep(3, "도착점포이동", "도착 일배센터·점포 출고", StandardDeliveryPhase.ARRIVED_AT_BRANCH, shortName = "점포이동"),
+        CarrierStageStep(4, "점포도착·출발", "수령 점포 도착 또는 배송출발", StandardDeliveryPhase.OUT_FOR_DELIVERY, shortName = "점포도착"),
+        CarrierStageStep(5, "고객전달", "점포 픽업 및 배송 완료", StandardDeliveryPhase.DELIVERED, shortName = "전달완료")
     )
 
     private val cargoPipeline = listOf(
-        CarrierStageStep(0, "영업소접수", "화물·정기화물 송장 접수", StandardDeliveryPhase.PREPARING),
-        CarrierStageStep(1, "영업소집하", "발송 영업소 화물 인수", StandardDeliveryPhase.PICKED_UP),
-        CarrierStageStep(2, "노선상차·중계", "화물 터미널 노선 상·하차", StandardDeliveryPhase.IN_TRANSIT),
-        CarrierStageStep(3, "도착영업소", "수하인 관할 영업소 도착", StandardDeliveryPhase.ARRIVED_AT_BRANCH),
-        CarrierStageStep(4, "배달차량상차", "지입·배달 차량 상차 출발", StandardDeliveryPhase.OUT_FOR_DELIVERY),
-        CarrierStageStep(5, "인수확인", "화물 인수 확인 및 완료", StandardDeliveryPhase.DELIVERED)
+        CarrierStageStep(0, "영업소접수", "화물·정기화물 송장 접수", StandardDeliveryPhase.PREPARING, shortName = "접수"),
+        CarrierStageStep(1, "영업소집하", "발송 영업소 화물 인수", StandardDeliveryPhase.PICKED_UP, shortName = "집하"),
+        CarrierStageStep(2, "노선상차·중계", "화물 터미널 노선 상·하차", StandardDeliveryPhase.IN_TRANSIT, shortName = "노선이동"),
+        CarrierStageStep(3, "도착영업소", "수하인 관할 영업소 도착", StandardDeliveryPhase.ARRIVED_AT_BRANCH, shortName = "도착소"),
+        CarrierStageStep(4, "배달차량상차", "지입·배달 차량 상차 출발", StandardDeliveryPhase.OUT_FOR_DELIVERY, shortName = "상차"),
+        CarrierStageStep(5, "인수확인", "화물 인수 확인 및 완료", StandardDeliveryPhase.DELIVERED, shortName = "인수확인")
     )
 
     private val sameDayPipeline = listOf(
-        CarrierStageStep(0, "픽업접수", "당일·새벽배송 픽업 요청", StandardDeliveryPhase.PREPARING),
-        CarrierStageStep(1, "픽업완료", "발송지 물품 수거 완료", StandardDeliveryPhase.PICKED_UP),
-        CarrierStageStep(2, "거점분류", "마이크로 물류거점 입고·분류", StandardDeliveryPhase.IN_TRANSIT),
-        CarrierStageStep(3, "권역배차", "배송 권역 기사 배차 완료", StandardDeliveryPhase.ARRIVED_AT_BRANCH),
-        CarrierStageStep(4, "배송출발", "실시간 당일·새벽 배송중", StandardDeliveryPhase.OUT_FOR_DELIVERY),
-        CarrierStageStep(5, "배송완료", "수령지 전달 완료", StandardDeliveryPhase.DELIVERED)
+        CarrierStageStep(0, "픽업접수", "당일·새벽배송 픽업 요청", StandardDeliveryPhase.PREPARING, shortName = "접수"),
+        CarrierStageStep(1, "픽업완료", "발송지 물품 수거 완료", StandardDeliveryPhase.PICKED_UP, shortName = "픽업"),
+        CarrierStageStep(2, "거점분류", "마이크로 물류거점 입고·분류", StandardDeliveryPhase.IN_TRANSIT, shortName = "분류"),
+        CarrierStageStep(3, "권역배차", "배송 권역 기사 배차 완료", StandardDeliveryPhase.ARRIVED_AT_BRANCH, shortName = "배차"),
+        CarrierStageStep(4, "배송출발", "실시간 당일·새벽 배송중", StandardDeliveryPhase.OUT_FOR_DELIVERY, shortName = "배송출발"),
+        CarrierStageStep(5, "배송완료", "수령지 전달 완료", StandardDeliveryPhase.DELIVERED, shortName = "배송완료")
     )
 
     private val internationalPipeline = listOf(
-        CarrierStageStep(0, "발송접수", "해외 발송 정보·운송장 등록", StandardDeliveryPhase.PREPARING),
-        CarrierStageStep(1, "현지집하·출고", "발송지 집하 및 국제공항 출고", StandardDeliveryPhase.PICKED_UP),
-        CarrierStageStep(2, "항공·해상운송", "국제 운송 및 국내 입항", StandardDeliveryPhase.IN_TRANSIT),
-        CarrierStageStep(3, "수입통관", "세관 목록통관·수입신고 처리", StandardDeliveryPhase.ARRIVED_AT_BRANCH),
-        CarrierStageStep(4, "국내배송출발", "국내 연계 택배사 인계·출발", StandardDeliveryPhase.OUT_FOR_DELIVERY),
-        CarrierStageStep(5, "배달완료", "수취인 최종 전달 완료", StandardDeliveryPhase.DELIVERED)
+        CarrierStageStep(0, "발송접수", "해외 발송 정보·운송장 등록", StandardDeliveryPhase.PREPARING, shortName = "접수"),
+        CarrierStageStep(1, "현지집하·출고", "발송지 집하 및 국제공항 출고", StandardDeliveryPhase.PICKED_UP, shortName = "현지출고"),
+        CarrierStageStep(2, "항공·해상운송", "국제 운송 및 국내 입항", StandardDeliveryPhase.IN_TRANSIT, shortName = "국제운송"),
+        CarrierStageStep(3, "수입통관", "세관 목록통관·수입신고 처리", StandardDeliveryPhase.ARRIVED_AT_BRANCH, shortName = "수입통관"),
+        CarrierStageStep(4, "국내배송출발", "국내 연계 택배사 인계·출발", StandardDeliveryPhase.OUT_FOR_DELIVERY, shortName = "국내배송"),
+        CarrierStageStep(5, "배달완료", "수취인 최종 전달 완료", StandardDeliveryPhase.DELIVERED, shortName = "배달완료")
     )
 
     private val standardDomesticPipeline = listOf(
-        CarrierStageStep(0, "송장접수", "운송장 등록 및 발송 준비", StandardDeliveryPhase.PREPARING),
-        CarrierStageStep(1, "집하·발송", "발송 거점 상품 인수", StandardDeliveryPhase.PICKED_UP),
-        CarrierStageStep(2, "물류이동중", "허브·중계 터미널 이동", StandardDeliveryPhase.IN_TRANSIT),
-        CarrierStageStep(3, "지점도착", "도착지 담당 지점 입고", StandardDeliveryPhase.ARRIVED_AT_BRANCH),
-        CarrierStageStep(4, "배송출발", "담당 기사 배달 출발", StandardDeliveryPhase.OUT_FOR_DELIVERY),
-        CarrierStageStep(5, "배송완료", "수령인 전달 완료", StandardDeliveryPhase.DELIVERED)
+        CarrierStageStep(0, "송장접수", "운송장 등록 및 발송 준비", StandardDeliveryPhase.PREPARING, shortName = "접수"),
+        CarrierStageStep(1, "집하·발송", "발송 거점 상품 인수", StandardDeliveryPhase.PICKED_UP, shortName = "집하"),
+        CarrierStageStep(2, "물류이동중", "허브·중계 터미널 이동", StandardDeliveryPhase.IN_TRANSIT, shortName = "이동중"),
+        CarrierStageStep(3, "지점도착", "도착지 담당 지점 입고", StandardDeliveryPhase.ARRIVED_AT_BRANCH, shortName = "지점도착"),
+        CarrierStageStep(4, "배송출발", "담당 기사 배달 출발", StandardDeliveryPhase.OUT_FOR_DELIVERY, shortName = "배송출발"),
+        CarrierStageStep(5, "배송완료", "수령인 전달 완료", StandardDeliveryPhase.DELIVERED, shortName = "배송완료")
     )
 
     private fun simpleCarrier(

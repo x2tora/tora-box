@@ -191,7 +191,7 @@
     <string name="settings_title">설정</string>
     <string name="settings_sec_theme">화면 · 테마 설정</string>
     <string name="settings_theme_title">테마 모드</string>
-    <string name="settings_theme_desc">ColorOS 17 글래스 팔레트 적용</string>
+    <string name="settings_theme_desc">시스템 · 라이트 · 다크 테마 선택</string>
     <string name="settings_amoled_title">AMOLED 순수 블랙</string>
     <string name="settings_amoled_desc">다크 모드에서 완전한 검은색(#000000) 배경 사용</string>
     <string name="toast_amoled_on">AMOLED 순수 블랙 다크 모드를 켰습니다</string>

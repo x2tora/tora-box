@@ -207,7 +207,7 @@ internal fun PendingCaptureBanner(
             ToraStatusPill(
                 text = stringResource(R.string.action_register),
                 backgroundColor = statusColors.delivered,
-                contentColor = Color.White,
+                contentColor = if (colors.isDark) Color(0xFF052E16) else Color.White,
                 onClick = onAccept
             )
             Box(
@@ -453,8 +453,9 @@ internal fun HomeFilterChipBar(
                 }
             ) {
                 IrisChip(
-                    text = "${localizedSortLabel(sortOption)} ▾",
+                    text = localizedSortLabel(sortOption),
                     selected = false,
+                    trailingIcon = SolarBoldDuotoneIcons.ChevronDown.vector,
                     onClick = { onShowSortMenuChange(true) }
                 )
             }

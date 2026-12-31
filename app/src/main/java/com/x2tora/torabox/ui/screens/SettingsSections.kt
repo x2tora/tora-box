@@ -926,7 +926,7 @@ internal fun AppInfoSection(
         item {
             IrisListItem(
                 headline = stringResource(R.string.settings_app_title),
-                supporting = "v${BuildConfig.VERSION_NAME} · Iris UI (ColorOS 17)",
+                supporting = "v${BuildConfig.VERSION_NAME}",
                 leading = { IrisIconTile(SolarBoldDuotoneIcons.BoxMinimal.vector, tiles.blue) }
             )
         }

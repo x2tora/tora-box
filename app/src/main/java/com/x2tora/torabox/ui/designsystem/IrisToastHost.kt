@@ -1,7 +1,6 @@
 package com.x2tora.torabox.ui.designsystem
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -80,7 +79,6 @@ fun IrisToastHost(
     val message = hostState.current
     val token = hostState.token
     val colors = IrisTheme.colors
-    val tc = ToraIrisTheme.colors
     val shapes = ToraIrisTheme.shapes
     val motion = ToraIrisTheme.motion
     val spacing = ToraIrisTheme.spacing
@@ -134,7 +132,6 @@ fun IrisToastHost(
                         }
                     )
                     .glass(shapes.pill, GlassDefaults.popup())
-                    .border(width = 0.5.dp, color = tc.hairlineStrong, shape = shapes.pill)
                     .padding(
                         start = spacing.lg,
                         end = if (active.actionLabel != null) spacing.xs else spacing.lg,

@@ -35,6 +35,7 @@ object SolarBoldDuotoneIcons {
     val Check: ToraIconSpec by lazy { buildCheck() }
     val VerifiedCheck: ToraIconSpec by lazy { buildVerifiedCheck() }
     val ChevronRight: ToraIconSpec by lazy { buildChevronRight() }
+    val ChevronDown: ToraIconSpec by lazy { buildChevronDown() }
     val Tune: ToraIconSpec by lazy { buildTune() }
     val Theme: ToraIconSpec by lazy { buildTheme() }
     val Sun: ToraIconSpec by lazy { buildSun() }
@@ -229,14 +230,14 @@ private fun buildDelete(): ToraIconSpec = buildSolarDuotoneSpec(
     ),
 )
 
-/** solar:copy-bold-duotone */
+/** solar:copy-bold-duotone (crisp two-sheet cutout gap for small sizes) */
 private fun buildCopy(): ToraIconSpec = buildSolarDuotoneSpec(
     name = "Copy",
     primaryPaths = listOf(
-        ToraPathData("M6.59961 11.3974C6.59961 8.67119 6.59961 7.3081 7.44314 6.46118C8.28667 5.61426 9.64432 5.61426 12.3596 5.61426H15.2396C17.9549 5.61426 19.3125 5.61426 20.1561 6.46118C20.9996 7.3081 20.9996 8.6712 20.9996 11.3974V16.2167C20.9996 18.9429 20.9996 20.306 20.1561 21.1529C19.3125 21.9998 17.9549 21.9998 15.2396 21.9998H12.3596C9.64432 21.9998 8.28667 21.9998 7.44314 21.1529C6.59961 20.306 6.59961 18.9429 6.59961 16.2167V11.3974Z"),
+        ToraPathData("M11.3 8.8H18C19.3807 8.8 20.5 9.91929 20.5 11.3V18.7C20.5 20.0807 19.3807 21.2 18 21.2H11.3C9.91929 21.2 8.8 20.0807 8.8 18.7V11.3C8.8 9.91929 9.91929 8.8 11.3 8.8Z"),
     ),
     secondaryPaths = listOf(
-        ToraPathData("M4.17157 3.17157C3 4.34315 3 6.22876 3 10V12C3 15.7712 3 17.6569 4.17157 18.8284C4.78913 19.446 5.6051 19.738 6.79105 19.8761C6.59961 19.0353 6.59961 17.8796 6.59961 16.2167V11.3974C6.59961 8.6712 6.59961 7.3081 7.44314 6.46118C8.28667 5.61426 9.64432 5.61426 12.3596 5.61426H15.2396C16.8915 5.61426 18.0409 5.61426 18.8777 5.80494C18.7403 4.61146 18.4484 3.79154 17.8284 3.17157C16.6569 2 14.7712 2 11 2C7.22876 2 5.34315 2 4.17157 3.17157Z"),
+        ToraPathData("M5.3 2.8H13.35C14.3717 2.8 15.2 3.62827 15.2 4.65C15.2 5.67173 14.3717 6.5 13.35 6.5H11.3C8.64903 6.5 6.5 8.64903 6.5 11.3V13.35C6.5 14.3717 5.67173 15.2 4.65 15.2C3.62827 15.2 2.8 14.3717 2.8 13.35V5.3C2.8 3.91929 3.91929 2.8 5.3 2.8Z"),
     ),
 )
 
@@ -426,6 +427,17 @@ private fun buildChevronRight(): ToraIconSpec = buildSolarDuotoneSpec(
     ),
     secondaryPaths = listOf(
         ToraPathData("M8.00012 11.2929L8.00012 5.5703C8.00012 5.04189 8.79106 4.79869 9.20479 5.1999L11.6865 7.60648L8.00012 11.2929Z"),
+    ),
+)
+
+/** solar:alt-arrow-down-bold-duotone */
+private fun buildChevronDown(): ToraIconSpec = buildSolarDuotoneSpec(
+    name = "ChevronDown",
+    primaryPaths = listOf(
+        ToraPathData("M15.6973 12.4044L12.3704 15.8351C12.1572 16.0549 11.8427 16.0549 11.6296 15.8351L5.1999 9.20467C4.7987 8.79094 5.0419 8 5.5703 8H11.2929L15.6973 12.4044Z"),
+    ),
+    secondaryPaths = listOf(
+        ToraPathData("M12.7071 8.00012H18.4297C18.9581 8.00012 19.2013 8.79106 18.8001 9.20479L16.3935 11.6865L12.7071 8.00012Z"),
     ),
 )
 

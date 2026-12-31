@@ -9,7 +9,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -31,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -266,8 +264,8 @@ fun Modifier.toraPressable(
 }
 
 /**
- * Primary / Hero tier card: deeper ambient glow wash, crisp top-highlighted rim border,
- * cached gradient brushes, and optional live Liquid Glass (enable [useGlass] only on static overlays).
+ * Primary / Hero tier card: subtle vertical gradient with softened accent wash,
+ * neutral black soft shadow, and optional live Liquid Glass (enable [useGlass] only on static overlays).
  */
 @Composable
 fun ToraHeroCard(
@@ -283,14 +281,16 @@ fun ToraHeroCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val tc = ToraIrisTheme.colors
-    val topBorder = accentColor.copy(alpha = if (tc.isDark) 0.44f else 0.26f)
-    val bottomBorder = accentColor.copy(alpha = if (tc.isDark) 0.14f else 0.08f)
-    val shadowColor = accentColor.copy(alpha = if (tc.isDark) 0.16f else 0.10f)
+    val shadowColor = when {
+        !tc.isDark -> Color(0x16000000)
+        tc.canvas == Color.Black -> Color(0x5C000000)
+        else -> Color(0x4D000000)
+    }
     val bgBrush = remember(tc, containerColor, accentColor) {
         if (containerColor != null) {
             Brush.verticalGradient(
                 colors = listOf(
-                    lerp(containerColor, accentColor, if (tc.isDark) 0.14f else 0.08f),
+                    lerp(containerColor, accentColor, if (tc.isDark) 0.10f else 0.07f),
                     containerColor
                 )
             )
@@ -301,18 +301,11 @@ fun ToraHeroCard(
     val accentWash = remember(tc.isDark, accentColor, containerColor) {
         if (containerColor == null) {
             Brush.verticalGradient(
-                0f to accentColor.copy(alpha = if (tc.isDark) 0.14f else 0.08f),
-                0.55f to accentColor.copy(alpha = if (tc.isDark) 0.04f else 0.02f),
+                0f to accentColor.copy(alpha = if (tc.isDark) 0.09f else 0.07f),
+                0.52f to accentColor.copy(alpha = if (tc.isDark) 0.025f else 0.02f),
                 1f to Color.Transparent
             )
         } else null
-    }
-    val rimBrush = remember(topBorder, tc.hairlineBorder, bottomBorder) {
-        Brush.verticalGradient(
-            0f to topBorder,
-            0.45f to tc.hairlineBorder,
-            1f to bottomBorder
-        )
     }
 
     val shadowMod = Modifier.softShadow(
@@ -324,20 +317,16 @@ fun ToraHeroCard(
     )
 
     val surfaceMod = if (useGlass) {
-        Modifier
-            .glass(shape, GlassDefaults.popup(), backdrop)
-            .border(width = 0.75.dp, brush = rimBrush, shape = shape)
+        Modifier.glass(shape, GlassDefaults.popup(), backdrop)
     } else {
         Modifier.drawWithCache {
             val outline = shape.createOutline(size, layoutDirection, this)
-            val borderStroke = Stroke(width = 0.75.dp.toPx() * 2f)
             onDrawWithContent {
                 drawOutline(outline, brush = bgBrush)
                 if (accentWash != null) {
                     drawOutline(outline, brush = accentWash)
                 }
                 drawContent()
-                drawOutline(outline, brush = rimBrush, style = borderStroke)
             }
         }
     }
@@ -365,8 +354,8 @@ fun ToraHeroCard(
 }
 
 /**
- * Secondary / Container tier card: quiet Aquamorphic surface with 0.5dp hairline border,
- * continuous Squircle curvature, and optional SnappySpring press feedback.
+ * Secondary / Container tier card: borderless tonal surface with continuous Squircle curvature,
+ * tinted fill when [selected], and optional SnappySpring press feedback.
  */
 @Composable
 fun ToraSurfaceCard(
@@ -384,9 +373,12 @@ fun ToraSurfaceCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val tc = ToraIrisTheme.colors
-    val bg = containerColor ?: if (elevated) tc.surfaceElevated else tc.surfaceBase
-    val borderWidth = if (selected) 1.5.dp else 0.75.dp
-    val borderColor = if (selected) selectedAccent else tc.hairlineBorder
+    val baseBg = if (elevated) tc.surfaceElevated else tc.surfaceBase
+    val bg = containerColor ?: if (selected) {
+        lerp(baseBg, selectedAccent, 0.16f)
+    } else {
+        baseBg
+    }
 
     val shadowMod = if (!tc.isDark) {
         Modifier.softShadow(
@@ -416,7 +408,6 @@ fun ToraSurfaceCard(
             .then(shadowMod)
             .clip(shape)
             .background(bg, shape)
-            .border(width = borderWidth, color = borderColor, shape = shape)
             .then(clickMod)
             .padding(contentPadding),
         content = content
@@ -467,8 +458,7 @@ fun ToraGroupedCard(
             .fillMaxWidth()
             .then(shadowMod)
             .clip(shape)
-            .background(bg, shape)
-            .border(width = 0.75.dp, color = tc.hairlineBorder, shape = shape),
+            .background(bg, shape),
         content = content
     )
 }

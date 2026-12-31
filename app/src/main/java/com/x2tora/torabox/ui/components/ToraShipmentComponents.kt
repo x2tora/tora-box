@@ -220,6 +220,7 @@ fun ShipmentSummaryCard(
     modifier: Modifier = Modifier,
     selectionMode: Boolean = false,
     isSelected: Boolean = false,
+    highlighted: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     onCopyWaybill: ((String) -> Unit)? = null,
     onTogglePin: (() -> Unit)? = null,
@@ -318,6 +319,7 @@ fun ShipmentSummaryCard(
             },
         selected = selectionMode && isSelected,
         selectedAccent = colors.accent,
+        containerColor = if (highlighted && !selectionMode) statusColors.accentSoft else null,
         shape = shapes.lg,
         contentPadding = PaddingValues(spacing.cardPadding),
         pressedScale = 0.975f,
@@ -353,86 +355,13 @@ fun ShipmentSummaryCard(
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(spacing.xxs)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xxs)
-                ) {
-                    if (shipment.isPinned) {
-                        ToraMonoIcon(
-                            icon = SolarBoldDuotoneIcons.Pin,
-                            contentDescription = "고정됨",
-                            tint = colors.accentText,
-                            size = 13.dp
-                        )
-                    }
-                    IrisText(
-                        text = titleText,
-                        style = typo.body.copy(fontWeight = FontWeight.SemiBold),
-                        color = colors.content,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                val subLine = buildString {
-                    append(carrierShort)
-                    append(" · ")
-                    append(formattedWaybill)
-                    if (shipment.senderName.isNotBlank()) {
-                        append(" · ")
-                        append(shipment.senderName)
-                    }
-                }
-                val copyCallback = if (!selectionMode) onCopyWaybill else null
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.xxs)
-                ) {
-                    IrisText(
-                        text = subLine,
-                        style = typo.bodySmall.tabular(),
-                        color = if (copiedFeedback) statusColors.delivered else colors.contentSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    if (copyCallback != null) {
-                        Box(
-                            modifier = Modifier
-                                .clip(shapes.pill)
-                                .clickable(role = Role.Button) {
-                                    clipboardManager.setText(AnnotatedString(shipment.waybillNumber))
-                                    haptics.perform(ToraHapticKind.Confirm)
-                                    copiedFeedback = true
-                                    copyCallback(shipment.waybillNumber)
-                                }
-                                .padding(horizontal = spacing.xxs, vertical = 2.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            ToraMonoIcon(
-                                icon = if (copiedFeedback) SolarBoldDuotoneIcons.Check else SolarBoldDuotoneIcons.Copy,
-                                contentDescription = "송장번호 복사",
-                                tint = if (copiedFeedback) statusColors.delivered else colors.contentTertiary,
-                                size = 13.dp
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (selectionMode) {
-                IrisCheckbox(
-                    checked = isSelected,
-                    onCheckedChange = null
-                )
-            } else {
                 val hasMenu = onCopyWaybill != null || onTogglePin != null || onToggleArchive != null ||
                     onShareImage != null || onShowQr != null || onShare != null || onDelete != null
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
                         modifier = Modifier
@@ -455,8 +384,23 @@ fun ShipmentSummaryCard(
                             maxLines = 1
                         )
                     }
-
-                    if (hasMenu) {
+                    if (shipment.isPinned) {
+                        Box(modifier = Modifier.padding(start = 6.dp)) {
+                            ToraMonoIcon(
+                                icon = SolarBoldDuotoneIcons.Pin,
+                                contentDescription = "고정됨",
+                                tint = colors.accentText,
+                                size = 13.dp
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                    if (selectionMode) {
+                        IrisCheckbox(
+                            checked = isSelected,
+                            onCheckedChange = null
+                        )
+                    } else if (hasMenu) {
                         IrisPopupMenuBox(
                             expanded = showQuickMenu,
                             onDismissRequest = { showQuickMenu = false },
@@ -508,7 +452,7 @@ fun ShipmentSummaryCard(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(width = 32.dp, height = 36.dp)
                                     .clip(CircleShape)
                                     .irisClickable(
                                         onClick = { showQuickMenu = true },
@@ -520,9 +464,63 @@ fun ShipmentSummaryCard(
                                     icon = SolarBoldDuotoneIcons.MoreVert,
                                     contentDescription = "추가 작업",
                                     tint = colors.contentSecondary,
-                                    size = 20.dp
+                                    size = 18.dp
                                 )
                             }
+                        }
+                    }
+                }
+
+                IrisText(
+                    text = titleText,
+                    style = typo.body.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.content,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                val subLine = buildString {
+                    append(carrierShort)
+                    append(" · ")
+                    append(formattedWaybill)
+                    if (shipment.senderName.isNotBlank()) {
+                        append(" · ")
+                        append(shipment.senderName)
+                    }
+                }
+                val copyCallback = if (!selectionMode) onCopyWaybill else null
+                Row(
+                    modifier = Modifier.padding(top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xxs)
+                ) {
+                    IrisText(
+                        text = subLine,
+                        style = typo.bodySmall.tabular(),
+                        color = if (copiedFeedback) statusColors.delivered else colors.contentSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (copyCallback != null) {
+                        Box(
+                            modifier = Modifier
+                                .clip(shapes.pill)
+                                .clickable(role = Role.Button) {
+                                    clipboardManager.setText(AnnotatedString(shipment.waybillNumber))
+                                    haptics.perform(ToraHapticKind.Confirm)
+                                    copiedFeedback = true
+                                    copyCallback(shipment.waybillNumber)
+                                }
+                                .padding(horizontal = spacing.xxs, vertical = 2.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ToraMonoIcon(
+                                icon = if (copiedFeedback) SolarBoldDuotoneIcons.Check else SolarBoldDuotoneIcons.Copy,
+                                contentDescription = "송장번호 복사",
+                                tint = if (copiedFeedback) statusColors.delivered else colors.contentTertiary,
+                                size = 13.dp
+                            )
                         }
                     }
                 }
@@ -681,7 +679,9 @@ fun SwipeableShipmentCard(
                         text = rightActionLabel,
                         leadingToraIcon = rightActionIcon,
                         backgroundColor = if (isArmed) statusColors.delivered else ToraIrisTheme.colors.surfaceElevated,
-                        contentColor = if (isArmed) Color.White else statusColors.delivered
+                        contentColor = if (isArmed) {
+                            if (ToraIrisTheme.colors.isDark) Color(0xFF052E16) else Color.White
+                        } else statusColors.delivered
                     )
                 }
             }

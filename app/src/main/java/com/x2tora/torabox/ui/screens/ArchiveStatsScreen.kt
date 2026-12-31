@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -78,9 +77,7 @@ import dev.irisui.content.IrisSectionHeader
 import dev.irisui.core.IrisIcon
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
-import dev.irisui.effects.GlassDefaults
 import dev.irisui.effects.IrisHaptic
-import dev.irisui.effects.glass
 import dev.irisui.effects.irisClickable
 import dev.irisui.effects.rememberIrisFlingBehavior
 import dev.irisui.inputs.IrisProgressBar
@@ -447,8 +444,8 @@ fun ArchiveStatsScreen(
                                                 Box(
                                                     modifier = Modifier
                                                         .size(34.dp)
-                                                        .glass(shapes.pill, GlassDefaults.toolbarButton())
-                                                        .clip(shapes.pill),
+                                                        .clip(shapes.pill)
+                                                        .background(colors.surfaceVariant, shapes.pill),
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     IrisIcon(
@@ -481,8 +478,8 @@ fun ArchiveStatsScreen(
                                                 Box(
                                                     modifier = Modifier
                                                         .size(34.dp)
-                                                        .glass(shapes.pill, GlassDefaults.toolbarButton())
-                                                        .clip(shapes.pill),
+                                                        .clip(shapes.pill)
+                                                        .background(colors.surfaceVariant, shapes.pill),
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     IrisIcon(
@@ -595,13 +592,9 @@ fun ArchiveStatsScreen(
                                                                     when {
                                                                         isPicked -> Modifier.background(colors.accent)
                                                                         hasItems -> Modifier.background(statusColors.accentSoft)
+                                                                        isToday -> Modifier.background(colors.surfaceVariant)
                                                                         else -> Modifier
                                                                     }
-                                                                )
-                                                                .then(
-                                                                    if (isToday && !isPicked) {
-                                                                        Modifier.border(1.25.dp, colors.accent, shapes.xs)
-                                                                    } else Modifier
                                                                 )
                                                                 .semantics(mergeDescendants = true) {
                                                                     contentDescription = cellDesc
@@ -638,9 +631,18 @@ fun ArchiveStatsScreen(
                                                                     color = when {
                                                                         isPicked -> colors.onAccent.copy(alpha = 0.9f)
                                                                         cell.hasDelivered -> statusColors.delivered
-                                                                        else -> colors.accent
+                                                                        else -> colors.accentText
                                                                     },
                                                                     maxLines = 1
+                                                                )
+                                                            }
+                                                            if (isToday && !isPicked) {
+                                                                Box(
+                                                                    modifier = Modifier
+                                                                        .padding(top = if (hasItems) 1.dp else 2.dp)
+                                                                        .size(4.dp)
+                                                                        .clip(CircleShape)
+                                                                        .background(colors.accent)
                                                                 )
                                                             }
                                                         }

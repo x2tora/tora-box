@@ -191,7 +191,7 @@
     <string name="settings_title">Settings</string>
     <string name="settings_sec_theme">Display &amp; Theme</string>
     <string name="settings_theme_title">Theme Mode</string>
-    <string name="settings_theme_desc">ColorOS 17 glass palette</string>
+    <string name="settings_theme_desc">Choose system, light, or dark theme</string>
     <string name="settings_amoled_title">AMOLED Pure Black</string>
     <string name="settings_amoled_desc">Use pure black (#000000) background in dark mode</string>
     <string name="toast_amoled_on">AMOLED pure black enabled</string>

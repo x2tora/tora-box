@@ -255,7 +255,7 @@ internal fun QuickAddBottomSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = spacing.sm, vertical = spacing.xxs),
+                    .padding(horizontal = spacing.md, vertical = spacing.xxs),
                 horizontalArrangement = Arrangement.spacedBy(spacing.xs)
             ) {
                 IrisSecondaryButton(

@@ -1,7 +1,6 @@
 package com.x2tora.torabox.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -97,10 +96,6 @@ fun ToraIconPickerSheet(
                             .background(
                                 if (selected) statusColors.accentSoft else ToraIrisTheme.colors.surfaceElevated,
                                 shapes.md
-                            )
-                            .then(
-                                if (selected) Modifier.border(1.5.dp, colors.accent, shapes.md)
-                                else Modifier.border(0.5.dp, ToraIrisTheme.colors.hairlineBorder, shapes.md)
                             )
                             .toraPressable(
                                 onClick = {

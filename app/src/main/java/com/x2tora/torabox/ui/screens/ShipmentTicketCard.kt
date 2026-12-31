@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -113,14 +112,6 @@ internal fun ShipmentTicketCard(
                 .padding(spacing.heroPadding),
             verticalArrangement = Arrangement.spacedBy(spacing.sm)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp)
-                    .clip(shapes.pill)
-                    .background(semanticColor)
-            )
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -212,34 +203,22 @@ internal fun ShipmentTicketCard(
                 }
             }
 
-            if (shipment.anomalyType != null || shipment.lastSyncSource.isNotBlank()) {
+            shipment.anomalyType?.let { anomaly ->
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                     verticalArrangement = Arrangement.spacedBy(spacing.xs)
                 ) {
-                    shipment.anomalyType?.let { anomaly ->
-                        ToraStatusPill(
-                            text = "${anomaly.badgeText} · ${anomaly.label}",
-                            backgroundColor = statusColors.error.copy(alpha = 0.14f),
-                            contentColor = statusColors.error
-                        )
-                    }
-                    if (shipment.lastSyncSource.isNotBlank()) {
-                        val diag = if (shipment.lastLatencyMs > 0L) {
-                            "${shipment.lastSyncSource} · ${shipment.lastLatencyMs}ms"
-                        } else shipment.lastSyncSource
-                        ToraStatusPill(
-                            text = diag,
-                            backgroundColor = colors.surfaceVariant,
-                            contentColor = colors.contentSecondary
-                        )
-                    }
+                    ToraStatusPill(
+                        text = "${anomaly.badgeText} · ${anomaly.label}",
+                        backgroundColor = statusColors.error.copy(alpha = 0.14f),
+                        contentColor = statusColors.error
+                    )
                 }
             }
         }
 
         // Perforated boarding-pass tear line aligned with the card's semicircular notches
-        IrisTicketDivider(color = ToraIrisTheme.colors.hairlineStrong)
+        IrisTicketDivider(color = colors.content.copy(alpha = if (isDarkTheme) 0.18f else 0.14f))
 
         Column(
             modifier = Modifier
@@ -272,7 +251,7 @@ internal fun ShipmentTicketCard(
                     )
                 }
                 ToraStageRouteStepper(
-                    stages = pipeline.map { it.stageName },
+                    stages = pipeline.map { it.shortName.ifBlank { it.stageName } },
                     activeIndex = clampedIdx,
                     accentColor = semanticColor,
                     selectedIndex = selectedStageIndex,

@@ -187,28 +187,29 @@ fun ToraStageRouteStepper(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(26.dp)
-                .padding(horizontal = spacing.md)
         ) {
             val y = size.height / 2f
             val count = stages.size
-            val stepX = if (count <= 1) 0f else size.width / (count - 1)
+            val colWidth = size.width / count
+            val firstX = 0.5f * colWidth
+            val lastX = (count - 0.5f) * colWidth
             val dashEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()), 0f)
-            val activeX = animatedActive * stepX
+            val activeX = (animatedActive + 0.5f) * colWidth
 
-            if (activeX < size.width) {
+            if (activeX < lastX) {
                 drawLine(
                     color = trackRemaining,
                     start = Offset(activeX, y),
-                    end = Offset(size.width, y),
+                    end = Offset(lastX, y),
                     strokeWidth = 2.4.dp.toPx(),
                     cap = StrokeCap.Round,
                     pathEffect = dashEffect
                 )
             }
-            if (activeX > 0f) {
+            if (activeX > firstX) {
                 drawLine(
                     color = accentColor,
-                    start = Offset(0f, y),
+                    start = Offset(firstX, y),
                     end = Offset(activeX, y),
                     strokeWidth = 3.5.dp.toPx(),
                     cap = StrokeCap.Round
@@ -216,7 +217,7 @@ fun ToraStageRouteStepper(
             }
 
             for (i in 0 until count) {
-                val cx = i * stepX
+                val cx = (i + 0.5f) * colWidth
                 when {
                     i < safeActive -> {
                         drawCircle(
@@ -263,8 +264,7 @@ fun ToraStageRouteStepper(
         Spacer(modifier = Modifier.height(spacing.xs))
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(2.dp)
+            modifier = Modifier.fillMaxWidth()
         ) {
             stages.forEachIndexed { idx, label ->
                 val isCurrent = idx == safeActive
@@ -306,7 +306,7 @@ fun ToraStageRouteStepper(
                         else -> colors.contentTertiary
                     },
                     textAlign = TextAlign.Center,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).then(clickMod)
                 )

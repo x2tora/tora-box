@@ -33,7 +33,8 @@ data class CarrierStageStep(
     val index: Int,
     val stageName: String,
     val description: String,
-    val mappedPhase: StandardDeliveryPhase
+    val mappedPhase: StandardDeliveryPhase,
+    val shortName: String = ""
 )
 
 @Serializable
