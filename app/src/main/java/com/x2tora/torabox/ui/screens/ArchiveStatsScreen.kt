@@ -514,7 +514,7 @@ fun ArchiveStatsScreen(
                                             .padding(horizontal = spacing.md, vertical = spacing.sm),
                                         horizontalArrangement = Arrangement.spacedBy(spacing.sm)
                                     ) {
-                                        StatBox("이달 택배", monthShipments.size, colors.accent, Modifier.weight(1f))
+                                        StatBox("이달 택배", monthShipments.size, colors.accentText, Modifier.weight(1f))
                                         StatBox("배송 완료", monthDelivered, statusColors.delivered, Modifier.weight(1f))
                                         Column(
                                             modifier = Modifier.weight(1f),
@@ -545,7 +545,7 @@ fun ArchiveStatsScreen(
                                                 IrisText(
                                                     text = dayLabel,
                                                     style = typo.captionStrong,
-                                                    color = if (idx == 0) statusColors.error.copy(alpha = 0.85f) else colors.contentTertiary
+                                                    color = if (idx == 0) statusColors.error else colors.contentSecondary
                                                 )
                                             }
                                         }
@@ -801,7 +801,7 @@ fun ArchiveStatsScreen(
                                                     IrisText(
                                                         text = "${bucket.count}",
                                                         style = if (isSelectedMonth || bucket.count > 0) typo.numericCaption else typo.numericCaption.copy(fontWeight = FontWeight.Normal),
-                                                        color = if (isSelectedMonth) colors.accentText else colors.contentTertiary
+                                                        color = if (isSelectedMonth) colors.accentText else colors.contentSecondary
                                                     )
                                                     Box(
                                                         modifier = Modifier
@@ -813,7 +813,7 @@ fun ArchiveStatsScreen(
                                                                 when {
                                                                     bucket.count == 0 -> colors.trackEmpty
                                                                     isSelectedMonth -> colors.accent
-                                                                    else -> colors.accent.copy(alpha = 0.30f)
+                                                                    else -> colors.accent.copy(alpha = if (isDarkTheme) 0.48f else 0.42f)
                                                                 }
                                                             )
                                                     )
@@ -865,7 +865,7 @@ fun ArchiveStatsScreen(
                                             val name = carrier?.shortName ?: carrierId
                                             val avgHours = avgHoursByCarrier[carrierId]
                                             val ratio = (records.size.toFloat() / maxCarrierCount.toFloat()).coerceIn(0.12f, 1f)
-                                            val barColor = if (idx == 0) colors.accent else colors.contentTertiary
+                                            val barColor = if (idx == 0) colors.accent else colors.contentSecondary
 
                                             Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
                                                 Row(

@@ -708,7 +708,8 @@ private fun HomeShipmentCardRow(
             onShareImage = onShareImage,
             onShowQr = onShowQr,
             onDelete = { onRequestDeleteSingle(shipment) },
-            onRefresh = { onRefreshShipment(shipment.id) }
+            onRefresh = { onRefreshShipment(shipment.id) },
+            showShadow = false
         )
     }
 }

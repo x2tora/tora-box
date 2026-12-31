@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.lerp
@@ -49,12 +50,13 @@ import androidx.compose.ui.unit.dp
 import dev.irisui.core.IrisTheme
 import dev.irisui.effects.Backdrop
 import dev.irisui.effects.GlassDefaults
+import dev.irisui.effects.IrisCardElevation
 import dev.irisui.effects.IrisHaptic
 import dev.irisui.effects.IrisHaptics
 import dev.irisui.effects.LocalBackdrop
 import dev.irisui.effects.LocalColorOSHaptics
 import dev.irisui.effects.glass
-import dev.irisui.effects.softShadow
+import dev.irisui.effects.irisCardShadow
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -275,17 +277,13 @@ fun ToraHeroCard(
     containerColor: Color? = null,
     contentPadding: PaddingValues = PaddingValues(ToraIrisTheme.spacing.heroPadding),
     useGlass: Boolean = false,
+    showShadow: Boolean = true,
     backdrop: Backdrop? = LocalBackdrop.current,
     onClick: (() -> Unit)? = null,
     haptic: ToraHapticKind = ToraHapticKind.Tap,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val tc = ToraIrisTheme.colors
-    val shadowColor = when {
-        !tc.isDark -> Color(0x16000000)
-        tc.canvas == Color.Black -> Color(0x5C000000)
-        else -> Color(0x4D000000)
-    }
     val bgBrush = remember(tc, containerColor, accentColor) {
         if (containerColor != null) {
             Brush.verticalGradient(
@@ -308,12 +306,11 @@ fun ToraHeroCard(
         } else null
     }
 
-    val shadowMod = Modifier.softShadow(
+    val shadowMod = Modifier.irisCardShadow(
         shape = shape,
-        blur = 20.dp,
-        color = shadowColor,
-        offsetY = 8.dp,
-        cutOut = false
+        elevation = IrisCardElevation.Hero,
+        enabled = showShadow,
+        cutOut = true
     )
 
     val surfaceMod = if (useGlass) {
@@ -366,6 +363,7 @@ fun ToraSurfaceCard(
     containerColor: Color? = null,
     shape: Shape = ToraIrisTheme.shapes.lg,
     contentPadding: PaddingValues = PaddingValues(ToraIrisTheme.spacing.cardPadding),
+    showShadow: Boolean = !elevated,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     pressedScale: Float = 0.975f,
@@ -374,22 +372,19 @@ fun ToraSurfaceCard(
 ) {
     val tc = ToraIrisTheme.colors
     val baseBg = if (elevated) tc.surfaceElevated else tc.surfaceBase
-    val bg = containerColor ?: if (selected) {
+    val rawBg = containerColor ?: if (selected) {
         lerp(baseBg, selectedAccent, 0.16f)
     } else {
         baseBg
     }
+    val bg = if (rawBg.alpha < 0.99f) rawBg.compositeOver(baseBg) else rawBg
 
-    val shadowMod = if (!tc.isDark) {
-        Modifier.softShadow(
-            shape = shape,
-            blur = 14.dp,
-            color = Color.Black.copy(alpha = 0.05f),
-            offsetY = 3.dp
-        )
-    } else {
-        Modifier
-    }
+    val shadowMod = Modifier.irisCardShadow(
+        shape = shape,
+        elevation = IrisCardElevation.Card,
+        enabled = showShadow,
+        cutOut = true
+    )
 
     val clickMod = if (onClick != null || onLongClick != null) {
         Modifier.toraPressable(
@@ -439,20 +434,17 @@ fun ToraGroupedCard(
     modifier: Modifier = Modifier,
     elevated: Boolean = false,
     shape: Shape = ToraIrisTheme.shapes.lg,
+    showShadow: Boolean = !elevated,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val tc = ToraIrisTheme.colors
     val bg = if (elevated) tc.surfaceElevated else tc.surfaceBase
-    val shadowMod = if (!tc.isDark) {
-        Modifier.softShadow(
-            shape = shape,
-            blur = 12.dp,
-            color = Color.Black.copy(alpha = 0.045f),
-            offsetY = 2.dp
-        )
-    } else {
-        Modifier
-    }
+    val shadowMod = Modifier.irisCardShadow(
+        shape = shape,
+        elevation = IrisCardElevation.Card,
+        enabled = showShadow,
+        cutOut = true
+    )
     Column(
         modifier = modifier
             .fillMaxWidth()

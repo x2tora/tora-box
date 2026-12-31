@@ -430,7 +430,7 @@ fun SmartDetectScreen(
                                         totalSteps = carrier.stagePipeline.size,
                                         stageName = carrier.stagePipeline.first().stageName,
                                         timestamp = "",
-                                        accentColor = colors.accent
+                                        accentColor = colors.accentText
                                     )
                                 }
                             }

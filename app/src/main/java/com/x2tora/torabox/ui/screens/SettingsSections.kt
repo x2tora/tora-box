@@ -30,6 +30,7 @@ import dev.irisui.content.IrisGroupedList
 import dev.irisui.content.IrisIconTile
 import dev.irisui.content.IrisListItem
 import dev.irisui.content.IrisSectionHeader
+import dev.irisui.core.IrisTheme
 import dev.irisui.inputs.IrisSwitch
 import dev.irisui.popups.IrisMenuItem
 import dev.irisui.popups.IrisPopupMenuBox
@@ -102,6 +103,7 @@ internal fun ThemeSettingsSection(
     )
     IrisGroupedList(
         dividerStart = 68.dp,
+        elevated = true,
         modifier = Modifier.paddingSettingsHorizontal(sidePad)
     ) {
         item {
@@ -242,6 +244,7 @@ internal fun TrackingSettingsSection(
     )
     IrisGroupedList(
         dividerStart = 68.dp,
+        elevated = true,
         modifier = Modifier.paddingSettingsHorizontal(sidePad)
     ) {
         item {
@@ -433,6 +436,7 @@ internal fun NotificationSettingsSection(
     )
     IrisGroupedList(
         dividerStart = 68.dp,
+        elevated = true,
         modifier = Modifier.paddingSettingsHorizontal(sidePad)
     ) {
         item {
@@ -568,7 +572,7 @@ internal fun NotificationSettingsSection(
             IrisListItem(
                 headline = stringResource(R.string.settings_anomaly_title),
                 supporting = stringResource(R.string.settings_anomaly_desc),
-                leading = { IrisIconTile(SolarBoldDuotoneIcons.Warning.vector, statusColors.error) },
+                leading = { IrisIconTile(SolarBoldDuotoneIcons.Warning.vector, IrisTheme.colors.destructiveContainer) },
                 trailing = {
                     IrisSwitch(
                         checked = state.settings.notifyAnomalies,
@@ -643,6 +647,7 @@ internal fun SecurityConvenienceSection(
     )
     IrisGroupedList(
         dividerStart = 68.dp,
+        elevated = true,
         modifier = Modifier.paddingSettingsHorizontal(sidePad)
     ) {
         item {
@@ -737,7 +742,7 @@ internal fun SecurityConvenienceSection(
             ) {
                 IrisListItem(
                     headline = stringResource(R.string.settings_swipe_left_title),
-                    leading = { IrisIconTile(SolarBoldDuotoneIcons.Delete.vector, statusColors.error) },
+                    leading = { IrisIconTile(SolarBoldDuotoneIcons.Delete.vector, IrisTheme.colors.destructiveContainer) },
                     value = localizedSwipeLabel(state.settings.swipeLeftAction),
                     showDropdown = true,
                     highlighted = swipeLeftMenuOpen,
@@ -782,6 +787,7 @@ internal fun BackupDataSection(
     )
     IrisGroupedList(
         dividerStart = 68.dp,
+        elevated = true,
         modifier = Modifier.paddingSettingsHorizontal(sidePad)
     ) {
         item {
@@ -876,7 +882,7 @@ internal fun BackupDataSection(
             IrisListItem(
                 headline = stringResource(R.string.settings_reset_all_title),
                 supporting = stringResource(R.string.settings_reset_all_desc),
-                leading = { IrisIconTile(SolarBoldDuotoneIcons.Reset.vector, statusColors.error) },
+                leading = { IrisIconTile(SolarBoldDuotoneIcons.Reset.vector, IrisTheme.colors.destructiveContainer) },
                 showChevron = true,
                 onClick = onOpenResetConfirm
             )
@@ -899,6 +905,7 @@ internal fun AppInfoSection(
     )
     IrisGroupedList(
         dividerStart = 68.dp,
+        elevated = true,
         modifier = Modifier.paddingSettingsHorizontal(sidePad)
     ) {
         item {

@@ -327,7 +327,7 @@ private fun CarrierDirectoryCard(
                     ToraStageRouteStepper(
                         stages = carrier.stagePipeline.map { it.shortName.ifBlank { it.stageName } },
                         activeIndex = 2,
-                        accentColor = colors.accent
+                        accentColor = colors.accentText
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {

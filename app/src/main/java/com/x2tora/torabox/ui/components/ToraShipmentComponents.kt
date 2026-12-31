@@ -33,6 +33,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -72,7 +74,9 @@ import dev.irisui.buttons.IrisPrimaryButton
 import dev.irisui.buttons.IrisSecondaryButton
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
+import dev.irisui.effects.IrisCardElevation
 import dev.irisui.effects.IrisHaptic
+import dev.irisui.effects.irisCardShadow
 import dev.irisui.effects.irisClickable
 import dev.irisui.inputs.IrisCheckbox
 import dev.irisui.popups.IrisDialog
@@ -96,6 +100,16 @@ fun formatReadableWaybill(raw: String): String {
     }
 }
 
+/** Adjusts raw carrier brand hex so icons pass >= 3.2:1 in both Light and Dark/AMOLED themes. */
+fun adaptiveCarrierAccent(raw: Color, isDark: Boolean): Color {
+    val lum = raw.luminance()
+    return when {
+        isDark && lum < 0.22f -> lerp(raw, Color.White, ((0.24f - lum) / 0.45f).coerceIn(0.25f, 0.58f))
+        !isDark && lum > 0.28f -> lerp(raw, Color.Black, ((lum - 0.22f) / 0.65f).coerceIn(0.25f, 0.52f))
+        else -> raw
+    }
+}
+
 @Composable
 fun phaseSemanticColor(phase: StandardDeliveryPhase): Color {
     val colors = IrisTheme.colors
@@ -104,7 +118,7 @@ fun phaseSemanticColor(phase: StandardDeliveryPhase): Color {
         StandardDeliveryPhase.PREPARING -> colors.contentSecondary
         StandardDeliveryPhase.PICKED_UP -> statusColors.transit
         StandardDeliveryPhase.IN_TRANSIT -> statusColors.transit
-        StandardDeliveryPhase.ARRIVED_AT_BRANCH -> colors.accent
+        StandardDeliveryPhase.ARRIVED_AT_BRANCH -> colors.accentText
         StandardDeliveryPhase.OUT_FOR_DELIVERY -> statusColors.outForDelivery
         StandardDeliveryPhase.DELIVERED -> statusColors.delivered
         StandardDeliveryPhase.EXCEPTION -> statusColors.error
@@ -229,7 +243,8 @@ fun ShipmentSummaryCard(
     onShare: (() -> Unit)? = null,
     onShareImage: (() -> Unit)? = null,
     onShowQr: (() -> Unit)? = null,
-    onDelete: (() -> Unit)? = null
+    onDelete: (() -> Unit)? = null,
+    showShadow: Boolean = true
 ) {
     val haptics = rememberToraHaptics()
     @Suppress("DEPRECATION")
@@ -254,8 +269,7 @@ fun ShipmentSummaryCard(
     val carrierShort = carrier?.shortName ?: shipment.carrierId
     val carrierAccent = remember(carrier?.accentColorHex, shipment.colorHex, isDark) {
         val rawHex = carrier?.accentColorHex ?: shipment.colorHex
-        val base = Color(rawHex)
-        if (isDark) base.copy(alpha = 0.92f) else base
+        adaptiveCarrierAccent(Color(rawHex), isDark)
     }
     val semanticColor = phaseSemanticColor(shipment.currentPhase)
     val latestEvent = shipment.events.firstOrNull()
@@ -319,9 +333,12 @@ fun ShipmentSummaryCard(
             },
         selected = selectionMode && isSelected,
         selectedAccent = colors.accent,
-        containerColor = if (highlighted && !selectionMode) statusColors.accentSoft else null,
+        containerColor = if (highlighted && !selectionMode) {
+            lerp(ToraIrisTheme.colors.surfaceBase, colors.accent, if (isDark) 0.18f else 0.10f)
+        } else null,
         shape = shapes.lg,
         contentPadding = PaddingValues(spacing.cardPadding),
+        showShadow = showShadow,
         pressedScale = 0.975f,
         haptic = ToraHapticKind.Tap,
         onClick = onClick,
@@ -645,6 +662,7 @@ fun SwipeableShipmentCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .irisCardShadow(shapes.lg, IrisCardElevation.Card)
             .clip(shapes.lg)
             .semantics {
                 if (enabled) {
@@ -708,7 +726,7 @@ fun SwipeableShipmentCard(
                     ToraStatusPill(
                         text = leftActionLabel,
                         leadingToraIcon = leftActionIcon,
-                        backgroundColor = if (isArmed) statusColors.error else ToraIrisTheme.colors.surfaceElevated,
+                        backgroundColor = if (isArmed) IrisTheme.colors.destructiveContainer else ToraIrisTheme.colors.surfaceElevated,
                         contentColor = if (isArmed) Color.White else statusColors.error
                     )
                 }

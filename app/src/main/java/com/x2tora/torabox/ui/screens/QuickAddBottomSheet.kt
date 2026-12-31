@@ -207,6 +207,7 @@ internal fun QuickAddBottomSheet(
                     ToraHeroCard(
                         accentColor = statusColors.outForDelivery,
                         shape = shapes.md,
+                        showShadow = false,
                         contentPadding = PaddingValues(horizontal = spacing.sm, vertical = spacing.xs),
                         modifier = Modifier
                             .fillMaxWidth()

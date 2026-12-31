@@ -373,6 +373,7 @@ fun AddEditShipmentScreen(
                                             ToraHeroCard(
                                                 accentColor = statusColors.outForDelivery,
                                                 shape = shapes.nestedCard16,
+                                                showShadow = false,
                                                 contentPadding = PaddingValues(horizontal = spacing.sm, vertical = spacing.xs)
                                             ) {
                                                 Row(

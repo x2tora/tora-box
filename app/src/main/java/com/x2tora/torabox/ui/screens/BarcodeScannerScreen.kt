@@ -92,18 +92,18 @@ import com.x2tora.torabox.ui.theme.ToraStatusTheme
 import com.x2tora.torabox.ui.theme.iris.ToraHeroCard
 import com.x2tora.torabox.ui.theme.iris.ToraIrisTheme
 import com.x2tora.torabox.ui.theme.iris.ToraSurfaceCard
+import dev.irisui.buttons.IconButtonStyle
+import dev.irisui.buttons.IrisIconButton
 import dev.irisui.buttons.IrisPrimaryButton
 import dev.irisui.buttons.IrisSecondaryButton
+import dev.irisui.core.IrisIcons
 import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
-import dev.irisui.effects.GlassDefaults
 import dev.irisui.effects.IrisHaptic
 import dev.irisui.effects.LocalColorOSHaptics
 import dev.irisui.effects.TouchDragAxes
-import dev.irisui.effects.glass
 import dev.irisui.effects.irisClickable
 import dev.irisui.effects.touchMotion
-import dev.irisui.navigation.IrisBackButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -367,7 +367,16 @@ fun BarcodeScannerScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IrisBackButton(onClick = onBack)
+                    IrisIconButton(
+                        icon = IrisIcons.Back,
+                        onClick = onBack,
+                        contentDescription = "뒤로",
+                        style = IconButtonStyle.Plain,
+                        tint = Color.White,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(ToraIrisTheme.colors.scannerBackdrop)
+                    )
 
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -377,7 +386,8 @@ fun BarcodeScannerScreen(
                             modifier = Modifier
                                 .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                                 .touchMotion(shape = shapes.pill, dragAxes = TouchDragAxes.None)
-                                .glass(shapes.pill, GlassDefaults.bottomBar())
+                                .clip(shapes.pill)
+                                .background(ToraIrisTheme.colors.scannerBackdrop, shapes.pill)
                                 .irisClickable(onClick = openGallery)
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                             contentAlignment = Alignment.Center
@@ -400,14 +410,10 @@ fun BarcodeScannerScreen(
                                         role = Role.Button
                                     }
                                     .touchMotion(shape = shapes.pill, dragAxes = TouchDragAxes.None)
-                                    .then(
-                                        if (torchEnabled) {
-                                            Modifier
-                                                .clip(shapes.pill)
-                                                .background(colors.accent, shapes.pill)
-                                        } else {
-                                            Modifier.glass(shapes.pill, GlassDefaults.bottomBar())
-                                        }
+                                    .clip(shapes.pill)
+                                    .background(
+                                        if (torchEnabled) colors.accent else ToraIrisTheme.colors.scannerBackdrop,
+                                        shapes.pill
                                     )
                                     .irisClickable(onClick = { torchEnabled = !torchEnabled })
                                     .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -583,14 +589,14 @@ fun BarcodeScannerScreen(
 
 @Composable
 private fun ScannerErrorBanner(message: String) {
-    val statusColors = ToraStatusTheme.colors
+    val colors = IrisTheme.colors
     val typo = ToraIrisTheme.typography
     val shapes = ToraIrisTheme.shapes
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shapes.md)
-            .background(statusColors.error.copy(alpha = 0.9f))
+            .background(colors.destructiveContainer.copy(alpha = 0.94f))
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
         IrisText(

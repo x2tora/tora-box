@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,7 +102,7 @@ fun Modifier.irisShimmer(active: Boolean = true): Modifier = composed {
         label = "irisShimmerTranslate"
     )
     val base = if (tc.isDark) colors.surfaceVariant else colors.surfaceVariant.copy(alpha = 0.72f)
-    val highlight = if (tc.isDark) tc.surfaceElevated else tc.surfaceBase
+    val highlight = if (tc.isDark) lerp(colors.surfaceVariant, Color.White, 0.12f) else tc.surfaceBase
     val brush = Brush.linearGradient(
         colors = listOf(base, highlight, base),
         start = Offset(translate, 0f),

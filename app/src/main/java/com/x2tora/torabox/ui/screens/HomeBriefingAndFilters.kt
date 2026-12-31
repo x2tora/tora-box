@@ -532,7 +532,11 @@ private fun StatusKpiTile(
     val tc = ToraIrisTheme.colors
     val typo = ToraIrisTheme.typography
     val spacing = ToraIrisTheme.spacing
-    val bg = if (selected) accentColor.copy(alpha = if (tc.isDark) 0.22f else 0.12f) else tc.surfaceBase
+    val bg = if (selected) {
+        androidx.compose.ui.graphics.lerp(tc.surfaceBase, accentColor, if (tc.isDark) 0.22f else 0.12f)
+    } else {
+        tc.surfaceBase
+    }
 
     ToraSurfaceCard(
         modifier = modifier,
@@ -580,8 +584,9 @@ internal fun AccordionGroupHeader(
     )
     ToraSurfaceCard(
         modifier = modifier.fillMaxWidth(),
-        containerColor = colors.surfaceVariant.copy(alpha = if (colors.isDark) 0.55f else 0.65f),
+        containerColor = androidx.compose.ui.graphics.lerp(ToraIrisTheme.colors.canvas, colors.surfaceVariant, 0.72f),
         shape = ToraIrisTheme.shapes.md,
+        showShadow = false,
         contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.xs),
         pressedScale = 0.98f,
         haptic = ToraHapticKind.Snap,

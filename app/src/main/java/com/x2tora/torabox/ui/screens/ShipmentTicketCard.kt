@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.x2tora.torabox.model.CarrierInfo
 import com.x2tora.torabox.model.ShipmentRecord
+import com.x2tora.torabox.ui.components.adaptiveCarrierAccent
 import com.x2tora.torabox.ui.components.formatReadableWaybill
 import com.x2tora.torabox.ui.designsystem.ToraStageRouteStepper
 import com.x2tora.torabox.ui.designsystem.ToraStatusPill
@@ -93,7 +94,7 @@ internal fun ShipmentTicketCard(
         )
     }
     val carrierAccent = remember(carrier?.accentColorHex, shipment.colorHex, isDarkTheme) {
-        Color(carrier?.accentColorHex ?: shipment.colorHex)
+        adaptiveCarrierAccent(Color(carrier?.accentColorHex ?: shipment.colorHex), isDarkTheme)
     }
     val formattedWaybill = remember(shipment.waybillNumber) {
         formatReadableWaybill(shipment.waybillNumber)

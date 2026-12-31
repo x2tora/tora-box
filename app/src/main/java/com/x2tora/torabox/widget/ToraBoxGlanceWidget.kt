@@ -81,18 +81,18 @@ private fun themedColorProvider(
 private fun resolveWidgetPalette(settings: AppSettings): WidgetPalette {
     val theme = settings.themeOption
     val darkBg = if (settings.amoledBlackEnabled) Color(0xFF000000) else Color(0xFF0B0A14)
-    val darkCard = if (settings.amoledBlackEnabled) Color(0xFF101016) else Color(0xFF141222)
+    val darkCard = if (settings.amoledBlackEnabled) Color(0xFF161424) else Color(0xFF161425)
     return WidgetPalette(
-        bgSurface = themedColorProvider(theme, Color(0xFFF4F3FA), darkBg),
+        bgSurface = themedColorProvider(theme, Color(0xFFF2F1F8), darkBg),
         cardSurface = themedColorProvider(theme, Color(0xFFFFFFFF), darkCard),
-        textPrimary = themedColorProvider(theme, Color(0xE6000000), Color(0xE6FFFFFF)),
-        textSecondary = themedColorProvider(theme, Color(0x8A000000), Color(0x8AFFFFFF)),
-        accent = themedColorProvider(theme, Color(0xFF6038FF), Color(0xFF7A5AF8)),
-        pillBg = themedColorProvider(theme, Color(0x1F6038FF), Color(0x2E7A5AF8)),
-        error = themedColorProvider(theme, Color(0xFFDB382C), Color(0xFFFF6C61)),
-        errorPillBg = themedColorProvider(theme, Color(0x1FDB382C), Color(0x2EFF6C61)),
-        outForDelivery = themedColorProvider(theme, Color(0xFFE68A00), Color(0xFFFFB020)),
-        delivered = themedColorProvider(theme, Color(0xFF00A859), Color(0xFF34D399))
+        textPrimary = themedColorProvider(theme, Color(0xE6000000), Color(0xEBFFFFFF)),
+        textSecondary = themedColorProvider(theme, Color(0x9E000000), Color(0x94FFFFFF)),
+        accent = themedColorProvider(theme, Color(0xFF6038FF), Color(0xFFAE99FF)),
+        pillBg = themedColorProvider(theme, Color(0x1F6038FF), Color(0x2E6B4AEF)),
+        error = themedColorProvider(theme, Color(0xFFC2271D), Color(0xFFFF6C61)),
+        errorPillBg = themedColorProvider(theme, Color(0x1FC2271D), Color(0x2EFF6C61)),
+        outForDelivery = themedColorProvider(theme, Color(0xFF9A3412), Color(0xFFFFB74D)),
+        delivered = themedColorProvider(theme, Color(0xFF166534), Color(0xFF4ADE80))
     )
 }
 
@@ -532,7 +532,7 @@ class ToraBoxFocusWidget : GlanceAppWidget() {
                                     .defaultWeight()
                                     .height(6.dp)
                                     .cornerRadius(3.dp)
-                                    .background(if (filled) barColor else palette.cardSurface)
+                                    .background(if (filled) barColor else palette.pillBg)
                             ) {}
                         }
                     }

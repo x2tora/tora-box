@@ -13,8 +13,8 @@ android {
         applicationId = "com.x2tora.torabox"
         minSdk = 26
         targetSdk = 36
-        versionCode = 24
-        versionName = "6.0.0"
+        versionCode = 25
+        versionName = "6.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

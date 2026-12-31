@@ -28,8 +28,9 @@ import dev.irisui.core.IrisText
 import dev.irisui.core.IrisTheme
 import dev.irisui.core.OverlayPortal
 import dev.irisui.effects.GlassDefaults
+import dev.irisui.effects.IrisCardElevation
 import dev.irisui.effects.glass
-import dev.irisui.effects.softShadow
+import dev.irisui.effects.irisCardShadow
 import kotlinx.coroutines.delay
 
 @Immutable
@@ -119,17 +120,9 @@ fun IrisToastHost(
                         alpha = p.coerceIn(0f, 1f)
                         translationY = (1f - p) * 28.dp.toPx()
                     }
-                    .then(
-                        if (!colors.isDark) {
-                            Modifier.softShadow(
-                                shape = shapes.pill,
-                                blur = 18.dp,
-                                color = Color.Black.copy(alpha = 0.14f),
-                                offsetY = 6.dp
-                            )
-                        } else {
-                            Modifier
-                        }
+                    .irisCardShadow(
+                        shape = shapes.pill,
+                        elevation = IrisCardElevation.Overlay
                     )
                     .glass(shapes.pill, GlassDefaults.popup())
                     .padding(

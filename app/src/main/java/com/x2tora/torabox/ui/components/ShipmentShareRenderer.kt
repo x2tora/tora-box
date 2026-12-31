@@ -82,22 +82,22 @@ object ShipmentShareRenderer {
         val canvas = Canvas(bitmap)
 
         // ColorOS 17 palette
-        val bgColor = if (isDark) Color.parseColor("#0B0A14") else Color.parseColor("#F4F3FA")
-        val cardColor = if (isDark) Color.parseColor("#141222") else Color.parseColor("#FFFFFF")
-        val textPrimary = if (isDark) Color.parseColor("#E6FFFFFF") else Color.parseColor("#E6000000")
-        val textSecondary = if (isDark) Color.parseColor("#8AFFFFFF") else Color.parseColor("#8A000000")
-        val textMuted = if (isDark) Color.parseColor("#59FFFFFF") else Color.parseColor("#59000000")
-        val brandColor = if (isDark) Color.parseColor("#7A5AF8") else Color.parseColor("#6038FF")
+        val bgColor = if (isDark) Color.parseColor("#0B0A14") else Color.parseColor("#F2F1F8")
+        val cardColor = if (isDark) Color.parseColor("#161425") else Color.parseColor("#FFFFFF")
+        val textPrimary = if (isDark) Color.parseColor("#EBFFFFFF") else Color.parseColor("#E6000000")
+        val textSecondary = if (isDark) Color.parseColor("#94FFFFFF") else Color.parseColor("#9E000000")
+        val textMuted = if (isDark) Color.parseColor("#80FFFFFF") else Color.parseColor("#8C000000")
+        val brandColor = if (isDark) Color.parseColor("#6B4AEF") else Color.parseColor("#6038FF")
         val brandSoft = if (isDark) Color.parseColor("#251D4A") else Color.parseColor("#EDE9FE")
-        val brandOnSoft = if (isDark) Color.parseColor("#A892FF") else Color.parseColor("#522CE8")
+        val brandOnSoft = if (isDark) Color.parseColor("#AE99FF") else Color.parseColor("#522CE8")
 
         val accentColor = when (shipment.currentPhase) {
-            StandardDeliveryPhase.DELIVERED -> if (isDark) Color.parseColor("#34D399") else Color.parseColor("#00A859")
-            StandardDeliveryPhase.OUT_FOR_DELIVERY -> if (isDark) Color.parseColor("#FFB020") else Color.parseColor("#E68A00")
-            StandardDeliveryPhase.EXCEPTION -> if (isDark) Color.parseColor("#FF6C61") else Color.parseColor("#DB382C")
+            StandardDeliveryPhase.DELIVERED -> if (isDark) Color.parseColor("#4ADE80") else Color.parseColor("#166534")
+            StandardDeliveryPhase.OUT_FOR_DELIVERY -> if (isDark) Color.parseColor("#FFB74D") else Color.parseColor("#9A3412")
+            StandardDeliveryPhase.EXCEPTION -> if (isDark) Color.parseColor("#FF6C61") else Color.parseColor("#C2271D")
             StandardDeliveryPhase.IN_TRANSIT,
             StandardDeliveryPhase.ARRIVED_AT_BRANCH,
-            StandardDeliveryPhase.PICKED_UP -> if (isDark) Color.parseColor("#7A5AF8") else Color.parseColor("#6038FF")
+            StandardDeliveryPhase.PICKED_UP -> if (isDark) Color.parseColor("#AE99FF") else Color.parseColor("#6038FF")
             else -> brandColor
         }
 

@@ -628,7 +628,7 @@ private fun BackupDiffRestoreDialog(
                 IrisText(
                     text = baseSummary + removedSuffix + settingsSuffix,
                     style = typo.caption,
-                    color = colors.contentTertiary,
+                    color = colors.contentSecondary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()

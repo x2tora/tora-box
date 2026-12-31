@@ -57,7 +57,7 @@ internal fun SelectionToolbar(
                 ToolbarAction(
                     label = archiveLabel,
                     icon = SolarBoldDuotoneIcons.ArchiveBox.vector,
-                    tint = colors.accent,
+                    tint = colors.accentText,
                     enabled = hasSelection,
                     onClick = onArchiveSelected
                 )
